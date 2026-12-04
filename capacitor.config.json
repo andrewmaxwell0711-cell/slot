@@ -1,0 +1,10 @@
+{
+  "appId": "com.crystalcasino.app",
+  "appName": "Crystal Casino",
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

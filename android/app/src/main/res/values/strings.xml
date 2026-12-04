@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Crystal Casino</string>
+    <string name="title_activity_main">Crystal Casino</string>
+    <string name="package_name">com.crystalcasino.app</string>
+    <string name="custom_url_scheme">com.crystalcasino.app</string>
+</resources>
