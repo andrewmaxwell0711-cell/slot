@@ -610,30 +610,118 @@
         <div class="wheel-face">
           <svg viewBox="0 0 440 440" class="rl-wheel-svg" aria-hidden="true">
             <defs>
-              <radialGradient id="rlWood" cx="50%" cy="40%" r="60%">
-                <stop offset="0%" stop-color="#8a4e1a"/><stop offset="55%" stop-color="#5a2e0c"/><stop offset="100%" stop-color="#2a1406"/>
-              </radialGradient>
-              <linearGradient id="rlBrass" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#ffe9a8"/><stop offset="45%" stop-color="#d4a017"/><stop offset="100%" stop-color="#7a4e00"/>
-              </linearGradient>
-              <radialGradient id="rlTrack" cx="50%" cy="50%" r="50%">
-                <stop offset="70%" stop-color="#1a1208"/><stop offset="85%" stop-color="#3a2a14"/><stop offset="100%" stop-color="#0c0804"/>
-              </radialGradient>
-              <radialGradient id="rlRed" cx="35%" cy="30%" r="75%">
-                <stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#7f1d1d"/>
-              </radialGradient>
-              <radialGradient id="rlBlack" cx="35%" cy="30%" r="75%">
-                <stop offset="0%" stop-color="#3f3f46"/><stop offset="100%" stop-color="#09090b"/>
-              </radialGradient>
-              <radialGradient id="rlGreen" cx="35%" cy="30%" r="75%">
-                <stop offset="0%" stop-color="#22c55e"/><stop offset="100%" stop-color="#14532d"/>
-              </radialGradient>
-              <radialGradient id="rlTurret" cx="40%" cy="30%" r="70%">
-                <stop offset="0%" stop-color="#f6cf55"/><stop offset="40%" stop-color="#b9800f"/><stop offset="100%" stop-color="#3a2400"/>
-              </radialGradient>
-              <radialGradient id="rlBall" cx="32%" cy="28%" r="70%">
-                <stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#d4d4d8"/><stop offset="100%" stop-color="#52525b"/>
-              </radialGradient>
+
+                <!-- POLISHED MAHOGANY -->
+
+                <radialGradient id="rlWood"
+                    cx="34%" cy="24%" r="80%">
+
+                    <stop offset="0%" stop-color="#d19a5b"/>
+                    <stop offset="15%" stop-color="#92501e"/>
+                    <stop offset="35%" stop-color="#4d230d"/>
+                    <stop offset="50%" stop-color="#a0602d"/>
+                    <stop offset="68%" stop-color="#351507"/>
+                    <stop offset="85%" stop-color="#170904"/>
+                    <stop offset="100%" stop-color="#080301"/>
+
+                </radialGradient>
+
+                <!-- REFLECTIVE GOLD -->
+
+                <linearGradient id="rlBrass"
+                    x1="0%" y1="0%"
+                    x2="100%" y2="100%">
+
+                    <stop offset="0%" stop-color="#fffbe6"/>
+                    <stop offset="12%" stop-color="#f5db92"/>
+                    <stop offset="27%" stop-color="#a87724"/>
+                    <stop offset="40%" stop-color="#63400d"/>
+                    <stop offset="52%" stop-color="#e5bd68"/>
+                    <stop offset="63%" stop-color="#fff0b6"/>
+                    <stop offset="77%" stop-color="#b08331"/>
+                    <stop offset="90%" stop-color="#59390d"/>
+                    <stop offset="100%" stop-color="#d8ac54"/>
+
+                </linearGradient>
+
+                <!-- DARK POLISHED BALL TRACK -->
+
+                <radialGradient id="rlTrack"
+                    cx="48%" cy="38%" r="65%">
+
+                    <stop offset="0%" stop-color="#17100a"/>
+                    <stop offset="55%" stop-color="#352418"/>
+                    <stop offset="75%" stop-color="#6e4b2a"/>
+                    <stop offset="84%" stop-color="#ad8250"/>
+                    <stop offset="92%" stop-color="#382418"/>
+                    <stop offset="100%" stop-color="#080604"/>
+
+                </radialGradient>
+
+                <!-- RUBY RED POCKETS -->
+
+                <radialGradient id="rlRed"
+                    cx="30%" cy="20%" r="90%">
+
+                    <stop offset="0%" stop-color="#ed5358"/>
+                    <stop offset="25%" stop-color="#c72a34"/>
+                    <stop offset="65%" stop-color="#850e19"/>
+                    <stop offset="100%" stop-color="#39050b"/>
+
+                </radialGradient>
+
+                <!-- OBSIDIAN BLACK POCKETS -->
+
+                <radialGradient id="rlBlack"
+                    cx="30%" cy="20%" r="90%">
+
+                    <stop offset="0%" stop-color="#505054"/>
+                    <stop offset="25%" stop-color="#303034"/>
+                    <stop offset="65%" stop-color="#121214"/>
+                    <stop offset="100%" stop-color="#020203"/>
+
+                </radialGradient>
+
+                <!-- EMERALD ZERO -->
+
+                <radialGradient id="rlGreen"
+                    cx="30%" cy="20%" r="90%">
+
+                    <stop offset="0%" stop-color="#4dcc83"/>
+                    <stop offset="25%" stop-color="#199858"/>
+                    <stop offset="65%" stop-color="#086036"/>
+                    <stop offset="100%" stop-color="#032719"/>
+
+                </radialGradient>
+
+                <!-- GOLD TURRET -->
+
+                <radialGradient id="rlTurret"
+                    cx="30%" cy="20%" r="90%">
+
+                    <stop offset="0%" stop-color="#fff9dc"/>
+                    <stop offset="20%" stop-color="#f7d68b"/>
+                    <stop offset="40%" stop-color="#c4963e"/>
+                    <stop offset="60%" stop-color="#77501b"/>
+                    <stop offset="80%" stop-color="#d4a64f"/>
+                    <stop offset="100%" stop-color="#362005"/>
+
+                </radialGradient>
+
+                <!-- IVORY ROULETTE BALL -->
+
+                <radialGradient id="rlBall"
+                    cx="28%" cy="22%" r="78%">
+
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="15%" stop-color="#fffdf6"/>
+                    <stop offset="40%" stop-color="#eee7d6"/>
+                    <stop offset="65%" stop-color="#c4bcae"/>
+                    <stop offset="85%" stop-color="#80786c"/>
+                    <stop offset="100%" stop-color="#49443d"/>
+
+                </radialGradient>
+
             </defs>
             <circle cx="220" cy="220" r="214" fill="url(#rlWood)"/>
             <circle cx="220" cy="220" r="202" fill="none" stroke="url(#rlBrass)" stroke-width="10"/>
