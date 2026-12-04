@@ -116,14 +116,32 @@ def _cookie_secure() -> bool:
     return xf == "https" or bool(request.is_secure)
 
 
+# Origins used by the Capacitor native wrappers (Android WebView = https://localhost,
+# iOS = capacitor://localhost). Only these get CORS + cross-site cookies; override with
+# CORS_ALLOWED_ORIGINS="origin1,origin2" (empty string disables).
+_NATIVE_ORIGINS = frozenset(
+    o.strip()
+    for o in os.environ.get("CORS_ALLOWED_ORIGINS", "capacitor://localhost,https://localhost").split(",")
+    if o.strip()
+)
+
+
+def _native_origin() -> str | None:
+    origin = request.headers.get("Origin")
+    return origin if origin and origin in _NATIVE_ORIGINS else None
+
+
 def _cookie_kwargs(max_age: int, httponly: bool) -> dict:
+    secure = _cookie_secure()
+    # Native app calls this API cross-site, so its cookies need SameSite=None (which requires Secure).
+    cross_site = secure and _native_origin() is not None
     kw = {
         "max_age": max_age,
         "httponly": httponly,
-        "samesite": "Lax",
+        "samesite": "None" if cross_site else "Lax",
         "path": "/",
     }
-    if _cookie_secure():
+    if secure:
         kw["secure"] = True
     return kw
 
@@ -134,6 +152,28 @@ def _mint_guest() -> str:
     g.set_player_cookie = True
     ledger.ensure_player(guest_id)
     return guest_id
+
+
+@app.before_request
+def native_cors_preflight():
+    """Answer CORS preflights from the native app origins before a guest cookie is minted."""
+    if request.method == "OPTIONS" and request.path.startswith("/api/") and _native_origin():
+        return "", 204
+
+
+@app.after_request
+def native_cors_headers(response):
+    origin = _native_origin()
+    if origin and request.path.startswith("/api/") and request.path != "/api/stripe/webhook":
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-CSRF-Token"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        response.headers["Access-Control-Max-Age"] = "600"
+        vary = response.headers.get("Vary", "")
+        if "Origin" not in vary:
+            response.headers["Vary"] = (vary + ", Origin").lstrip(", ")
+    return response
 
 
 @app.before_request
@@ -513,6 +553,9 @@ def _public_snap(snap: dict, include_config: bool = False) -> dict:
             getattr(g, "account", None),
             guest_id=getattr(g, "guest_id", None),
         )
+        # The native app cannot read the cc_csrf cookie cross-site, so hand it the token in JSON.
+        if _native_origin() and getattr(g, "csrf_token", None):
+            out["csrf_token"] = g.csrf_token
     return out
 
 
