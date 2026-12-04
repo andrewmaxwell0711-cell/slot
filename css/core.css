@@ -2328,3 +2328,99 @@ body.view-table .site-notice { display: none; }
     font-size: 12px;
     color: #b7ac94;
 }
+
+/* ==================================================
+   CRYSTAL CASINO V6 — UNIFIED GRAPHICS (shared across lobby and games)
+   Palette from the V6 roulette page: #D4AF37 gold, #FFF0B8 light gold,
+   #08090B black, #06452C emerald felt, #9B1622 ruby.
+   ================================================== */
+:root {
+    --crystal-gold: #d4af37;
+    --crystal-light: #fff0b8;
+    --crystal-dark: #08090b;
+    --crystal-felt: #06452c;
+    --crystal-ruby: #9b1622;
+    --crystal-marble:
+        linear-gradient(135deg, rgba(212, 175, 55, 0.08) 0 1px, transparent 1px 100%) 0 0 / 46px 46px,
+        radial-gradient(ellipse at 20% 0%, rgba(212, 175, 55, 0.12), transparent 50%),
+        linear-gradient(145deg, #17161a, #08090b 55%, #121014);
+}
+
+/* Drawn Crystal cards (canvas faces/backs from assets/graphics/casinoGraphics.js) */
+.pcard.crystal-card { padding: 0; overflow: hidden; border: 0; background: #f8f4e9; aspect-ratio: 512 / 720; height: auto; box-shadow: 0 4px 0 #a59c89, 0 8px 16px #0009; }
+.pcard.crystal-card > img.card-face-art,
+.pcard.crystal-card > img.card-back-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+.pcard.crystal-card.back { background: #08090b; }
+/* Court cards keep our royal art, framed to match the drawn faces. */
+.pcard.crystal-dom { background: linear-gradient(160deg, #ffffff, #f8f4e9 60%, #d8d2c4); box-shadow: inset 0 0 0 1px #b6aa8d, 0 4px 0 #a59c89, 0 8px 16px #0009; font-family: Georgia, "Times New Roman", serif; }
+.pcard.crystal-dom.red { color: #a41124; }
+.pcard.crystal-dom.black { color: #111217; }
+.pcard.crystal-dom .corner .r { font-family: Georgia, serif; font-weight: 700; }
+
+/* Drawn chips: value + COINS on every chip */
+.chip-rack.has-art .chip { padding: 0; background: transparent !important; border: 0; overflow: visible; box-shadow: none; }
+.chip-rack.has-art .chip .chip-edge,
+.chip-rack.has-art .chip .chip-inlay { display: none; }
+.chip-rack.has-art .chip .chip-art { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); object-fit: contain; pointer-events: none; filter: drop-shadow(0 3px 3px #0008); }
+.chip-rack.has-art .chip.on { outline: none; box-shadow: 0 0 0 2px #08090b, 0 0 0 4px var(--crystal-gold), 0 0 16px rgba(212, 175, 55, 0.6); border-radius: 50%; }
+
+/* Keno: drawn-ball strip */
+.crystal-keno-balls { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0; padding: 8px; border: 1px solid rgba(212, 175, 55, 0.45); border-radius: 12px; background: rgba(8, 9, 11, 0.55); }
+.crystal-keno-ball { width: clamp(30px, 7vw, 46px); aspect-ratio: 1; filter: drop-shadow(0 4px 3px #0008); }
+.crystal-keno-ball.hit { filter: drop-shadow(0 0 6px #22c55e) drop-shadow(0 4px 3px #0008); }
+
+/* Crystal Mines: drawn gemstones on safe tiles */
+.mine-gem { width: 78%; height: 78%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 3px 4px #0009); }
+
+/* Lobby / home game tiles: black marble with gold frame (crystal-game-tile look) */
+.lobby-tile, .feature-tile, .lobby-card.lobby-tile {
+    border: 1px solid #b18b47;
+    background: var(--crystal-marble);
+    box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px rgba(212, 175, 55, 0.18), 0 10px 25px #0007;
+}
+.lobby-tile .tile-media, .feature-tile .tile-media { background: #08090b; border-bottom: 1px solid rgba(212, 175, 55, 0.45); }
+.lobby-tile .tile-copy h3, .feature-tile .tile-copy h3, .lobby-tile h3, .feature-tile h3 { font-family: Georgia, "Times New Roman", serif; letter-spacing: 0.04em; color: #fff0b8; }
+.lobby-tile:focus-visible, .feature-tile:focus-visible { outline: 3px solid #fff0b8; outline-offset: 3px; }
+@media (hover: hover) {
+    .lobby-tile:hover, .feature-tile:hover { border-color: #fff0b8; box-shadow: 0 16px 32px #0009, 0 0 0 1px #d4af37, 0 0 18px rgba(212, 175, 55, 0.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .crystal-keno-ball, .mine-gem { animation: none !important; transition: none !important; }
+}
+
+/* V6 unified — app chrome: black marble + gold palette everywhere except the
+   slot cabinet themes (those keep their own art backdrops). */
+body:not(.view-slots) {
+  --bg: #08090b;
+  --panel: linear-gradient(180deg, rgba(22, 22, 26, .9), rgba(10, 10, 12, .92));
+  --border: rgba(212, 175, 55, .32);
+  --muted: #cbbf9a;
+}
+body:not(.view-slots) .bg-cavern,
+body:not(.view-slots) .bg-cavern::after {
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(212, 175, 55, .10), transparent 60%),
+    linear-gradient(180deg, rgba(8, 9, 11, .55), rgba(8, 9, 11, .92) 70%),
+    #08090b url("/assets/textures/hall/hall-plate.webp") center top / cover no-repeat;
+}
+body:not(.view-slots) .bg-cavern::after { background: radial-gradient(90% 70% at 50% 40%, transparent 40%, rgba(0, 0, 0, .55)); }
+body:not(.view-slots) .bg-aurora,
+body:not(.view-slots) .side-crystals,
+body:not(.view-slots) .bg-float { display: none; }
+.top-bar {
+  background: linear-gradient(180deg, rgba(20, 20, 24, .94), rgba(8, 9, 11, .9));
+  border-bottom: 1px solid rgba(212, 175, 55, .45);
+}
+body:not(.view-slots) .panel,
+body:not(.view-slots) .home-marquee,
+body:not(.view-slots) .home-hud,
+body:not(.view-slots) .home-balance,
+body:not(.view-slots) .home-profile {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .035), transparent 40%),
+    linear-gradient(180deg, rgba(24, 24, 28, .92), rgba(10, 10, 12, .94));
+  border-color: rgba(212, 175, 55, .34);
+}
+body:not(.view-slots) .gem-bg { opacity: 0; }
+html:not(.view-slots) { background: #08090b; }

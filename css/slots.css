@@ -732,3 +732,13 @@ body[data-slot-theme="neon"] .marquee-title { color: #7af0ff; text-shadow: 0 0 1
 .cabinet {
   transition: box-shadow .35s ease, border-color .35s ease, background .35s ease;
 }
+
+/* V6 unified: reel window in black marble with a gold double frame (crystal-reels look). */
+body.view-slots .reels,
+body.view-slots #mw-reels {
+    background: #070709;
+    box-shadow: inset 0 0 20px #000, 0 0 0 3px #30220e;
+}
+body.view-slots .reel {
+    background: radial-gradient(ellipse at top, #35313a, #141419 60%, #080809);
+}

@@ -2343,3 +2343,100 @@ html.reduce-motion .rl-table .wheel-stage.settled {
 }
 html.reduce-motion .rl-v6 .rl-spin-btn,
 html.reduce-effects .rl-v6 .rl-spin-btn { animation: none; }
+
+/* ==================================================
+   V6 UNIFIED TABLES — every table game shares the roulette page's look:
+   blurred hall behind a black-marble rail with a gold frame, emerald felt inside.
+   (Replaces the tiled felt.webp, which was a scene image, not a cloth texture.)
+   ================================================== */
+body.view-table .game-stage {
+    background:
+        radial-gradient(ellipse 90% 60% at 50% 20%, transparent 30%, rgba(8, 9, 11, 0.88) 100%),
+        linear-gradient(180deg, rgba(8, 9, 11, 0.55), rgba(8, 9, 11, 0.92) 70%),
+        url("/assets/textures/hall/hall-plate.webp") center top / cover no-repeat,
+        #08090b;
+}
+
+body.view-table .stage-head #stage-title {
+    font-family: "Cinzel", Georgia, serif;
+    letter-spacing: 0.12em;
+    background: linear-gradient(180deg, #fff6d2, #fff0b8 30%, #d4af37 60%, #8a6320);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.game-stage .felt-table:not(.rl-v6) {
+    background-color: #06452c;
+    background-image:
+        repeating-linear-gradient(45deg, #ffffff05 0px, transparent 1px, transparent 3px),
+        radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.1), transparent 55%),
+        radial-gradient(ellipse at top, #13784a, #06402a 70%, #03281b);
+    background-size: auto;
+    background-repeat: repeat, no-repeat, no-repeat;
+    border: 2px solid #d4af37;
+    border-radius: 22px;
+    box-shadow:
+        inset 0 0 0 3px #08090b,
+        inset 0 0 0 4px rgba(212, 175, 55, 0.45),
+        inset 0 0 60px #0008,
+        0 0 0 10px #121014,
+        0 0 0 11px rgba(212, 175, 55, 0.55),
+        0 22px 50px #000c;
+    color: #fff4d6;
+}
+
+.game-stage .felt-table:not(.rl-v6) .table-msg { color: #f1e2b8; }
+
+.game-stage .felt-table:not(.rl-v6) .seat-label,
+.game-stage .felt-table:not(.rl-v6) .bac-seat h4,
+.game-stage .felt-table:not(.rl-v6) .hand-name {
+    font-family: Georgia, "Times New Roman", serif;
+    letter-spacing: 0.14em;
+    color: #fff0b8;
+}
+
+.game-stage .felt-table:not(.rl-v6) .btn-gold {
+    background: linear-gradient(180deg, #fff0b8, #d4af37 55%, #a07a26);
+    color: #1b1206;
+    border: 0;
+    box-shadow: 0 0 0 2px #08090b, 0 0 0 3px #d4af37, 0 6px 16px #0009;
+}
+
+.game-stage .felt-table:not(.rl-v6) .btn-outline {
+    border: 1px solid rgba(212, 175, 55, 0.8);
+    background: linear-gradient(180deg, #1f1a12, #0b0b0d);
+    color: #fff0b8;
+}
+
+/* Keno numbers as gold-rimmed balls; drawn = gold, hit = emerald glow. */
+.game-stage .keno-ball {
+    border-radius: 50%;
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    background: radial-gradient(circle at 35% 30%, #2a2b30, #08090b 75%);
+    color: #fff0b8;
+    font-family: Georgia, serif;
+    font-weight: 700;
+}
+.game-stage .keno-ball.picked { background: radial-gradient(circle at 35% 30%, #c22433, #7d0f1a 75%); color: #fff; border-color: #fff0b8; }
+.game-stage .keno-ball.drawn { background: radial-gradient(circle at 35% 30%, #fff8d8, #d4af37 55%, #6e4f17); color: #1b1206; }
+.game-stage .keno-ball.hit { box-shadow: 0 0 0 2px #22c55e, 0 0 14px #22c55e; }
+
+/* Mines / scratch / dice tiles: dark crystal panels with gold edges */
+.game-stage .mines-grid button,
+.game-stage .scratch-grid button,
+.game-stage .scratch-cell {
+    background: radial-gradient(ellipse at top, #35313a, #141419 60%, #080809);
+    border: 1px solid #92703b;
+    color: #fff0b8;
+}
+.game-stage .mines-grid button.safe { background: radial-gradient(ellipse at top, #0f5a3a, #06302a 70%); border-color: #d4af37; }
+.game-stage .mines-grid button.bomb { background: radial-gradient(ellipse at top, #7d0f1a, #2b0509 70%); border-color: #ff8f99; }
+
+/* Baccarat bet spots + seats in the gold/black scheme */
+.game-stage .bac-seat { background: rgba(8, 9, 11, 0.35); border-color: rgba(212, 175, 55, 0.35); }
+.game-stage .bac-road { background: rgba(8, 9, 11, 0.5); border-color: rgba(212, 175, 55, 0.45); }
+
+/* Video poker pay table */
+.game-stage .vp-pays { border: 1px solid rgba(212, 175, 55, 0.6); background: rgba(8, 9, 11, 0.55); border-radius: 10px; }
+.game-stage .vp-pays li.hit { background: linear-gradient(90deg, rgba(212, 175, 55, 0.35), transparent); color: #fff0b8; }

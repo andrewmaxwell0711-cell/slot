@@ -329,18 +329,28 @@
     return body;
   }
 
+  // V6 unified graphics (assets/graphics/crystalGraphics.js): canvas-drawn Crystal card faces
+  // and backs when available, the existing DOM cards otherwise. Court cards keep our royal art.
+  const CG = () => window.CrystalGraphics || null;
   function cardHTML(c, i) {
+    const G = CG();
     if (!c || c.hidden || c.suit === "back") {
-      return `<div class="pcard back fx-deal" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms"><img class="card-back-art" src="/assets/cards/back.webp" alt="" /></div>`;
+      // Face-down: the shared back only. Nothing about the hidden card reaches the DOM.
+      const back = G ? G.cardGraphic(null, null, true) : "/assets/cards/back.webp";
+      return `<div class="pcard back crystal-card fx-deal" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms"><img class="card-back-art" src="${back}" alt="Face-down card" draggable="false" /></div>`;
     }
     const red = c.colour === "red" || c.suit === "hearts" || c.suit === "diamonds";
     const suit = SUIT[c.suit] || c.suit;
     const rank = String(c.rank);
     const court = ["J", "Q", "K", "A"].includes(rank);
+    if (G && !court && G.suitKey(c.suit)) {
+      return `<div class="pcard crystal-card fx-deal ${red ? "red" : "black"}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms" role="img" aria-label="${rank} of ${c.suit}">
+        <img class="card-face-art" src="${G.cardGraphic(rank, c.suit)}" alt="" draggable="false" /></div>`;
+    }
     const mid = court
       ? `<img class="court-art" src="/assets/cards/royal-${rank}.webp" alt="" />`
       : `<span class="pip">${suit}</span>`;
-    return `<div class="pcard fx-deal ${red ? "red" : "black"}${court ? " court" : ""}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms">
+    return `<div class="pcard fx-deal ${red ? "red" : "black"}${court ? " court" : ""}${G ? " crystal-card crystal-dom" : ""}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms">
       <span class="corner tl"><b class="r">${rank}</b><i class="s">${suit}</i></span>
       ${mid}
       <span class="corner br"><b class="r">${rank}</b><i class="s">${suit}</i></span>
@@ -352,9 +362,13 @@
     return String(n);
   }
 
+  // Chip colours for the V6 drawn chips (value + "COINS" on every chip).
+  const CHIP_COLOURS = { 100: "#e7e2d6", 500: "#1d4ed8", 1000: "#0b7a3b", 5000: "#c2410c", 10000: "#9b1622", 25000: "#6d28d9", 50000: "#b8860b" };
   function chipRack(extra) {
-    return `<div class="chip-rack" role="group" aria-label="Chip denominations">
+    const G = CG();
+    return `<div class="chip-rack${G ? " has-art" : ""}" role="group" aria-label="Chip denominations">
       ${CHIPS.map((n) => `<button type="button" class="chip c${n} ${n === chip ? "on" : ""}" data-chip="${n}" aria-label="${n.toLocaleString("en-US")} coins">
+        ${G ? `<img class="chip-art" src="${G.chipGraphic(chipLabel(n), CHIP_COLOURS[n] || "#141414")}" alt="" draggable="false" />` : ""}
         <span class="chip-edge" aria-hidden="true"></span>
         <span class="chip-inlay">${chipLabel(n)}</span>
       </button>`).join("")}
@@ -1696,7 +1710,11 @@
     const cells = Array.from({ length: 25 }, (_, i) => {
       const last = st && st.picks && st.picks[st.picks.length - 1];
       const cls = picks.has(i) ? (bombs.has(i) || (st && st.boom && i === last) ? "bomb" : "safe") : "";
-      const label = picks.has(i) ? (cls === "bomb" ? "💥" : "✦") : "";
+      const G = CG();
+      const gem = G ? G.GEM_TYPES[(i * 7) % G.GEM_TYPES.length] : null;
+      const label = picks.has(i)
+        ? (cls === "bomb" ? "💥" : (G ? `<img class="mine-gem" src="${G.gemstoneGraphic(gem)}" alt="Safe crystal" draggable="false" />` : "✦"))
+        : "";
       return `<button type="button" class="${cls}" data-tile="${i}" ${st && !st.done ? "" : "disabled"}>${label}</button>`;
     }).join("");
     const minePick = [1,2,3,4,5].map((n) => `<button type="button" data-mines="${n}" class="${n === minesCount ? "on" : ""}">${n} mines</button>`).join("");
@@ -1906,6 +1924,7 @@
         <div class="keno-side">
           ${kenoPayRows(kenoPicks.length || kenoCount)}
         </div>
+        ${st && Array.isArray(st.drawn) && st.drawn.length && CG() ? `<div class="crystal-keno-balls" id="keno-drawn" aria-label="Drawn numbers"></div>` : ""}
         ${st && st.done ? resultBanner(
           `Caught ${st.caught} of ${st.pick_count} · ${Number(st.multiplier)}× · ${st.payout ? "Paid " + money(st.payout) : "No win"}`,
           st.payout > st.bet ? "win" : (st.payout === st.bet ? "push" : "lose")
@@ -1920,6 +1939,8 @@
       </div>`);
     bindChips(root);
     bindInfo(root);
+    const drawnStrip = $("#keno-drawn");
+    if (drawnStrip && CG()) CG().revealKenoBalls(drawnStrip, st.drawn, { hits: st.drawn.filter((n) => kenoPicks.includes(n)) });
     const syncCount = () => {
       const sel = $("#keno-count");
       kenoCount = Number(sel && sel.value) || kenoCount;
