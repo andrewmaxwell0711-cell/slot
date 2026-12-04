@@ -2474,7 +2474,6 @@ body[data-slot-theme="neon"] .marquee-title { color: #7af0ff; text-shadow: 0 0 1
   .lobby-tile, .feature-tile { transition: none; }
 }
 
-<<<<<<< HEAD
 /* ========== v11 legal pages, disclosure, tutorial ========== */
 .legal-page {
   min-height: 100vh;
@@ -2540,8 +2539,6 @@ body.tutorial-on { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .tut-spot, .tut-card { transition: none; }
 }
-=======
-1
 /* ==================================================
    CRYSTAL CASINO — ROYAL ROULETTE GRAPHICS V2
    Premium gold, mahogany, marble and emerald theme
@@ -3121,4 +3118,3 @@ html.reduce-motion .rl-table .wheel-stage.settled {
     }
 }
 
->>>>>>> origin/main
