@@ -97,7 +97,11 @@
     if (prev && prev !== path && window.CrystalFX) CrystalFX.viewTransition();
     const tablePaths = new Set(["/roulette","/blackjack","/war","/highcard","/mines","/scratch","/dice","/videopoker","/threecard","/poker/video","/poker/three","/baccarat","/keno"]);
     if (prev === "/roulette" && path !== "/roulette") destroyPremiumWheel(); // release GPU resources
-    if (tablePaths.has(prev) && prev !== path) await leaveTable();
+    if (tablePaths.has(prev) && prev !== path) {
+      await leaveTable();
+      // A newer navigation ran while we were waiting; it owns the screen now.
+      if (parsePath() !== path) return;
+    }
     currentPath = path;
 
     const SLOT_PATHS = { "/slots": "crystal", "/dragon": "dragon", "/pharaoh": "pharaoh", "/neon": "neon" };
