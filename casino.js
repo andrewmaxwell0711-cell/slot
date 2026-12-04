@@ -548,6 +548,25 @@
       premiumWheel?.dealerAction?.(name, loop);
   }
 
+  // V5 cinematic camera shots (no-ops with reduced motion or on the SVG wheel).
+  function cameraShot(name, duration) {
+      premiumWheel?.cameraShot?.(name, duration);
+  }
+
+  // V5 graphics preset from Settings (Auto picks Low/Medium on phones, High on desktop).
+  function graphicsQuality() {
+      const S = window.CrystalSettings;
+      if (!S || !S.resolveGraphics) return "medium";
+      return S.resolveGraphics(S.load().graphics);
+  }
+
+  // Settings changed the preset: rebuild the 3D wheel at the new quality (pose is preserved).
+  window.addEventListener("crystal:graphics", () => {
+      if (!premiumHost && !premiumWheel) return;
+      if (premiumWheel && premiumWheel.quality === graphicsQuality()) return;
+      if (document.querySelector(".rl-table .wheel-box")) mountPremiumWheel();
+  });
+
   function destroyPremiumWheel() {
       premiumLoadId++;
       clearTimeout(rlDealerTimer);
@@ -595,11 +614,11 @@
           ) return;
 
           host = document.createElement("div");
-          host.className = "premium-wheel-host";
+          host.className = "premium-wheel-host is-loading";
 
           box.prepend(host);
 
-          premiumWheel = module.createRoulette3D(host);
+          premiumWheel = module.createRoulette3D(host, { quality: graphicsQuality() });
           premiumHost = host;
 
           const radial = document.querySelector("#ball-rad");
@@ -614,8 +633,15 @@
               match ? Number(match[1]) : 40
           );
 
+          // Keep the SVG wheel on screen until the 3D scene has its assets and compiled shaders.
+          const ok = await premiumWheel.ready;
+          if (!ok || loadId !== premiumLoadId || !box.isConnected) return;
+          host.classList.remove("is-loading");
           box.classList.add("premium-active");
           dealerAction("welcome"); // roulette page opened
+          cameraShot("dealer", 1.4);
+          clearTimeout(rlDealerTimer);
+          rlDealerTimer = setTimeout(() => { rlDealerTimer = 0; cameraShot("overview", 1.2); }, 2600);
 
       } catch (error) {
 
@@ -910,9 +936,14 @@
 
   function dealerSettle() {
     dealerAction("result");
+    cameraShot("result", 0.8);
     clearTimeout(rlDealerTimer);
     // Round resets a few seconds after the result is announced.
-    rlDealerTimer = setTimeout(() => { rlDealerTimer = 0; dealerAction("idle", true); }, 3200);
+    rlDealerTimer = setTimeout(() => {
+      rlDealerTimer = 0;
+      dealerAction("idle", true);
+      cameraShot("overview", 1.2);
+    }, 3200);
   }
 
   function landRouletteImmediate(result) {
@@ -946,7 +977,8 @@
       if (wheelAnim) cancelAnimationFrame(wheelAnim);
       sfx("roulette");
       dealerAction("spin"); // wheel animation starts
-      let observed = false;
+      cameraShot("wheel", 1.0);
+      let observed = false, framed = false;
       const tick = (now) => {
         const t = Math.min(1, (now - t0) / dur);
         const we = easeOutCubic(t);
@@ -960,7 +992,9 @@
           y = TRACK_Y + (POCKET_Y - TRACK_Y) * easeInOut(u) + bounce;
         }
         setWheelPose(w, b, y);
-        if (!observed && t > 0.3) { observed = true; dealerAction("observe"); }
+        if (!observed && t > 0.3) { observed = true; dealerAction("observe"); cameraShot("closeup", 1.2); }
+        // Frame the landing pocket (always the front, LAND_DEG) before the ball drops in.
+        if (!framed && t > 0.66) { framed = true; cameraShot("result", 1.3); }
         if (t < 1) wheelAnim = requestAnimationFrame(tick);
         else {
           setWheelPose(endW, endB, POCKET_Y);
@@ -1125,6 +1159,7 @@
         clearTimeout(rlDealerTimer);
         rlDealerTimer = 0;
         dealerAction("place_bets");
+        cameraShot("overview", 1.0); // keep the camera steady while betting
       }
       rouletteBets.push(buildRouletteBet(btn));
       sfx("chip");
@@ -1179,7 +1214,7 @@
       await animateRoulette(st);
       if (msg) msg.textContent = "Winning number " + st.number + " · payout " + money(st.payout || 0);
       maybeTableWinBeat(st, "ROULETTE");
-    } catch (err) { dealerAction("idle", true); toast(err.message || "Failed", true); }
+    } catch (err) { dealerAction("idle", true); cameraShot("overview", 1.0); toast(err.message || "Failed", true); }
     finally { busy = false; }
   }
 
@@ -1895,7 +1930,8 @@
 
   // premiumPocket: QA read-out of the number under the 3D ball (null when the SVG wheel is in use).
   const premiumPocket = () => (premiumWheel && premiumWheel.pocketUnderBall ? premiumWheel.pocketUnderBall() : null);
-  window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet, premiumPocket };
+  const graphicsStats = () => (premiumWheel && premiumWheel.getStats ? premiumWheel.getStats() : null);
+  window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet, premiumPocket, graphicsStats };
   wireShell();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { /* start() is called from app.js after ledger load */ });
 })();

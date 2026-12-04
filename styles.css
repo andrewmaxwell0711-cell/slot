@@ -3368,3 +3368,54 @@ html.reduce-motion .rl-table .wheel-stage.settled {
         border-width: 2px;
     }
 }
+
+/* CRYSTAL CASINO V5 — GRAPHICS QUALITY SETTINGS */
+
+.casino-graphics-settings {
+    padding: 18px;
+    margin-top: 15px;
+    background: linear-gradient(
+        145deg, #211d16, #080808
+    );
+    border: 1px solid #a78649;
+    border-radius: 12px;
+    color: #ead5a2;
+}
+
+.casino-graphics-settings h3 {
+    font-family: Georgia, serif;
+    letter-spacing: .1em;
+    margin: 0 0 12px;
+}
+
+.casino-graphics-settings select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px;
+    color: #f3dba0;
+    background: #151310;
+    border: 1px solid #b99855;
+    border-radius: 7px;
+}
+
+.graphics-stats {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #b7ac94;
+    font-variant-numeric: tabular-nums;
+}
+
+.casino-graphics-settings .graphics-hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #b7ac94;
+}
+
+/* V5: the 3D wheel loads (textures, HDR, shaders) invisibly while the SVG wheel stays playable. */
+.wheel-box .premium-wheel-host.is-loading {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    pointer-events: none;
+}

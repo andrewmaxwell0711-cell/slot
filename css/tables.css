@@ -1753,3 +1753,12 @@ html.reduce-motion .rl-table .wheel-stage.settled {
         border-width: 2px;
     }
 }
+
+/* V5: the 3D wheel loads (textures, HDR, shaders) invisibly while the SVG wheel stays playable. */
+.wheel-box .premium-wheel-host.is-loading {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
