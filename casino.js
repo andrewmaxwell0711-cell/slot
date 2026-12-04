@@ -96,6 +96,7 @@
     const prev = currentPath;
     if (prev && prev !== path && window.CrystalFX) CrystalFX.viewTransition();
     const tablePaths = new Set(["/roulette","/blackjack","/war","/highcard","/mines","/scratch","/dice","/videopoker","/threecard","/poker/video","/poker/three","/baccarat","/keno"]);
+    if (prev === "/roulette" && path !== "/roulette") destroyPremiumWheel(); // release GPU resources
     if (tablePaths.has(prev) && prev !== path) await leaveTable();
     currentPath = path;
 
@@ -319,6 +320,7 @@
     const back = $("#btn-stage-back");
     if (back) back.setAttribute("href", backHref || "#/lobby");
     const body = $("#stage-body");
+    destroyPremiumWheel(); // free the 3D wheel before its page is replaced
     if (body) body.innerHTML = html;
     return body;
   }
@@ -1056,6 +1058,7 @@
         </div>`)}
       </div>`);
     bindChips(root);
+    mountPremiumWheel();
     bindRlViews(root);
     bindFelt(root);
     markFelt(root);

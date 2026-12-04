@@ -3118,3 +3118,181 @@ html.reduce-motion .rl-table .wheel-stage.settled {
     }
 }
 
+/* CRYSTAL CASINO — ULTRA GRAPHICS V3 */
+
+.rl-table {
+    background:
+        radial-gradient(
+            ellipse at 15% 0%,
+            #c18c3426,
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 85% 10%,
+            #a2712520,
+            transparent 35%
+        ),
+        linear-gradient(
+            135deg,
+            #1b1814,
+            #080808 40%,
+            #14110e
+        );
+
+    border: 1px solid #d1ad68;
+
+    box-shadow:
+        inset 0 0 0 4px #0a0908,
+        inset 0 0 0 5px #806137,
+        0 25px 70px #000a;
+}
+
+/* Real-time 3D viewport */
+
+.premium-wheel-host {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1.15;
+    overflow: hidden;
+    border-radius: 18px;
+
+    background:
+        radial-gradient(
+            ellipse at center,
+            #75502022,
+            transparent 65%
+        ),
+        linear-gradient(
+            180deg,
+            #100e0b,
+            #050505
+        );
+}
+
+.premium-wheel-host canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+}
+
+.premium-active .wheel-scene {
+    display: none;
+}
+
+.premium-active {
+    padding-bottom: 78px !important;
+}
+
+/* Gold decorative frame */
+
+.premium-wheel-host::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+
+    box-shadow:
+        inset 0 0 0 1px #c5a15a66,
+        inset 0 0 45px #0009;
+}
+
+/* Fabric microtexture */
+
+.rl-table .felt-col {
+    background:
+        repeating-linear-gradient(
+            45deg,
+            #ffffff06 0px,
+            transparent 1px,
+            transparent 3px
+        ),
+        repeating-linear-gradient(
+            -45deg,
+            #00000012 0px,
+            transparent 1px,
+            transparent 3px
+        ),
+        radial-gradient(
+            ellipse at top,
+            #126f43,
+            #063823 70%
+        );
+
+    border: 3px double #c6a35c;
+    border-radius: 18px;
+
+    box-shadow:
+        inset 0 0 35px #0007,
+        0 8px 0 #35210d,
+        0 15px 35px #0008;
+}
+
+/* Premium denomination chips */
+
+.rl-table .chip-badge {
+    border: 0;
+
+    background:
+        radial-gradient(
+            circle,
+            #171717 0%,
+            #171717 40%,
+            #d6b46c 42%,
+            #a27a32 46%,
+            transparent 48%
+        ),
+        repeating-conic-gradient(
+            #e8d8b2 0deg 15deg,
+            #191919 15deg 45deg
+        );
+
+    box-shadow:
+        inset 0 0 0 1px #c5a05a,
+        0 2px 0 #191919,
+        0 4px 0 #080808,
+        0 6px 10px #0009;
+}
+
+/* Cinematic result display */
+
+.rl-table .rl-result.show {
+    animation: result-reveal 350ms ease-out both;
+}
+
+@keyframes result-reveal {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 8px) scale(.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+    }
+}
+
+/* Mobile rendering */
+
+@media (max-width: 800px) {
+
+    .premium-wheel-host {
+        aspect-ratio: 1.25;
+        border-radius: 12px;
+    }
+
+    .premium-active {
+        padding-bottom: 70px !important;
+    }
+
+    .rl-table .felt-col {
+        border-width: 2px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rl-table .rl-result.show {
+        animation: none;
+    }
+}
