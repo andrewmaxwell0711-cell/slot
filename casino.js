@@ -530,6 +530,94 @@
   // ---- Roulette: 3D wheel + responsive felt ----
   let wheelAngle = 0;
   let ballAngle = 0;
+
+  // Optional Three.js roulette wheel. If WebGL or the module fails to load, the SVG wheel stays visible.
+  let premiumWheel = null;
+  let premiumHost = null;
+  let premiumLoadId = 0;
+
+  function destroyPremiumWheel() {
+      premiumLoadId++;
+
+      if (premiumWheel) {
+          premiumWheel.dispose();
+          premiumWheel = null;
+      }
+
+      if (premiumHost) {
+          premiumHost.remove();
+          premiumHost = null;
+      }
+
+      document.querySelectorAll(".wheel-box")
+          .forEach(el => {
+              el.classList.remove("premium-active");
+          });
+  }
+
+  async function mountPremiumWheel() {
+
+      destroyPremiumWheel();
+
+      const box = document.querySelector(
+          ".rl-table .wheel-box"
+      );
+
+      if (!box) return;
+
+      const loadId = premiumLoadId;
+
+      let host = null;
+
+      try {
+
+          const module = await import(
+              "/assets/graphics/roulette3d.js"
+          );
+
+          if (
+              loadId !== premiumLoadId ||
+              !box.isConnected
+          ) return;
+
+          host = document.createElement("div");
+          host.className = "premium-wheel-host";
+
+          box.prepend(host);
+
+          premiumWheel = module.createRoulette3D(host);
+          premiumHost = host;
+
+          const radial = document.querySelector("#ball-rad");
+          const transform = radial?.getAttribute("transform") || "";
+          const match = transform.match(
+              /translate\(\s*220[,\s]+([-\d.]+)\s*\)/
+          );
+
+          premiumWheel.setPose(
+              wheelAngle,
+              ballAngle,
+              match ? Number(match[1]) : 40
+          );
+
+          box.classList.add("premium-active");
+
+      } catch (error) {
+
+          console.warn(
+              "Premium graphics unavailable. Using SVG.",
+              error
+          );
+
+          if (premiumWheel) premiumWheel.dispose();
+          premiumWheel = null;
+
+          if (host) host.remove();
+          premiumHost = null;
+
+          box.classList.remove("premium-active");
+      }
+  }
   let wheelAnim = 0;
 
   const WHEEL_CX = 220, WHEEL_CY = 220;
