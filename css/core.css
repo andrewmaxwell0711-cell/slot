@@ -2284,3 +2284,47 @@ body.view-table .site-notice { display: none; }
 
 .lobby-head-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: flex-end; }
 .lobby-head-actions .btn { min-height: 48px; }
+
+
+/* V5 graphics settings (mirrored from styles.css; the settings modal is global, so it lives in core.css). */
+/* CRYSTAL CASINO V5 — GRAPHICS QUALITY SETTINGS */
+
+.casino-graphics-settings {
+    padding: 18px;
+    margin-top: 15px;
+    background: linear-gradient(
+        145deg, #211d16, #080808
+    );
+    border: 1px solid #a78649;
+    border-radius: 12px;
+    color: #ead5a2;
+}
+
+.casino-graphics-settings h3 {
+    font-family: Georgia, serif;
+    letter-spacing: .1em;
+    margin: 0 0 12px;
+}
+
+.casino-graphics-settings select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px;
+    color: #f3dba0;
+    background: #151310;
+    border: 1px solid #b99855;
+    border-radius: 7px;
+}
+
+.graphics-stats {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #b7ac94;
+    font-variant-numeric: tabular-nums;
+}
+
+.casino-graphics-settings .graphics-hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #b7ac94;
+}

@@ -68,5 +68,22 @@ assert(fx.tableMedallion("roulette").indexOf("art-wheel") >= 0, "roulette wheel 
 assert(fx.tableMedallion("keno").indexOf("art-keno-ball") >= 0, "keno ball art");
 assert(fx.normalizeTableGame("", "CASINO WAR") === "war", "title maps to war");
 
+// graphics presets: persisted, validated, Auto resolves per device
+assert(settings.load("{}", { osReduce: false }).graphics === "auto", "graphics defaults to auto");
+const gSaved = settings.save({ graphics: "ultra" }, mem);
+assert(gSaved.graphics === "ultra", "graphics saved");
+assert(settings.load(mem.getItem(settings.KEY), { osReduce: false }).graphics === "ultra", "graphics loaded");
+assert(settings.load(JSON.stringify({ graphics: "potato" }), { osReduce: false }).graphics === "auto", "bad graphics value falls back to auto");
+["low", "medium", "high", "ultra"].forEach((g) => assert(settings.resolveGraphics(g, {}) === g, "explicit " + g + " kept"));
+const phoneWeak = { coarse: true, minScreen: 390, cores: 4, memory: 3 };
+const phoneGood = { coarse: true, minScreen: 393, cores: 8, memory: 8 };
+const desktop = { coarse: false, minScreen: 1080, cores: 8, memory: 8 };
+assert(settings.resolveGraphics("auto", phoneWeak) === "low", "auto: weak phone -> low");
+assert(settings.resolveGraphics("auto", phoneGood) === "medium", "auto: good phone -> medium");
+assert(settings.resolveGraphics("auto", desktop) === "high", "auto: desktop -> high");
+assert(settings.resolveGraphics("auto", { coarse: false, minScreen: 1080, cores: 2, memory: 2 }) === "medium", "auto: weak desktop -> medium");
+assert(settings.resolveGraphics("auto", { coarse: false, minScreen: 700, cores: 8, memory: 8 }) === "medium", "auto: small screen counts as phone");
+assert(["low", "medium"].indexOf(settings.resolveGraphics("auto", phoneGood)) >= 0, "auto never picks high/ultra on phones");
+
 console.log("settings and anticipation tests ok");
 

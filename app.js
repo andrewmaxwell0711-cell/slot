@@ -2612,6 +2612,8 @@
       if ($id("set-music")) $id("set-music").checked = s.music !== false;
       if ($id("set-haptics")) $id("set-haptics").checked = s.haptics !== false;
       if ($id("set-reduce")) $id("set-reduce").checked = !!s.reduceEffects;
+      if ($id("set-graphics")) $id("set-graphics").value = s.graphics || "auto";
+      paintGraphics();
       const hint = $id("settings-reduce-hint");
       if (hint && CrystalSettings.osReduce()) {
         hint.textContent = "Your device requested reduced motion. Extra effects stay off while that setting is on.";
@@ -2624,7 +2626,15 @@
       if ($id("set-music")) next.music = $id("set-music").checked;
       if ($id("set-haptics")) next.haptics = $id("set-haptics").checked;
       if ($id("set-reduce")) next.reduceEffects = $id("set-reduce").checked;
+      const prevGraphics = CrystalSettings.load().graphics;
+      if ($id("set-graphics")) next.graphics = $id("set-graphics").value;
       CrystalSettings.save(next);
+      if (next.graphics !== prevGraphics) {
+        window.dispatchEvent(new CustomEvent("crystal:graphics", {
+          detail: { pref: next.graphics, quality: CrystalSettings.resolveGraphics(next.graphics) }
+        }));
+      }
+      paintGraphics();
       musicMuted = !next.music;
       if (!next.sfx) muted = true;
       else if (muted && volume > 0) muted = false;
@@ -2632,11 +2642,36 @@
       applyVolume();
       if (typeof render === "function") render();
     };
+    // Graphics: show what Auto resolved to, plus live FPS while the 3D wheel is running.
+    const LABEL = { low: "Low", medium: "Medium", high: "High", ultra: "Ultra" };
+    let statsTimer = 0;
+    function paintGraphics() {
+      const out = $id("graphics-stats");
+      if (!out) return;
+      const pref = $id("set-graphics") ? $id("set-graphics").value : "auto";
+      const level = CrystalSettings.resolveGraphics ? CrystalSettings.resolveGraphics(pref) : pref;
+      let text = pref === "auto" ? "Auto is using " + (LABEL[level] || level) + " on this device." : "";
+      const shell = window.CrystalShell;
+      const st = shell && shell.graphicsStats ? shell.graphicsStats() : null;
+      if (st) {
+        text += (text ? " " : "") + "3D wheel: " + (LABEL[st.quality] || st.quality) + " · " +
+          (st.fps ? st.fps + " FPS · " : "") + Math.round(st.resolutionScale * 100) + "% adaptive scale";
+      }
+      out.textContent = text;
+    }
+    const startStats = () => {
+      clearInterval(statsTimer);
+      statsTimer = setInterval(() => {
+        const modal = $id("modal-settings");
+        if (!modal || modal.hidden) { clearInterval(statsTimer); statsTimer = 0; return; }
+        if (!document.hidden) paintGraphics();
+      }, 1000);
+    };
     const btn = $id("btn-settings");
-    if (btn) btn.addEventListener("click", () => { paint(); openModal("settings"); });
+    if (btn) btn.addEventListener("click", () => { paint(); openModal("settings"); startStats(); });
     const done = $id("btn-settings-done");
     if (done) done.addEventListener("click", () => { commit(); closeModal("settings"); });
-    ["set-master", "set-sfx", "set-music", "set-haptics", "set-reduce"].forEach((id) => {
+    ["set-master", "set-sfx", "set-music", "set-haptics", "set-reduce", "set-graphics"].forEach((id) => {
       const el = $id(id);
       if (!el) return;
       el.addEventListener("change", commit);

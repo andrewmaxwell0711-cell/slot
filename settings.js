@@ -9,7 +9,10 @@
     musicVolume: 55,
     haptics: true,
     reduceEffects: false,
+    graphics: "auto",
   };
+  // 3D graphics presets (roulette). "auto" resolves per device; see resolveGraphics().
+  const GRAPHICS = ["auto", "low", "medium", "high", "ultra"];
 
   function clamp(n, lo, hi) {
     n = Number(n);
@@ -43,6 +46,7 @@
     out.music = out.music !== false;
     out.haptics = out.haptics !== false;
     out.reduceEffects = !!out.reduceEffects;
+    out.graphics = GRAPHICS.indexOf(out.graphics) >= 0 ? out.graphics : "auto";
     const preferred = opts && Object.prototype.hasOwnProperty.call(opts, "osReduce")
       ? !!opts.osReduce
       : osReduce();
@@ -70,7 +74,32 @@
     return !st.reduceEffects && !preferred;
   }
 
-  const api = { KEY, DEFAULTS, clamp, osReduce, load, save, effectsOn };
+  // Device facts used by Auto. Pure when `env` is passed (tests); reads the browser otherwise.
+  function deviceEnv() {
+    const env = { coarse: false, minScreen: 9999, cores: 8, memory: 8 };
+    try {
+      env.coarse = !!(root.matchMedia && root.matchMedia("(pointer: coarse)").matches);
+      if (root.screen) env.minScreen = Math.min(root.screen.width || 9999, root.screen.height || 9999);
+      if (root.navigator) {
+        env.cores = root.navigator.hardwareConcurrency || 8;
+        env.memory = root.navigator.deviceMemory || 8;
+      }
+    } catch (e) { /* defaults */ }
+    return env;
+  }
+
+  // Auto: phones get Low (4 cores / 3 GB or less) or Medium; desktops get High
+  // (Medium on very weak machines). Ultra is only ever chosen by the player.
+  function resolveGraphics(pref, env) {
+    if (pref && pref !== "auto" && GRAPHICS.indexOf(pref) > 0) return pref;
+    const e = Object.assign({ coarse: false, minScreen: 9999, cores: 8, memory: 8 }, env || deviceEnv());
+    const phone = e.coarse || e.minScreen < 820;
+    const weak = e.cores <= 4 || e.memory <= 3;
+    if (phone) return weak ? "low" : "medium";
+    return e.cores <= 2 || e.memory <= 2 ? "medium" : "high";
+  }
+
+  const api = { KEY, DEFAULTS, GRAPHICS, clamp, osReduce, load, save, effectsOn, deviceEnv, resolveGraphics };
   root.CrystalSettings = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
