@@ -11,7 +11,8 @@ const SETS = {
     gold:     { maps: ["normal", "roughness"], sizes: ["512", "1k"] },
     felt:     { maps: ["normal", "roughness"], sizes: ["512", "1k"] },
     velvet:   { maps: ["albedo", "normal", "roughness"], sizes: ["512", "1k"] },
-    leather:  { maps: ["albedo", "normal", "roughness"], sizes: ["512", "1k"] }
+    leather:  { maps: ["albedo", "normal", "roughness"], sizes: ["512", "1k"] },
+    burl:     { maps: ["albedo", "normal", "roughness"], sizes: ["512", "1k"] }
 };
 
 const ORDER = ["512", "1k", "2k"];

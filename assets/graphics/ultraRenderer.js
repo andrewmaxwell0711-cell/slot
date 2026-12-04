@@ -9,7 +9,7 @@ const ADDONS = "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/";
 
 export const GRAPHICS_PRESETS = {
     low: {
-        pixelRatio: 1, shadows: false, shadowSize: 512, bloom: false, ao: false,
+        pixelRatio: 1.25, shadows: false, shadowSize: 512, bloom: false, ao: false,
         antialias: true, exposure: 1.05, targetFPS: 30,
         textures: null, hdr: false, roomLights: 1, maxAnisotropy: 2
     },

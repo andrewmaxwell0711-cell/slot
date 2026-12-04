@@ -4,14 +4,16 @@
 //
 // Coordinate mapping (SVG viewBox 0 0 440 440, centre 220,220, y pointing down):
 //   world x = (svgX - 220) / 100, world z = (svgY - 220) / 100, so the SVG top is the far side
-//   of the wheel and the SVG bottom (LAND_DEG 180, where the winning pocket lands) faces the camera.
+//   of the wheel and the SVG bottom (LAND_DEG 180, where the winning pocket lands) is local +z.
+//   V6: the whole wheel group is turned by WHEEL_YAW so the landing spot sits at the back-right
+//   of the bowl, clear of the result plaque at the front and of the centre turret. Ball and
+//   rotor turn together, so the ball/pocket relationship (and pocketUnderBall) is unchanged.
 //   SVG rotate(w) is clockwise on screen, which is rotation.y = -w in world space.
 //   Ball: SVG draws it at translate(220, r) inside rotate(b), i.e. at SVG angle (b - 90) and
 //   distance (220 - r) from the centre.
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm";
 import { RoomEnvironment } from
     "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js/+esm";
-import { createCasinoEnvironment } from "./casinoEnvironment.js";
 import { createUltraRenderer, GRAPHICS_PRESETS } from "./ultraRenderer.js";
 import { createCinematicCamera } from "./cinematicCamera.js";
 import { loadCasinoTextures, applyTextureSet } from "./materials.js";
@@ -32,6 +34,9 @@ const R_POCKET_IN = 1.14;       // svg r=114 inner brass ring
 const R_CONE = 1.08;            // svg r=108 cone
 const Y_TRACK_IN = 0.07, Y_TRACK_OUT = 0.16;
 const BALL_R = 0.075;
+const WHEEL_YAW = 118 * DEG;    // V6: landing pocket at the back-right (see header)
+const R_LAND = 1.46;            // where the ball comes to rest (svg r = 220 - 74)
+const TABLE_Y = -0.42;          // marble table top (the bowl stands on it, V6)
 
 function webglAvailable() {
     try {
@@ -137,6 +142,73 @@ function woodTexture() {
     return tex;
 }
 
+// V6: black marble with thin gold veins. Used on every preset (Low has no photo textures);
+// Medium+ adds the photographic marble's normal/roughness on top for real stone relief.
+function marbleTexture() {
+    const size = 1024;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const g = canvas.getContext("2d");
+    const bg = g.createLinearGradient(0, 0, size, size);
+    bg.addColorStop(0, "#0b0b0d"); bg.addColorStop(0.5, "#141316"); bg.addColorStop(1, "#09090b");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, size, size);
+    // Seeded so every mount draws the same stone.
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    // Soft grey clouding.
+    for (let i = 0; i < 60; i++) {
+        const x = rnd() * size, y = rnd() * size, r = 40 + rnd() * 160;
+        const c = g.createRadialGradient(x, y, 0, x, y, r);
+        c.addColorStop(0, "rgba(60,58,62,0.12)"); c.addColorStop(1, "rgba(60,58,62,0)");
+        g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    // Veins: wandering polylines, gold and a few pale ones; drawn 3x3 so the tile wraps.
+    const veins = [];
+    for (let v = 0; v < 22; v++) {
+        let x = rnd() * size, y = rnd() * size, a = rnd() * Math.PI * 2;
+        const pts = [[x, y]];
+        const steps = 30 + Math.floor(rnd() * 60);
+        for (let k = 0; k < steps; k++) {
+            a += (rnd() - 0.5) * 0.9;
+            x += Math.cos(a) * 9; y += Math.sin(a) * 9;
+            pts.push([x, y]);
+        }
+        veins.push({ pts, gold: rnd() < 0.7, w: 0.5 + rnd() * (v < 5 ? 2.2 : 1.1) });
+    }
+    for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) {
+        for (const vein of veins) {
+            g.beginPath();
+            vein.pts.forEach(([x, y], k) => (k ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy)));
+            g.strokeStyle = vein.gold ? "rgba(212,175,55,0.55)" : "rgba(200,196,190,0.22)";
+            g.lineWidth = vein.w;
+            g.stroke();
+            g.strokeStyle = vein.gold ? "rgba(255,226,140,0.10)" : "rgba(255,255,255,0.05)";
+            g.lineWidth = vein.w * 5;
+            g.stroke();
+        }
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+}
+
+// Edge pattern for decorative chip stacks (white inserts on a coloured rim).
+function chipEdgeTexture() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256; canvas.height = 16;
+    const g = canvas.getContext("2d");
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, 256, 16);
+    g.fillStyle = "#d8d2c4";
+    for (let i = 0; i < 8; i++) g.fillRect(i * 32 + 4, 0, 14, 16);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    return tex;
+}
+
 function trackY(d) {
     const t = Math.min(1, Math.max(0, (d - R_TRACK_IN) / (R_TRACK_OUT - R_TRACK_IN)));
     return Y_TRACK_IN + (Y_TRACK_OUT - Y_TRACK_IN) * t;
@@ -177,7 +249,7 @@ export function createRoulette3D(host, options = {}) {
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x17100b); // matches the V4 room fog
+    scene.background = new THREE.Color(0x08090b);
 
     // Instant studio reflections; Medium and above swap in the HDR interior once it loads.
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -187,67 +259,71 @@ export function createRoulette3D(host, options = {}) {
     roomEnv.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
     pmrem.dispose();
 
-    const camera = new THREE.PerspectiveCamera(34, 1.15, 0.1, 40);
+    const camera = new THREE.PerspectiveCamera(30, 1.15, 0.1, 60);
 
-    // ---- Lights ----
-    scene.add(new THREE.HemisphereLight(0xfff0d8, 0x1a0f08, 0.55));
-    const key = new THREE.DirectionalLight(0xfff1d6, 2.4);
+    // ---- Lights: a warm pool over the wheel, dark falloff into the hall (V6) ----
+    scene.add(new THREE.HemisphereLight(0xffe9cc, 0x0c0806, 0.35));
+    const key = new THREE.DirectionalLight(0xfff1d6, 1.6);
     key.position.set(1.6, 6.5, 2.4);
     key.target.position.set(0, 0, 0);
     scene.add(key, key.target);
     if (preset.shadows) {
         key.castShadow = true;
         key.shadow.mapSize.set(preset.shadowSize, preset.shadowSize);
-        key.shadow.camera.left = -2.6;
-        key.shadow.camera.right = 2.6;
-        key.shadow.camera.top = 2.6;
-        key.shadow.camera.bottom = -2.6;
+        key.shadow.camera.left = -3.4;
+        key.shadow.camera.right = 3.4;
+        key.shadow.camera.top = 3.4;
+        key.shadow.camera.bottom = -3.4;
         key.shadow.camera.near = 2;
         key.shadow.camera.far = 12;
         key.shadow.bias = -0.0004;
         key.shadow.normalBias = 0.02;
     }
-    const rim = new THREE.DirectionalLight(0xffc98a, 0.9);
+    const rim = new THREE.DirectionalLight(0xffc98a, 1.1);
     rim.position.set(-3, 3, -4);
     scene.add(rim);
-    // Warm wash on the back wall so the room reads behind the wheel instead of a black void.
-    const wash = new THREE.SpotLight(0xffc68a, 60, 22, 0.7, 0.85, 1.6);
-    wash.position.set(0, 7.5, 1);
-    wash.target.position.set(0, 2.6, -7.5);
-    scene.add(wash, wash.target);
+    // Overhead "table lamp": lights the wheel and a soft circle of marble around it.
+    const pool = new THREE.SpotLight(0xffdcae, 70, 16, 0.62, 0.75, 1.6);
+    pool.position.set(0.4, 6.2, 1.2);
+    pool.target.position.set(0, 0, 0);
+    scene.add(pool, pool.target);
 
-    // ---- V4 cinematic room ----
-    const casinoEnvironment = createCasinoEnvironment(scene);
-    // Bring the hall 4 m closer so the back wall, velvet panels and columns fill the top of the
-    // frame behind the wheel (wall at z -8, columns at -6, dealer spot at -4.5).
-    casinoEnvironment.room.position.z = 4;
-    // Half a bay sideways: columns at x ±2.5 frame the dealer spot instead of one standing
-    // right behind the wheel, with a velvet panel centred between them.
-    casinoEnvironment.room.position.x = 2.5;
-    // Each point light adds per-pixel cost to every lit material. Low/Medium keep only the
-    // centre chandelier's light; the other bulbs still glow (emissive), they just don't light.
-    let lightIndex = 0;
-    casinoEnvironment.room.traverse((o) => {
-        if (!o.isPointLight) return;
-        const keep = preset.roomLights >= 3 || lightIndex === 1;
-        if (preset.roomLights < 3 && keep) o.intensity *= 1.6;
-        o.visible = keep;
-        lightIndex++;
-    });
+    // ---- V6 backdrop: a pre-blurred, graded photo of a grand hall (CC0 Poly Haven
+    // "Music Hall 01", see CREDITS.md) far behind the table, replacing the V4 columns. It is
+    // unlit and never tone-mapped, so it costs one textured quad on every preset. ----
+    const backdropMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, depthWrite: false });
+    // Sized so the band between the table's far edge and the top of the overview frame shows
+    // the plate's arches and chandeliers (roughly its 20-55% rows).
+    const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(24, 15), backdropMat);
+    backdrop.position.set(0, -1.6, -10);
+    backdrop.renderOrder = -1;
+    scene.add(backdrop);
+    const backdropTexture = new THREE.TextureLoader().loadAsync("/assets/textures/hall/hall-plate.webp")
+        .then((tex) => {
+            if (disposed) { tex.dispose(); return; }
+            tex.colorSpace = THREE.SRGBColorSpace;
+            backdropMat.map = tex;
+            backdropMat.needsUpdate = true;
+            dirty = true;
+        })
+        .catch(() => { backdropMat.color.set(0x1a120c); });
 
-    // The room should read as a dim, warm hall: reflections stay strong on the wheel's gold and
-    // lacquer but are kept low on walls and floor. (three r163+: envMapIntensity only applies
-    // to an explicit material.envMap, so room materials get one.)
+    // Reflections: strong on gold and crystal, restrained on lacquer and stone so the bright
+    // hall HDR doesn't wash the black marble out. (three r163+: envMapIntensity only applies
+    // with an explicit material.envMap.)
+    const ENV_LEVELS = { marble: 0.1, mahogany: 0.16, cone: 0.15, track: 0.2 };
     function setEnvironment(texture) {
         scene.environment = texture;
-        scene.environmentIntensity = texture === studioEnv ? 0.55 : 0.8;
-        casinoEnvironment.room.traverse((o) => {
-            if (o.isMesh && o.material && "envMapIntensity" in o.material) {
-                o.material.envMap = texture;
-                o.material.envMapIntensity = o.material.metalness > 0.5 ? 0.7 : 0.08;
-                o.material.needsUpdate = true;
+        scene.environmentIntensity = texture === studioEnv ? 0.5 : 0.85;
+        {   // only ever called after mats exist (below)
+            for (const [name, level] of Object.entries(ENV_LEVELS)) {
+                const m = mats[name];
+                if (!m) continue;
+                m.envMap = texture;
+                m.envMapIntensity = level * (texture === studioEnv ? 1.2 : 1);
+                m.needsUpdate = true;
             }
-        });
+        }
         dirty = true;
     }
 
@@ -255,10 +331,15 @@ export function createRoulette3D(host, options = {}) {
     const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), preset.maxAnisotropy);
     const woodMap = woodTexture();
     const pocketMap = pocketTexture(maxAniso);
+    const marbleMap = marbleTexture();
+    marbleMap.anisotropy = maxAniso;
+    marbleMap.repeat.set(2.2, 1.5);
+    const chipEdge = chipEdgeTexture();
     const mats = {
+        // V6: darker lacquered burl bowl (procedural grain on Low, burl veneer on Medium+).
         mahogany: new THREE.MeshPhysicalMaterial({
-            color: 0xffffff, map: woodMap, roughness: 0.38,
-            clearcoat: 1, clearcoatRoughness: 0.08
+            color: 0x8a5a48, map: woodMap, roughness: 0.34,
+            clearcoat: 0.75, clearcoatRoughness: 0.14
         }),
         track: new THREE.MeshPhysicalMaterial({
             color: 0x2c170b, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.15
@@ -268,16 +349,29 @@ export function createRoulette3D(host, options = {}) {
         pockets: new THREE.MeshStandardMaterial({ map: pocketMap, roughness: 0.42, metalness: 0.05 }),
         rotorBase: new THREE.MeshStandardMaterial({ color: 0x1a1008, roughness: 0.6 }),
         cone: new THREE.MeshPhysicalMaterial({
-            color: 0xffffff, map: woodMap, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06
+            color: 0x7a4c3c, map: woodMap, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06
         }),
         ball: new THREE.MeshPhysicalMaterial({
             color: 0xfbf6ea, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05
         }),
-        felt: new THREE.MeshPhysicalMaterial({
-            color: 0x0b4a2b, roughness: 0.92, sheen: 0.4, sheenColor: new THREE.Color(0x2f8a5a)
+        marble: new THREE.MeshPhysicalMaterial({
+            color: 0xffffff, map: marbleMap, roughness: 0.24, clearcoat: 0.6, clearcoatRoughness: 0.14
         }),
-        rail: new THREE.MeshPhysicalMaterial({
-            color: 0x3a170a, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.1
+        crystal: preset.bloom
+            ? new THREE.MeshPhysicalMaterial({
+                color: 0xffffff, roughness: 0.02, transmission: 1, thickness: 0.18, ior: 2.1,
+                dispersion: 2.5, iridescence: 0.25, attenuationColor: new THREE.Color(0xe8f2ff),
+                envMapIntensity: 1.6
+            })
+            : new THREE.MeshPhysicalMaterial({
+                color: 0xe8f0ff, roughness: 0.04, metalness: 0.1, clearcoat: 1,
+                clearcoatRoughness: 0.02, transparent: true, opacity: 0.88, envMapIntensity: 2
+            }),
+        glass: new THREE.MeshPhysicalMaterial(preset.bloom
+            ? { color: 0xffffff, roughness: 0.04, transmission: 1, thickness: 0.06, ior: 1.5 }
+            : { color: 0xdfe8f0, roughness: 0.05, transparent: true, opacity: 0.22, clearcoat: 1 }),
+        liquor: new THREE.MeshPhysicalMaterial({
+            color: 0xa0560f, roughness: 0.1, transparent: true, opacity: 0.85, clearcoat: 1
         })
     };
     let dirty = true;
@@ -298,18 +392,56 @@ export function createRoulette3D(host, options = {}) {
     // ---- Table ----
     const table = new THREE.Group();
     scene.add(table);
-    add(table, new THREE.BoxGeometry(7.6, 0.6, 5.2), mats.felt, { pos: [0, -0.4, 0.2] });
-    add(table, new THREE.BoxGeometry(7.9, 0.16, 0.3), mats.rail, { pos: [0, -0.05, 2.85] });
-    add(table, new THREE.BoxGeometry(7.9, 0.16, 0.3), mats.rail, { pos: [0, -0.05, -2.45] });
+    // V6: polished black marble with gold veins (was green felt), a thin gold inlay ring
+    // around the wheel well and a gold edge on the far side of the table.
+    add(table, new THREE.BoxGeometry(16, 0.4, 8.4), mats.marble, { pos: [0, TABLE_Y - 0.2, 0.8] });
+    add(table, new THREE.TorusGeometry(2.62, 0.02, 8, 160), mats.gold,
+        { pos: [0, TABLE_Y + 0.004, 0], rot: [Math.PI / 2, 0, 0], receive: false });
+    add(table, new THREE.BoxGeometry(16, 0.07, 0.07), mats.gold, { pos: [0, TABLE_Y + 0.01, -3.37] });
+
+    // Decor: two short chip stacks and a crystal tumbler, kept to the back corners so they
+    // never sit over the wheel.
+    const chipGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.034, 40);
+    const chipMats = [0x9b1622, 0x101010, 0x06452c, 0xb8901f].map((c) => {
+        const tex = chipEdge.clone(); tex.repeat.set(1, 1); tex.needsUpdate = true;
+        return new THREE.MeshStandardMaterial({ color: c, map: tex, roughness: 0.45, metalness: 0.05 });
+    });
+    const stack = (x, z, count, offset) => {
+        for (let k = 0; k < count; k++) {
+            const m = add(table, chipGeo, chipMats[(offset + Math.floor(k / 3)) % 4],
+                { pos: [x + Math.sin(k * 2.3) * 0.012, TABLE_Y + 0.017 + k * 0.035, z + Math.cos(k * 1.7) * 0.012], cast: true });
+            m.rotation.y = k * 0.7;
+        }
+    };
+    stack(-2.95, -1.55, 9, 0);
+    stack(-2.55, -2.05, 6, 1);
+    stack(3.05, -1.35, 7, 2);
+    const tumbler = new THREE.Group();
+    tumbler.position.set(3.2, TABLE_Y, -2.35);
+    table.add(tumbler);
+    add(tumbler, lathe([[0, 0], [0.2, 0], [0.21, 0.02], [0.22, 0.42], [0.205, 0.42], [0.19, 0.06], [0, 0.06]], 40),
+        mats.glass, { cast: false, receive: false });
+    add(tumbler, new THREE.CylinderGeometry(0.185, 0.185, 0.14, 32), mats.liquor,
+        { pos: [0, 0.13, 0], cast: false, receive: false });
 
     // ---- Static bowl ----
     const wheel = new THREE.Group();
     wheel.position.y = 0.0;
+    wheel.rotation.y = WHEEL_YAW;
     scene.add(wheel);
     add(wheel, lathe([
         [R_TRACK_OUT, Y_TRACK_OUT], [1.94, 0.205], [2.02, 0.255], [2.1, 0.27],
         [2.165, 0.24], [2.185, 0.08], [2.15, -0.1], [1.9, -0.12]
     ]), mats.mahogany, { cast: true });
+    // V6: the bowl's outer body, flaring down to the table, with a gold band and base trim.
+    add(wheel, lathe([
+        [2.185, 0.08], [2.2, 0.0], [2.24, -0.12], [2.3, -0.26], [2.36, TABLE_Y + 0.06],
+        [2.4, TABLE_Y + 0.02], [2.0, TABLE_Y + 0.02]
+    ], 128), mats.mahogany, { cast: true });
+    add(wheel, new THREE.TorusGeometry(2.205, 0.018, 8, 160), mats.gold,
+        { pos: [0, -0.02, 0], rot: [Math.PI / 2, 0, 0], receive: false });
+    add(wheel, new THREE.TorusGeometry(2.39, 0.03, 10, 160), mats.gold,
+        { pos: [0, TABLE_Y + 0.04, 0], rot: [Math.PI / 2, 0, 0], receive: false });
     add(wheel, lathe([
         [R_TRACK_IN, Y_TRACK_IN - 0.02], [R_TRACK_IN, Y_TRACK_IN], [R_TRACK_OUT, Y_TRACK_OUT]
     ]), mats.track);
@@ -358,20 +490,25 @@ export function createRoulette3D(host, options = {}) {
     add(rotor, lathe([
         [R_POCKET_IN, 0.02], [R_CONE, 0.03], [0.8, 0.1], [0.5, 0.15], [0.3, 0.17], [0.0, 0.17]
     ]), mats.cone);
-    // Gold turret with a four-arm cross handle.
+    // V6: taller polished gold turret (spire, collars, four-arm cross) with a crystal finial.
     add(rotor, lathe([
-        [0.0, 0.62], [0.035, 0.62], [0.05, 0.58], [0.035, 0.52], [0.05, 0.42], [0.09, 0.36],
-        [0.07, 0.31], [0.16, 0.26], [0.26, 0.2], [0.3, 0.17]
+        [0.0, 1.06], [0.05, 1.06], [0.07, 1.02], [0.05, 0.96], [0.045, 0.84], [0.085, 0.79],
+        [0.055, 0.74], [0.06, 0.6], [0.11, 0.54], [0.075, 0.49], [0.13, 0.43], [0.17, 0.36],
+        [0.12, 0.31], [0.22, 0.26], [0.3, 0.2], [0.34, 0.17]
     ], 64), mats.gold, { cast: true });
-    const armGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.5, 12);
-    const knobGeo = new THREE.SphereGeometry(0.035, 16, 12);
+    const crystal = add(rotor, lathe([
+        [0, 1.04], [0.1, 1.1], [0.125, 1.17], [0.09, 1.24], [0, 1.42]
+    ], 8), mats.crystal, { cast: false, receive: false });
+    crystal.geometry.computeVertexNormals();
+    const armGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.56, 12);
+    const knobGeo = new THREE.SphereGeometry(0.05, 16, 12);
     for (let k = 0; k < 4; k++) {
         const a = k * Math.PI / 2 + Math.PI / 4;
         const arm = add(rotor, armGeo, mats.gold, {
-            pos: [Math.cos(a) * 0.25, 0.4, Math.sin(a) * 0.25], cast: true
+            pos: [Math.cos(a) * 0.28, 0.52, Math.sin(a) * 0.28], cast: true
         });
         arm.rotation.set(0, -a, Math.PI / 2);
-        add(rotor, knobGeo, mats.gold, { pos: [Math.cos(a) * 0.5, 0.4, Math.sin(a) * 0.5], cast: true });
+        add(rotor, knobGeo, mats.gold, { pos: [Math.cos(a) * 0.56, 0.52, Math.sin(a) * 0.56], cast: true });
     }
 
     // ---- Ball ----
@@ -409,10 +546,16 @@ export function createRoulette3D(host, options = {}) {
         onResize: () => { cinematic?.reframe(); dirty = true; },
         onEnvironment: (texture) => { if (!disposed) setEnvironment(texture); }
     });
-    cinematic = createCinematicCamera(camera, { reducedMotion: () => reducedMotion });
+    // The result shot looks at the landing pocket (back-right of the bowl, see WHEEL_YAW) from
+    // the front-right, so the pocket and ball sit mid-frame, well above the result plaque.
+    const landX = Math.sin(WHEEL_YAW) * R_LAND, landZ = Math.cos(WHEEL_YAW) * R_LAND;
+    cinematic = createCinematicCamera(camera, {
+        reducedMotion: () => reducedMotion,
+        shots: { result: { target: [landX * 0.8, 0.05, landZ * 0.8], az: 24, el: 46, fit: 1.3, fov: 34, lift: -0.12, portraitFit: 1.7, portraitLift: -0.05 } }
+    });
     // Low uses the instant studio reflections; Medium+ waits (briefly) for the HDR interior so
     // shaders compile once with the final environment.
-    const assets = [graphics.postReady];
+    const assets = [graphics.postReady, backdropTexture];
     if (preset.hdr) assets.push(graphics.loadHDR("/assets/textures/casino.hdr"));
     else setEnvironment(studioEnv);
 
@@ -421,19 +564,14 @@ export function createRoulette3D(host, options = {}) {
         assets.push(loadCasinoTextures(preset.textures).then((t) => {
             if (!t || disposed) return;
             const an = maxAniso;
-            const env = casinoEnvironment.materials;
-            // Wheel: sapele (African mahogany) veneer, tinted deeper.
-            applyTextureSet(mats.mahogany, t.mahogany, { repeat: [10, 1], tint: 0x7c3a20, normalStrength: 0.35, anisotropy: an, rotation: Math.PI / 2 });
-            applyTextureSet(mats.cone, t.mahogany, { repeat: [12, 1], tint: 0x6a3018, normalStrength: 0.25, anisotropy: an, rotation: Math.PI / 2 });
+            // Wheel: figured rosewood veneer, tinted deep for a lacquered burl look (V6).
+            applyTextureSet(mats.mahogany, t.burl || t.mahogany, { repeat: [6, 1], tint: 0x56291a, normalStrength: 0.3, anisotropy: an });
+            applyTextureSet(mats.cone, t.burl || t.mahogany, { repeat: [8, 1], tint: 0x4a2216, normalStrength: 0.25, anisotropy: an });
             // Brass and gold: micro-scratches and smudges only; colour stays procedural.
             applyTextureSet(mats.brass, t.gold, { repeat: [24, 1], roughness: 0.5, normalStrength: 0.25, anisotropy: an });
             applyTextureSet(mats.gold, t.gold, { repeat: [6, 1], roughness: 0.38, normalStrength: 0.2, anisotropy: an });
-            applyTextureSet(mats.felt, t.felt, { repeat: [7, 5], normalStrength: 0.45, anisotropy: an });
-            applyTextureSet(mats.rail, t.leather, { repeat: [10, 1], tint: 0x4a3326, roughness: 0.9, normalStrength: 0.6, anisotropy: an });
-            // Room: black marble floor and columns, velvet panels, gold trims.
-            applyTextureSet(env.marble, t.marble, { repeat: [10, 10], tint: 0x5a5a60, roughness: 0.45, normalStrength: 0.3, anisotropy: an });
-            applyTextureSet(env.velvet, t.velvet, { repeat: [1, 2], tint: 0x6a1c26, normalStrength: 0.5, anisotropy: an });
-            applyTextureSet(env.gold, t.gold, { repeat: [2, 2], roughness: 0.55, normalStrength: 0.2, anisotropy: an });
+            // Table: keep the gold-veined colour, add the photo marble's relief and polish.
+            applyTextureSet(mats.marble, t.marble, { repeat: [2.2, 1.5], albedo: false, roughness: 0.3, normalStrength: 0.18, anisotropy: an });
             dirty = true;
         }).catch((error) => console.warn("Textures unavailable; using procedural materials.", error)));
     }
@@ -561,7 +699,6 @@ export function createRoulette3D(host, options = {}) {
         dealer?.dispose();
         dealer = null;
         graphics.dispose();
-        casinoEnvironment.dispose();
 
         const geometries = new Set(), materials = new Set(), textures = new Set();
         scene.traverse((o) => {
@@ -576,16 +713,15 @@ export function createRoulette3D(host, options = {}) {
             materials.add(m);
             Object.values(m).forEach((v) => { if (v && v.isTexture) textures.add(v); });
         });
-        Object.values(casinoEnvironment.materials).forEach((m) => {
-            Object.values(m).forEach((v) => { if (v && v.isTexture) textures.add(v); });
-        });
+        chipMats.forEach((m) => { materials.add(m); if (m.map) textures.add(m.map); });
         textures.add(woodMap); textures.add(pocketMap); textures.add(studioEnv);
+        textures.add(marbleMap); textures.add(chipEdge);
         textures.forEach((t) => t.dispose());
         materials.forEach((m) => m.dispose());
         geometries.forEach((g) => g.dispose());
         frets.dispose();
         key.shadow?.map?.dispose();
-        wash.dispose?.();
+        pool.dispose?.();
         scene.clear();
         scene.environment = null;
 
@@ -604,8 +740,18 @@ export function createRoulette3D(host, options = {}) {
         return WHEEL[Math.floor(local / (360 / N)) % N];
     }
 
+    // QA helper: ball centre in canvas CSS pixels (to check the plaque never covers it).
+    function ballScreen() {
+        if (disposed) return null;
+        scene.updateMatrixWorld(true);
+        const v = ball.getWorldPosition(new THREE.Vector3()).project(camera);
+        const r = renderer.domElement.getBoundingClientRect();
+        return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+    }
+
     return {
         setPose,
+        ballScreen,
         resize: graphics.resize,
         dispose,
         dealerAction,
