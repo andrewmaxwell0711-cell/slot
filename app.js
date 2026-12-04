@@ -189,18 +189,25 @@
   const symbolName = (id) => (SYMBOLS.find((s) => s.id === id) || {}).name || id;
 
   // ---- API ----
+  // Native (Capacitor) wrapper: native-shell.js sets CC_NATIVE / CC_API_BASE before this file loads.
+  // On the web both are undefined and every request stays same-origin and relative.
+  const IS_NATIVE = !!window.CC_NATIVE;
+  const API_BASE = IS_NATIVE && window.CC_API_BASE ? String(window.CC_API_BASE).replace(/\/$/, "") : "";
+  let memCsrf = "";
   function csrfToken() {
     const m = document.cookie.match(/(?:^|; )cc_csrf=([^;]*)/);
-    return m ? decodeURIComponent(m[1]) : "";
+    return m ? decodeURIComponent(m[1]) : memCsrf;
   }
   async function api(path, options = {}) {
     const headers = { ...(options.headers || {}) };
     if (options.body) headers["Content-Type"] = "application/json";
     const csrf = csrfToken();
     if (csrf) headers["X-CSRF-Token"] = csrf;
-    const res = await fetch(path, { credentials: "same-origin", ...options, headers });
+    const url = API_BASE && path.charAt(0) === "/" ? API_BASE + path : path;
+    const res = await fetch(url, { credentials: API_BASE ? "include" : "same-origin", ...options, headers });
     let data = null;
     try { data = await res.json(); } catch { data = null; }
+    if (API_BASE && data && typeof data.csrf_token === "string") memCsrf = data.csrf_token;
     if (!res.ok) { const e = new Error((data && data.error) || `Request failed (${res.status})`); e.status = res.status; e.data = data; throw e; }
     return data;
   }
@@ -375,8 +382,8 @@
     if (resp && cfg && cfg.responsible_play) resp.textContent = cfg.responsible_play + " DEMO · TEST MODE.";
   }
   function applyConfig(cfg) {
-    stripeEnabled = !!cfg.stripe_enabled;
-    updateSiteNotice({ stripe: stripeEnabled });
+    stripeEnabled = !IS_NATIVE && !!cfg.stripe_enabled;
+    updateSiteNotice({ stripe: IS_NATIVE ? true : stripeEnabled });
     if (Array.isArray(cfg.line_options)) LINE_OPTIONS = cfg.line_options;
     if (Array.isArray(cfg.bet_per_line) || Array.isArray(cfg.bet_per_line_aud)) BPL = cfg.bet_per_line || cfg.bet_per_line_aud;
     if (Array.isArray(cfg.packs)) PACKS = cfg.packs;
@@ -398,8 +405,11 @@
     if (cfg.collection) collection = { ...collection, ...cfg.collection, meter: collection.meter || {} };
     if (cfg.progressive && typeof cfg.progressive.progressive === "number") progressiveCoins = cfg.progressive.progressive;
     if (cfg.side) SIDE = cfg.side;
-    if (cfg.google_client_id) googleClientId = cfg.google_client_id;
-    if (typeof cfg.google_enabled === "boolean") account.google_enabled = cfg.google_enabled;
+    // Google Identity Services does not work inside the Android WebView (origin + disallowed_useragent);
+    // native sign-in is a later step, so the app is guest-only for now.
+    if (!IS_NATIVE && cfg.google_client_id) googleClientId = cfg.google_client_id;
+    if (IS_NATIVE) account.google_enabled = false;
+    else if (typeof cfg.google_enabled === "boolean") account.google_enabled = cfg.google_enabled;
     if (cfg.privacy) setPrivacyCopy(cfg.privacy);
     setupGoogleSignIn();
     renderAccount();
@@ -1830,7 +1840,11 @@
   }
   async function playRound() {
     const bet = totalBet();
-    if (totalCoins() < bet - 1e-9) { toast("Not enough coins — claim a free bonus or buy coins in the shop", true); if (!auto.running) openModal("shop"); return null; }
+    if (totalCoins() < bet - 1e-9) {
+      toast(IS_NATIVE ? "Not enough coins — claim a free daily or hourly bonus" : "Not enough coins — claim a free bonus or buy coins in the shop", true);
+      if (!auto.running) openModal("shop");
+      return null;
+    }
     ensureAudio();
     presentToken++;
     const token = presentToken;
@@ -2411,6 +2425,8 @@
     }).join("");
   }
   async function buyPack(packId) {
+    // Store builds must use the store's own billing (Google Play Billing on Android), never Stripe.
+    if (IS_NATIVE) return toast("Coin purchases are not available in the app yet. Claim your free daily and hourly coins.", true);
     if (!stripeEnabled) return toast("Add a Stripe test key to enable the coin shop", true);
     try {
       const d = await api("/api/shop/checkout", { method: "POST", body: JSON.stringify({ pack_id: packId }) });
@@ -2419,6 +2435,7 @@
     } catch (e) { toast((e && e.message) || "Shop checkout failed", true); }
   }
   function openModal(name) {
+    if (IS_NATIVE && name === "shop") { toast("Coin purchases are not available in the app yet. Claim your free daily and hourly coins.", true); return; }
     const m = $(`#modal-${name}`); if (!m) return;
     m.hidden = false;
     if (name === "shop") renderShop();

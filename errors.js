@@ -13,11 +13,13 @@
     sent.push({ key, at: now });
     try {
       const body = JSON.stringify(payload);
-      if (navigator.sendBeacon) {
+      const base = window.CC_NATIVE && window.CC_API_BASE ? String(window.CC_API_BASE).replace(/\/$/, "") : "";
+      const endpoint = base + "/api/errors";
+      if (navigator.sendBeacon && !base) {
         const blob = new Blob([body], { type: "application/json" });
-        navigator.sendBeacon("/api/errors", blob);
+        navigator.sendBeacon(endpoint, blob);
       } else {
-        fetch("/api/errors", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+        fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
       }
     } catch (e) { /* never break play */ }
   }
