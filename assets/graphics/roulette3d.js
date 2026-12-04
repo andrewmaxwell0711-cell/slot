@@ -12,6 +12,9 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm";
 import { RoomEnvironment } from
     "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js/+esm";
 import { createCasinoEnvironment } from "./casinoEnvironment.js";
+import { createUltraRenderer, GRAPHICS_PRESETS } from "./ultraRenderer.js";
+import { createCinematicCamera } from "./cinematicCamera.js";
+import { loadCasinoTextures, applyTextureSet } from "./materials.js";
 
 // Same order and colours as casino.js.
 const WHEEL = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
@@ -40,17 +43,17 @@ function webglAvailable() {
     }
 }
 
-function qualityTier() {
+// Fallback when casino.js doesn't pass a quality (normally CrystalSettings.resolveGraphics).
+function autoQuality() {
     const mm = (q) => window.matchMedia && window.matchMedia(q).matches;
-    const smallScreen = Math.min(screen.width || 9999, screen.height || 9999) < 820;
-    const fewCores = (navigator.hardwareConcurrency || 8) <= 4;
-    const lowMem = (navigator.deviceMemory || 8) <= 4;
-    return (mm("(pointer: coarse)") || smallScreen || fewCores || lowMem) ? "low" : "high";
+    const phone = mm("(pointer: coarse)") || Math.min(screen.width || 9999, screen.height || 9999) < 820;
+    const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+    return phone ? (weak ? "low" : "medium") : "high";
 }
 
 function prefersReducedMotion() {
     const html = document.documentElement;
-    return html.classList.contains("reduce-motion") ||
+    return html.classList.contains("reduce-motion") || html.classList.contains("reduce-effects") ||
         !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
 
@@ -148,30 +151,27 @@ function ballHeight(d) {
     return FLOOR + (EDGE - FLOOR) * t * t;
 }
 
-export function createRoulette3D(host) {
+
+export function createRoulette3D(host, options = {}) {
     if (!host) throw new Error("roulette3d: no host element");
     if (!webglAvailable()) throw new Error("roulette3d: WebGL unavailable");
 
-    const tier = qualityTier();
+    const quality = GRAPHICS_PRESETS[options.quality] ? options.quality : autoQuality();
+    const preset = GRAPHICS_PRESETS[quality];
     const reducedMotion = prefersReducedMotion();
-    let pixelCap = tier === "low" ? 1.5 : 2;
 
     let renderer;
     try {
         renderer = new THREE.WebGLRenderer({
-            antialias: true,
+            antialias: preset.antialias,
             alpha: false,
             powerPreference: "high-performance"
         });
     } catch (error) {
         throw new Error("roulette3d: WebGL context could not be created");
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelCap));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    renderer.shadowMap.enabled = tier === "high";
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.pixelRatio));
+    renderer.shadowMap.enabled = preset.shadows;
     renderer.domElement.setAttribute("aria-hidden", "true");
     renderer.domElement.className = "premium-wheel-canvas";
     host.appendChild(renderer.domElement);
@@ -179,19 +179,15 @@ export function createRoulette3D(host) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x17100b); // matches the V4 room fog
 
-    // Image-based lighting so gold and lacquer have something to reflect.
+    // Instant studio reflections; Medium and above swap in the HDR interior once it loads.
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
-    const envTexture = pmrem.fromScene(roomEnv, 0.04).texture;
-    scene.environment = envTexture;
-    scene.environmentIntensity = 0.55;
+    const studioEnv = pmrem.fromScene(roomEnv, 0.04).texture;
+    roomEnv.dispose?.();
     roomEnv.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
     pmrem.dispose();
 
-    const camera = new THREE.PerspectiveCamera(36, 1.15, 0.1, 80);
-    const camTarget = new THREE.Vector3(0, 0.15, -1.1);
-    camera.position.set(0, 4.3, 5.7);
-    camera.lookAt(camTarget);
+    const camera = new THREE.PerspectiveCamera(34, 1.15, 0.1, 40);
 
     // ---- Lights ----
     scene.add(new THREE.HemisphereLight(0xfff0d8, 0x1a0f08, 0.55));
@@ -199,9 +195,9 @@ export function createRoulette3D(host) {
     key.position.set(1.6, 6.5, 2.4);
     key.target.position.set(0, 0, 0);
     scene.add(key, key.target);
-    if (renderer.shadowMap.enabled) {
+    if (preset.shadows) {
         key.castShadow = true;
-        key.shadow.mapSize.set(1024, 1024);
+        key.shadow.mapSize.set(preset.shadowSize, preset.shadowSize);
         key.shadow.camera.left = -2.6;
         key.shadow.camera.right = 2.6;
         key.shadow.camera.top = 2.6;
@@ -214,33 +210,49 @@ export function createRoulette3D(host) {
     const rim = new THREE.DirectionalLight(0xffc98a, 0.9);
     rim.position.set(-3, 3, -4);
     scene.add(rim);
+    // Warm wash on the back wall so the room reads behind the wheel instead of a black void.
+    const wash = new THREE.SpotLight(0xffc68a, 60, 22, 0.7, 0.85, 1.6);
+    wash.position.set(0, 7.5, 1);
+    wash.target.position.set(0, 2.6, -7.5);
+    scene.add(wash, wash.target);
 
     // ---- V4 cinematic room ----
     const casinoEnvironment = createCasinoEnvironment(scene);
-    // The room should read as a dim, warm hall: keep the studio reflections on the wheel's
-    // gold and lacquer, but stop them washing the walls and floor grey.
+    // Bring the hall 4 m closer so the back wall, velvet panels and columns fill the top of the
+    // frame behind the wheel (wall at z -8, columns at -6, dealer spot at -4.5).
+    casinoEnvironment.room.position.z = 4;
+    // Half a bay sideways: columns at x ±2.5 frame the dealer spot instead of one standing
+    // right behind the wheel, with a velvet panel centred between them.
+    casinoEnvironment.room.position.x = 2.5;
+    // Each point light adds per-pixel cost to every lit material. Low/Medium keep only the
+    // centre chandelier's light; the other bulbs still glow (emissive), they just don't light.
+    let lightIndex = 0;
     casinoEnvironment.room.traverse((o) => {
-        // (three r163+: envMapIntensity only applies to an explicit material.envMap.)
-        if (o.isMesh && o.material && "envMapIntensity" in o.material && !o.material.envMap) {
-            o.material.envMap = envTexture;
-            o.material.envMapIntensity = o.material.metalness > 0.5 ? 0.6 : 0.06;
-        }
+        if (!o.isPointLight) return;
+        const keep = preset.roomLights >= 3 || lightIndex === 1;
+        if (preset.roomLights < 3 && keep) o.intensity *= 1.6;
+        o.visible = keep;
+        lightIndex++;
     });
-    if (tier === "low") {
-        // Each point light adds per-pixel cost to every lit material; on phones keep only the
-        // centre chandelier light. The other bulbs still glow (emissive), they just don't light.
-        let kept = 0;
+
+    // The room should read as a dim, warm hall: reflections stay strong on the wheel's gold and
+    // lacquer but are kept low on walls and floor. (three r163+: envMapIntensity only applies
+    // to an explicit material.envMap, so room materials get one.)
+    function setEnvironment(texture) {
+        scene.environment = texture;
+        scene.environmentIntensity = texture === studioEnv ? 0.55 : 0.8;
         casinoEnvironment.room.traverse((o) => {
-            if (o.isPointLight) {
-                if (kept === 1) { o.intensity *= 1.6; }
-                o.visible = kept === 1;
-                kept++;
+            if (o.isMesh && o.material && "envMapIntensity" in o.material) {
+                o.material.envMap = texture;
+                o.material.envMapIntensity = o.material.metalness > 0.5 ? 0.7 : 0.08;
+                o.material.needsUpdate = true;
             }
         });
+        dirty = true;
     }
 
     // ---- Materials ----
-    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), preset.maxAnisotropy);
     const woodMap = woodTexture();
     const pocketMap = pocketTexture(maxAniso);
     const mats = {
@@ -261,13 +273,16 @@ export function createRoulette3D(host) {
         ball: new THREE.MeshPhysicalMaterial({
             color: 0xfbf6ea, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05
         }),
-        felt: new THREE.MeshStandardMaterial({ color: 0x0b4a2b, roughness: 0.92 }),
+        felt: new THREE.MeshPhysicalMaterial({
+            color: 0x0b4a2b, roughness: 0.92, sheen: 0.4, sheenColor: new THREE.Color(0x2f8a5a)
+        }),
         rail: new THREE.MeshPhysicalMaterial({
             color: 0x3a170a, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.1
         })
     };
+    let dirty = true;
 
-    const shadows = renderer.shadowMap.enabled;
+    const shadows = preset.shadows;
     function add(parent, geometry, material, opts = {}) {
         const m = new THREE.Mesh(geometry, material);
         if (opts.pos) m.position.set(...opts.pos);
@@ -363,7 +378,6 @@ export function createRoulette3D(host) {
     const ball = add(wheel, new THREE.SphereGeometry(BALL_R, 32, 20), mats.ball, { cast: true });
 
     // ---- Pose (driven by casino.js setWheelPose) ----
-    let dirty = true;
     let lastBallPos = null;
     function setPose(wheelDeg, ballDeg, ballRadiusSvg) {
         const w = Number(wheelDeg) || 0;
@@ -387,20 +401,42 @@ export function createRoulette3D(host) {
         dirty = true;
     }
 
-    // ---- Sizing ----
-    function resize() {
-        const w = Math.max(1, host.clientWidth);
-        const h = Math.max(1, host.clientHeight || Math.round(w / 1.15));
-        renderer.setSize(w, h, false);
-        camera.aspect = w / h;
-        // Keep the whole wheel in frame on tall/narrow hosts.
-        camera.fov = camera.aspect < 1.05 ? 36 * (1.05 / camera.aspect) ** 0.75 : 36;
-        camera.updateProjectionMatrix();
-        dirty = true;
+
+    // ---- V5 pipeline: sizing, presets, post-processing, adaptive resolution ----
+    let cinematic = null;
+    const graphics = createUltraRenderer(renderer, scene, camera, host, {
+        quality,
+        onResize: () => { cinematic?.reframe(); dirty = true; },
+        onEnvironment: (texture) => { if (!disposed) setEnvironment(texture); }
+    });
+    cinematic = createCinematicCamera(camera, { reducedMotion: () => reducedMotion });
+    // Low uses the instant studio reflections; Medium+ waits (briefly) for the HDR interior so
+    // shaders compile once with the final environment.
+    const assets = [graphics.postReady];
+    if (preset.hdr) assets.push(graphics.loadHDR("/assets/textures/casino.hdr"));
+    else setEnvironment(studioEnv);
+
+    // ---- Photographic textures (lazy, per preset; procedural colours stay if any fail) ----
+    if (preset.textures) {
+        assets.push(loadCasinoTextures(preset.textures).then((t) => {
+            if (!t || disposed) return;
+            const an = maxAniso;
+            const env = casinoEnvironment.materials;
+            // Wheel: sapele (African mahogany) veneer, tinted deeper.
+            applyTextureSet(mats.mahogany, t.mahogany, { repeat: [10, 1], tint: 0x7c3a20, normalStrength: 0.35, anisotropy: an, rotation: Math.PI / 2 });
+            applyTextureSet(mats.cone, t.mahogany, { repeat: [12, 1], tint: 0x6a3018, normalStrength: 0.25, anisotropy: an, rotation: Math.PI / 2 });
+            // Brass and gold: micro-scratches and smudges only; colour stays procedural.
+            applyTextureSet(mats.brass, t.gold, { repeat: [24, 1], roughness: 0.5, normalStrength: 0.25, anisotropy: an });
+            applyTextureSet(mats.gold, t.gold, { repeat: [6, 1], roughness: 0.38, normalStrength: 0.2, anisotropy: an });
+            applyTextureSet(mats.felt, t.felt, { repeat: [7, 5], normalStrength: 0.45, anisotropy: an });
+            applyTextureSet(mats.rail, t.leather, { repeat: [10, 1], tint: 0x4a3326, roughness: 0.9, normalStrength: 0.6, anisotropy: an });
+            // Room: black marble floor and columns, velvet panels, gold trims.
+            applyTextureSet(env.marble, t.marble, { repeat: [10, 10], tint: 0x5a5a60, roughness: 0.45, normalStrength: 0.3, anisotropy: an });
+            applyTextureSet(env.velvet, t.velvet, { repeat: [1, 2], tint: 0x6a1c26, normalStrength: 0.5, anisotropy: an });
+            applyTextureSet(env.gold, t.gold, { repeat: [2, 2], roughness: 0.55, normalStrength: 0.2, anisotropy: an });
+            dirty = true;
+        }).catch((error) => console.warn("Textures unavailable; using procedural materials.", error)));
     }
-    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => resize()) : null;
-    ro?.observe(host);
-    resize();
 
     // ---- Dealer (optional; only loaded when assets/models/manifest.json lists it) ----
     let dealer = null;
@@ -437,11 +473,18 @@ export function createRoulette3D(host) {
         return dealer.play(name, loop);
     }
 
+    // Camera shots; the dealer shot only makes sense when a dealer is present.
+    function cameraShot(name, duration = 1.2) {
+        if (disposed || (name === "dealer" && !dealer)) return;
+        cinematic.moveTo(name, duration);
+        schedule();
+    }
+
     // ---- Render loop ----
     const clock = new THREE.Clock();
     let renderFrame = 0;
     let visible = true;
-    let frames = 0, adaptSteps = 0;
+    let lastRenderAt = 0;
 
     const io = typeof IntersectionObserver === "function"
         ? new IntersectionObserver((entries) => {
@@ -451,50 +494,28 @@ export function createRoulette3D(host) {
         : null;
     io?.observe(host);
 
-    let lastRenderAt = 0, samples = 0, sampleSum = 0;
-    function adapt() {
-        // Measure consecutive rendered frames only (idle gaps are ignored). After warm-up, if
-        // frames average slower than ~45fps, lower the resolution first, then drop shadows.
-        const now = performance.now();
-        const gap = lastRenderAt ? now - lastRenderAt : 0;
-        lastRenderAt = now;
-        frames++;
-        if (frames < 30 || gap <= 0 || gap > 250) return;
-        samples++;
-        sampleSum += gap;
-        if (samples < 60) return;
-        const avg = sampleSum / samples;
-        samples = 0;
-        sampleSum = 0;
-        if (avg > 1000 / 45 && adaptSteps < 3) {
-            adaptSteps++;
-            if (renderer.getPixelRatio() > 1) {
-                pixelCap = Math.max(1, renderer.getPixelRatio() - 0.5);
-                renderer.setPixelRatio(pixelCap);
-                resize();
-            } else if (renderer.shadowMap.enabled) {
-                renderer.shadowMap.enabled = false;
-                scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
-            }
-        }
-    }
-
-    function renderLoop() {
+    function renderLoop(now) {
         renderFrame = 0;
         if (disposed || document.hidden || !visible) return;
         const delta = clock.getDelta();
+        const moving = cinematic.update(now);
         const animating = !reducedMotion && !!dealer;
         if (animating) dealer.update(delta);
-        if (animating || dirty) {
-            renderer.render(scene, camera);
+        if (animating || moving || dirty) {
+            // Only consecutive rendered frames feed the FPS monitor; idle gaps are ignored.
+            const t = performance.now();
+            const gap = lastRenderAt ? (t - lastRenderAt) / 1000 : 0;
+            lastRenderAt = t;
+            graphics.render(gap > 0.25 ? 0 : gap);
             dirty = false;
-            adapt();
+        } else {
+            lastRenderAt = 0;
         }
         schedule();
     }
 
     function schedule() {
-        if (!renderFrame && !disposed && !document.hidden && visible) {
+        if (isReady && !renderFrame && !disposed && !document.hidden && visible) {
             renderFrame = requestAnimationFrame(renderLoop);
         }
     }
@@ -504,8 +525,30 @@ export function createRoulette3D(host) {
     }
     document.addEventListener("visibilitychange", onVisibility);
 
-    renderer.render(scene, camera);
-    schedule();
+    // ---- Ready: assets in (or 6 s passed), shaders compiled off the main thread where the
+    // browser supports it, first frame drawn. casino.js keeps the SVG wheel up until then. ----
+    let isReady = false;
+    const ready = (async () => {
+        await Promise.race([
+            Promise.allSettled(assets),
+            new Promise((resolve) => setTimeout(resolve, 6000))
+        ]);
+        if (disposed) return false;
+        if (!scene.environment) setEnvironment(studioEnv);   // HDR slow or missing
+        graphics.resize();
+        // Parallel compile keeps the page responsive; without the extension three would warn and
+        // compile synchronously anyway, so just let the first render do it.
+        if (renderer.extensions.has("KHR_parallel_shader_compile")) {
+            try { await renderer.compileAsync(scene, camera); } catch (_) { /* first render compiles */ }
+        }
+        if (disposed) return false;
+        isReady = true;
+        lastRenderAt = 0;
+        graphics.render(0);
+        dirty = false;
+        schedule();
+        return true;
+    })();
 
     // ---- Cleanup ----
     function dispose() {
@@ -514,10 +557,10 @@ export function createRoulette3D(host) {
         if (renderFrame) cancelAnimationFrame(renderFrame);
         renderFrame = 0;
         document.removeEventListener("visibilitychange", onVisibility);
-        ro?.disconnect();
         io?.disconnect();
         dealer?.dispose();
         dealer = null;
+        graphics.dispose();
         casinoEnvironment.dispose();
 
         const geometries = new Set(), materials = new Set(), textures = new Set();
@@ -529,12 +572,20 @@ export function createRoulette3D(host) {
                 Object.values(m).forEach((v) => { if (v && v.isTexture) textures.add(v); });
             });
         });
-        Object.values(mats).forEach((m) => materials.add(m));
-        textures.add(woodMap); textures.add(pocketMap); textures.add(envTexture);
+        Object.values(mats).forEach((m) => {
+            materials.add(m);
+            Object.values(m).forEach((v) => { if (v && v.isTexture) textures.add(v); });
+        });
+        Object.values(casinoEnvironment.materials).forEach((m) => {
+            Object.values(m).forEach((v) => { if (v && v.isTexture) textures.add(v); });
+        });
+        textures.add(woodMap); textures.add(pocketMap); textures.add(studioEnv);
         textures.forEach((t) => t.dispose());
         materials.forEach((m) => m.dispose());
         geometries.forEach((g) => g.dispose());
         frets.dispose();
+        key.shadow?.map?.dispose();
+        wash.dispose?.();
         scene.clear();
         scene.environment = null;
 
@@ -553,5 +604,15 @@ export function createRoulette3D(host) {
         return WHEEL[Math.floor(local / (360 / N)) % N];
     }
 
-    return { setPose, resize, dispose, dealerAction, pocketUnderBall, tier };
+    return {
+        setPose,
+        resize: graphics.resize,
+        dispose,
+        dealerAction,
+        cameraShot,
+        pocketUnderBall,
+        getStats: () => Object.assign(graphics.getStats(), { camera: cinematic.current, ready: isReady }),
+        ready,
+        quality
+    };
 }

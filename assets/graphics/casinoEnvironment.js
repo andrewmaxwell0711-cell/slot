@@ -207,5 +207,10 @@ export function createCasinoEnvironment(scene) {
         scene.fog = previousFog;
     }
 
-    return { room, dispose };
+    // materials are exposed so the V5 material engine can add PBR texture maps to them.
+    return {
+        room,
+        materials: { gold, marble, velvet, wall: wallMaterial, crystal, bulb },
+        dispose
+    };
 }
