@@ -87,3 +87,13 @@ assert(["low", "medium"].indexOf(settings.resolveGraphics("auto", phoneGood)) >=
 
 console.log("settings and anticipation tests ok");
 
+
+// V7: detectDevice signals folded into Auto
+assert(settings.resolveGraphics("auto", { cores: 8, memory: 8, webgl2: false }) === "low", "no WebGL2 -> low");
+assert(settings.resolveGraphics("auto", { cores: 8, memory: 8, saveData: true }) === "low", "Save-Data -> low");
+assert(settings.resolveGraphics("auto", { cores: 8, memory: 8, maxTextureSize: 2048 }) === "low", "small GPU texture limit -> low");
+assert(settings.resolveGraphics("auto", { cores: 8, memory: 8, maxTextureSize: 16384 }) === "high", "strong desktop stays high (Ultra is player-only)");
+assert(settings.resolveGraphics("ultra", { webgl2: false }) === "ultra", "manual preset wins");
+assert(settings.graphicsAutomatic("auto") === true && settings.graphicsAutomatic(undefined) === true, "auto is automatic");
+assert(settings.graphicsAutomatic("high") === false, "manual preset disables automatic");
+console.log("v7 device tests ok");

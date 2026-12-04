@@ -5,6 +5,7 @@ import { cardGraphic, chipGraphic, ballGraphic, suitKey, clearGraphicsCache } fr
 import { renderCard, dealCards } from "./cardRenderer.js";
 import { revealKenoBalls } from "./kenoRenderer.js";
 import { gemstoneGraphic, gemForSymbol, GEM_TYPES } from "./slotSymbols.js";
+import { createMobileEngine } from "./mobileEngine.js";
 
 window.CrystalGraphics = {
     cardGraphic, chipGraphic, ballGraphic, suitKey, clearGraphicsCache,
@@ -20,5 +21,8 @@ document.addEventListener("error", (event) => {
     img.dataset.gemFallback = "1";
     try { img.src = gemstoneGraphic(gemForSymbol(src.split("/").pop())); } catch (_) { /* leave it */ }
 }, true);
+
+// V7 mobile controller: --app-height and orientation/standalone classes on <html>.
+window.CrystalMobile = createMobileEngine();
 
 window.dispatchEvent(new Event("crystal:graphics-ready"));

@@ -75,31 +75,55 @@
   }
 
   // Device facts used by Auto. Pure when `env` is passed (tests); reads the browser otherwise.
+  // V7: folds in the guide's detectDevice() signals (WebGL2, max texture size, Save-Data).
+  let glProbe = null;
+  function probeGL() {
+    if (glProbe) return glProbe;
+    glProbe = { webgl2: true, maxTextureSize: 8192 };
+    try {
+      if (!root.document || !root.document.createElement) return glProbe;
+      const canvas = root.document.createElement("canvas");
+      const gl = canvas.getContext("webgl2");
+      glProbe = { webgl2: !!gl, maxTextureSize: gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) || 0 : 0 };
+      const lose = gl && gl.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext(); // release the probe context straight away
+    } catch (e) { /* keep defaults */ }
+    return glProbe;
+  }
   function deviceEnv() {
-    const env = { coarse: false, minScreen: 9999, cores: 8, memory: 8 };
+    const env = { coarse: false, minScreen: 9999, cores: 8, memory: 8, webgl2: true, maxTextureSize: 8192, saveData: false };
     try {
       env.coarse = !!(root.matchMedia && root.matchMedia("(pointer: coarse)").matches);
       if (root.screen) env.minScreen = Math.min(root.screen.width || 9999, root.screen.height || 9999);
       if (root.navigator) {
         env.cores = root.navigator.hardwareConcurrency || 8;
         env.memory = root.navigator.deviceMemory || 8;
+        env.saveData = !!(root.navigator.connection && root.navigator.connection.saveData);
       }
+      Object.assign(env, probeGL());
     } catch (e) { /* defaults */ }
     return env;
   }
 
   // Auto: phones get Low (4 cores / 3 GB or less) or Medium; desktops get High
   // (Medium on very weak machines). Ultra is only ever chosen by the player.
+  // V7 detectDevice signals: no WebGL2, Save-Data or a GPU texture limit under 4096 -> Low.
   function resolveGraphics(pref, env) {
     if (pref && pref !== "auto" && GRAPHICS.indexOf(pref) > 0) return pref;
-    const e = Object.assign({ coarse: false, minScreen: 9999, cores: 8, memory: 8 }, env || deviceEnv());
+    const e = Object.assign({ coarse: false, minScreen: 9999, cores: 8, memory: 8, webgl2: true, maxTextureSize: 8192, saveData: false }, env || deviceEnv());
+    if (e.webgl2 === false || e.saveData || (e.maxTextureSize > 0 && e.maxTextureSize < 4096)) return "low";
     const phone = e.coarse || e.minScreen < 820;
     const weak = e.cores <= 4 || e.memory <= 3;
     if (phone) return weak ? "low" : "medium";
     return e.cores <= 2 || e.memory <= 2 ? "medium" : "high";
   }
 
-  const api = { KEY, DEFAULTS, GRAPHICS, clamp, osReduce, load, save, effectsOn, deviceEnv, resolveGraphics };
+  // V7: does the saved preference let the performance engine change presets on its own?
+  function graphicsAutomatic(pref) {
+    return !pref || pref === "auto" || GRAPHICS.indexOf(pref) <= 0;
+  }
+
+  const api = { KEY, DEFAULTS, GRAPHICS, clamp, osReduce, load, save, effectsOn, deviceEnv, resolveGraphics, graphicsAutomatic };
   root.CrystalSettings = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

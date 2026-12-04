@@ -47,7 +47,7 @@ import live_events  # noqa: E402
 import events  # noqa: E402
 
 PLAYER_COOKIE = "fr_player"
-ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js"}
+ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "sw.js"}
 PORT = int(os.environ.get("PORT", "8765"))
 
 
@@ -477,6 +477,15 @@ def fx_css():
 @app.get("/manifest.webmanifest")
 def manifest():
     return send_from_directory(ROOT, "manifest.webmanifest", max_age=24 * 3600, mimetype="application/manifest+json")
+
+
+@app.get("/sw.js")
+def service_worker():
+    """V7 PWA service worker: always revalidated so updates roll out; scope is the whole app."""
+    resp = send_from_directory(ROOT, "sw.js", mimetype="application/javascript", max_age=0)
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["Service-Worker-Allowed"] = "/"
+    return resp
 
 
 ASSETS_DIR = ROOT / "assets"

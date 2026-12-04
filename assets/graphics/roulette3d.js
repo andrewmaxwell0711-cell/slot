@@ -15,6 +15,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm";
 import { RoomEnvironment } from
     "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js/+esm";
 import { createUltraRenderer, GRAPHICS_PRESETS } from "./ultraRenderer.js";
+import { createPerformanceEngine } from "./performanceEngine.js";
+import { createAssetEngine } from "./assetEngine.js";
+import { attachGPURecovery } from "./gpuRecovery.js";
+import { detectDevice } from "./deviceEngine.js";
 import { createCinematicCamera } from "./cinematicCamera.js";
 import { loadCasinoTextures, applyTextureSet } from "./materials.js";
 
@@ -228,7 +232,10 @@ export function createRoulette3D(host, options = {}) {
     if (!host) throw new Error("roulette3d: no host element");
     if (!webglAvailable()) throw new Error("roulette3d: WebGL unavailable");
 
-    const quality = GRAPHICS_PRESETS[options.quality] ? options.quality : autoQuality();
+    // casino.js passes the resolved Settings preset; detectDevice() (V7, folded into Auto) and
+    // the legacy heuristic are fallbacks for direct use.
+    const quality = GRAPHICS_PRESETS[options.quality] ? options.quality
+        : (window.CrystalSettings ? detectDevice().quality : autoQuality());
     const preset = GRAPHICS_PRESETS[quality];
     const reducedMotion = prefersReducedMotion();
 
@@ -298,10 +305,10 @@ export function createRoulette3D(host, options = {}) {
     backdrop.position.set(0, -1.6, -10);
     backdrop.renderOrder = -1;
     scene.add(backdrop);
-    const backdropTexture = new THREE.TextureLoader().loadAsync("/assets/textures/hall/hall-plate.webp")
+    const assetEngine = createAssetEngine();
+    const backdropTexture = assetEngine.loadTexture("/assets/textures/hall/hall-plate.webp")
         .then((tex) => {
             if (disposed) { tex.dispose(); return; }
-            tex.colorSpace = THREE.SRGBColorSpace;
             backdropMat.map = tex;
             backdropMat.needsUpdate = true;
             dirty = true;
@@ -541,8 +548,11 @@ export function createRoulette3D(host, options = {}) {
 
     // ---- V5 pipeline: sizing, presets, post-processing, adaptive resolution ----
     let cinematic = null;
+    let perf = null;
+    let hdrRequested = !!preset.hdr;
     const graphics = createUltraRenderer(renderer, scene, camera, host, {
         quality,
+        onSample: (delta) => perf?.sample(delta),
         onResize: () => { cinematic?.reframe(); dirty = true; },
         onEnvironment: (texture) => { if (!disposed) setEnvironment(texture); }
     });
@@ -558,6 +568,39 @@ export function createRoulette3D(host, options = {}) {
     const assets = [graphics.postReady, backdropTexture];
     if (preset.hdr) assets.push(graphics.loadHDR("/assets/textures/casino.hdr"));
     else setEnvironment(studioEnv);
+
+    // ---- V7: the performance engine owns preset changes (fed by this render loop; no second
+    // FPS loop). Manual Settings presets arrive with automatic=false and are never changed. ----
+    perf = createPerformanceEngine(graphics, quality, {
+        automatic: options.automatic !== false,
+        ceiling: options.ceiling || quality,
+        onChange: (level, reason) => {
+            if (disposed) return;
+            if (GRAPHICS_PRESETS[level].hdr && !hdrRequested) {
+                hdrRequested = true;
+                graphics.loadHDR("/assets/textures/casino.hdr");
+            }
+            dirty = true;
+            schedule();
+            options.onQualityChange?.(level, reason);
+        }
+    });
+
+    // ---- V7: GPU crash recovery. casino.js shows the (always in-sync) SVG wheel on loss and
+    // rebuilds the 3D wheel when the browser restores the context. ----
+    let contextLost = false;
+    let hadContextLoss = false;
+    const recovery = attachGPURecovery(renderer, () => {
+        contextLost = true;
+        hadContextLoss = true;
+        if (renderFrame) cancelAnimationFrame(renderFrame);
+        renderFrame = 0;
+        options.onContextLost?.();
+    }, async () => {
+        if (disposed) return;
+        if (options.onContextRestored) await options.onContextRestored();
+        else { contextLost = false; graphics.resize(); dirty = true; schedule(); }
+    });
 
     // ---- Photographic textures (lazy, per preset; procedural colours stay if any fail) ----
     if (preset.textures) {
@@ -634,7 +677,7 @@ export function createRoulette3D(host, options = {}) {
 
     function renderLoop(now) {
         renderFrame = 0;
-        if (disposed || document.hidden || !visible) return;
+        if (disposed || contextLost || document.hidden || !visible) return;
         const delta = clock.getDelta();
         const moving = cinematic.update(now);
         const animating = !reducedMotion && !!dealer;
@@ -653,7 +696,7 @@ export function createRoulette3D(host, options = {}) {
     }
 
     function schedule() {
-        if (isReady && !renderFrame && !disposed && !document.hidden && visible) {
+        if (isReady && !renderFrame && !disposed && !contextLost && !document.hidden && visible) {
             renderFrame = requestAnimationFrame(renderLoop);
         }
     }
@@ -696,6 +739,13 @@ export function createRoulette3D(host, options = {}) {
         renderFrame = 0;
         document.removeEventListener("visibilitychange", onVisibility);
         io?.disconnect();
+        perf.dispose();
+        assetEngine.dispose();
+        recovery.dispose(); // before forceContextLoss() so teardown is not treated as a crash
+        // After a GPU reset the old GPU objects belong to the dead context; deleting them on the
+        // restored one only floods the console with WebGL warnings. Lose the context first so
+        // the deletes below are silent no-ops (the GPU memory went with the old context anyway).
+        if (hadContextLoss) renderer.forceContextLoss();
         dealer?.dispose();
         dealer = null;
         graphics.dispose();
@@ -726,7 +776,7 @@ export function createRoulette3D(host, options = {}) {
         scene.environment = null;
 
         renderer.dispose();
-        renderer.forceContextLoss();
+        if (!hadContextLoss) renderer.forceContextLoss();
         renderer.domElement.remove();
     }
 
@@ -757,7 +807,14 @@ export function createRoulette3D(host, options = {}) {
         dealerAction,
         cameraShot,
         pocketUnderBall,
-        getStats: () => Object.assign(graphics.getStats(), { camera: cinematic.current, ready: isReady }),
+        getStats: () => Object.assign(graphics.getStats(), {
+            camera: cinematic.current, ready: isReady, contextLost,
+            automatic: perf.getStats().automatic, ceiling: perf.getStats().ceiling
+        }),
+        // V7 performance engine (QA and Settings): live preset changes without a remount.
+        performance: perf,
+        get liveQuality() { return graphics.quality; },
+        isContextLost: () => contextLost,
         ready,
         quality
     };

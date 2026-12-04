@@ -574,10 +574,45 @@
       return S.resolveGraphics(S.load().graphics);
   }
 
+  // V7: Auto lets the performance engine step the preset (never above the device's Auto
+  // level); a preset picked in Settings switches that off. The last automatic level is kept
+  // for this browser session so a slow device does not restart on a preset it couldn't hold.
+  const AUTO_LEVEL_KEY = "crystal-graphics-auto-v7";
+  const LEVEL_ORDER = ["low", "medium", "high", "ultra"];
+  function graphicsMode() {
+      const S = window.CrystalSettings;
+      const pref = S && S.load ? S.load().graphics : "auto";
+      const automatic = S && S.graphicsAutomatic ? S.graphicsAutomatic(pref) : true;
+      const ceiling = graphicsQuality();
+      let quality = ceiling;
+      if (automatic) {
+          let saved = null;
+          try { saved = sessionStorage.getItem(AUTO_LEVEL_KEY); } catch (_) { /* private mode */ }
+          if (LEVEL_ORDER.indexOf(saved) >= 0 && LEVEL_ORDER.indexOf(saved) < LEVEL_ORDER.indexOf(ceiling)) quality = saved;
+      }
+      return { quality, automatic, ceiling };
+  }
+  function markGraphicsLevel(level) {
+      document.documentElement.dataset.graphics = level || "";
+  }
+  markGraphicsLevel(graphicsQuality());
+
   // Settings changed the preset: rebuild the 3D wheel at the new quality (pose is preserved).
   window.addEventListener("crystal:graphics", () => {
+      try { sessionStorage.removeItem(AUTO_LEVEL_KEY); } catch (_) { /* private mode */ }
+      markGraphicsLevel(graphicsQuality());
       if (!premiumHost && !premiumWheel) return;
-      if (premiumWheel && premiumWheel.quality === graphicsQuality()) return;
+      const mode = graphicsMode();
+      if (premiumWheel && premiumWheel.quality === mode.quality && premiumWheel.performance) {
+          // Same base preset (same antialias): switch automatic changes on/off (manual preset ->
+          // setAutomatic(false)) and, if Auto had stepped it, put the preset back live.
+          const perf = premiumWheel.performance;
+          perf.setAutomatic(mode.automatic);
+          perf.setCeiling(mode.ceiling);
+          if (premiumWheel.liveQuality !== mode.quality) perf.setQuality(mode.quality);
+          markGraphicsLevel(mode.quality);
+          return;
+      }
       if (document.querySelector(".rl-table .wheel-box")) mountPremiumWheel();
   });
 
@@ -602,7 +637,8 @@
           });
   }
 
-  async function mountPremiumWheel() {
+  async function mountPremiumWheel(opts) {
+      const quiet = !!(opts && opts.quiet);
 
       destroyPremiumWheel();
 
@@ -632,8 +668,30 @@
 
           box.prepend(host);
 
-          premiumWheel = module.createRoulette3D(host, { quality: graphicsQuality() });
+          const mode = graphicsMode();
+          const wheel = module.createRoulette3D(host, {
+              quality: mode.quality,
+              automatic: mode.automatic,
+              ceiling: mode.ceiling,
+              onQualityChange: (level) => {
+                  markGraphicsLevel(level);
+                  try { sessionStorage.setItem(AUTO_LEVEL_KEY, level); } catch (_) { /* private mode */ }
+              },
+              // GPU context lost: show the SVG wheel. setWheelPose keeps it on the server result.
+              onContextLost: () => {
+                  if (premiumWheel !== wheel) return;
+                  box.classList.remove("premium-active");
+                  host.hidden = true;
+              },
+              // Context back: rebuild a fresh 3D wheel at the current pose.
+              onContextRestored: () => {
+                  if (premiumWheel !== wheel || !box.isConnected) return;
+                  mountPremiumWheel({ quiet: true });
+              }
+          });
+          premiumWheel = wheel;
           premiumHost = host;
+          markGraphicsLevel(mode.quality);
 
           const radial = document.querySelector("#ball-rad");
           const transform = radial?.getAttribute("transform") || "";
@@ -649,9 +707,10 @@
 
           // Keep the SVG wheel on screen until the 3D scene has its assets and compiled shaders.
           const ok = await premiumWheel.ready;
-          if (!ok || loadId !== premiumLoadId || !box.isConnected) return;
+          if (!ok || loadId !== premiumLoadId || !box.isConnected || wheel.isContextLost?.()) return;
           host.classList.remove("is-loading");
           box.classList.add("premium-active");
+          if (quiet) return; // rebuilt after a GPU reset: no welcome shot
           dealerAction("welcome"); // roulette page opened
           cameraShot("dealer", 1.4);
           clearTimeout(rlDealerTimer);
@@ -2068,7 +2127,16 @@
   // premiumBallScreen: QA read-out of the 3D ball's position on screen (CSS px), to check the result plaque never covers it.
   const premiumBallScreen = () => (premiumWheel && premiumWheel.ballScreen ? premiumWheel.ballScreen() : null);
   const graphicsStats = () => (premiumWheel && premiumWheel.getStats ? premiumWheel.getStats() : null);
-  window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet, premiumPocket, premiumBallScreen, graphicsStats };
+  // svgPocket: QA read-out of the number under the 2D (SVG) ball, from the same pose that drives
+  // the 3D wheel. Used to check the fallback stays on the server result after a GPU reset.
+  const svgPocket = () => {
+      const step = 360 / WHEEL.length;
+      const local = normDeg(ballAngle - wheelAngle);
+      return WHEEL[Math.floor(local / step) % WHEEL.length];
+  };
+  // graphicsPerf: QA handle on the V7 performance engine of the live 3D wheel (or null).
+  const graphicsPerf = () => (premiumWheel && premiumWheel.performance) || null;
+  window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet, premiumPocket, premiumBallScreen, graphicsStats, svgPocket, graphicsPerf };
   wireShell();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { /* start() is called from app.js after ledger load */ });
 })();

@@ -2424,3 +2424,61 @@ body:not(.view-slots) .home-profile {
 }
 body:not(.view-slots) .gem-bg { opacity: 0; }
 html:not(.view-slots) { background: #08090b; }
+
+/* =====================================================================
+   CRYSTAL CASINO V7 — MOBILE ENGINE (merged from v7-mobile.css, deduped)
+   --app-height and the casino-* classes come from assets/graphics/mobileEngine.js.
+   Already covered elsewhere and not repeated here: global :focus-visible ring,
+   prefers-reduced-motion / html.reduce-motion rules, bottom-nav safe-area padding.
+   ===================================================================== */
+:root {
+  --app-height: 100dvh;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+html { overscroll-behavior-y: contain; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { min-height: var(--app-height); }
+/* Installed app (standalone): keep chrome clear of notches / home indicator. The bottom nav
+   already pads for the home indicator, so only the top bar and the sides are padded here. */
+.casino-standalone body { padding-left: var(--safe-left); padding-right: var(--safe-right); }
+.casino-standalone .top-bar { padding-top: calc(.45rem + var(--safe-top)); }
+.game-stage button, .bottom-nav a, .bottom-nav button, .chip-rack button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Bottom nav in the black/gold V6 palette. */
+.bottom-nav { background: linear-gradient(180deg, rgba(20, 20, 24, .96), rgba(8, 9, 11, .98)); border-top-color: rgba(212, 175, 55, .45); }
+.bottom-nav a, .bottom-nav button { color: #cbbf9a; }
+
+/* Landscape phones (e.g. 844x390): the desktop header doesn't fit, so use the mobile header
+   and a slimmer bottom nav to leave room for the table. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --nav-h: 46px; }
+  .bottom-nav { display: grid; }
+  .bottom-nav a, .bottom-nav button { flex-direction: row; gap: 6px; font-size: .72rem; }
+  .bottom-nav .bnav-ic { width: 24px; height: 24px; font-size: 1rem; }
+  .desktop-only { display: none !important; }
+  .brand-text, .hdr-prog { display: none; }
+  body.v8 { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
+  .top-bar { padding: .3rem .55rem; }
+  .casino-standalone .top-bar { padding-top: calc(.3rem + var(--safe-top)); }
+  .header-actions { gap: .35rem; }
+  .hud-shop-btn { padding: .4rem .65rem; font-size: .78rem; }
+  .brand-gem { width: 34px; height: 34px; }
+}
+
+/* Low graphics profile (html[data-graphics] is set by casino.js / the performance engine). */
+html[data-graphics="low"] .game-stage .felt-table,
+html[data-graphics="low"] .rl-table { box-shadow: none; }
+html[data-graphics="low"] .crystal-card,
+html[data-graphics="low"] .crystal-keno-ball,
+html[data-graphics="low"] .chip-art { filter: none; }
+html[data-graphics="low"] .premium-wheel-host::after { display: none; }
+/* V6 unified: outline buttons (← Games, Events, Season, Clubs, Prizes) in black + gold. */
+body:not(.view-slots) .btn-outline {
+  background: linear-gradient(180deg, rgba(30, 30, 34, .95), rgba(10, 10, 12, .95));
+  border-color: rgba(212, 175, 55, .55);
+  color: #fff0b8;
+}
