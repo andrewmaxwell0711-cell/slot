@@ -537,9 +537,17 @@
   let premiumWheel = null;
   let premiumHost = null;
   let premiumLoadId = 0;
+  let rlDealerTimer = 0;
+
+  // V4 dealer gestures. Presentation only: the server has already decided the outcome.
+  function dealerAction(name, loop = false) {
+      premiumWheel?.dealerAction?.(name, loop);
+  }
 
   function destroyPremiumWheel() {
       premiumLoadId++;
+      clearTimeout(rlDealerTimer);
+      rlDealerTimer = 0;
 
       if (premiumWheel) {
           premiumWheel.dispose();
@@ -603,6 +611,7 @@
           );
 
           box.classList.add("premium-active");
+          dealerAction("welcome"); // roulette page opened
 
       } catch (error) {
 
@@ -859,6 +868,7 @@
     if (turret) turret.style.transform = `rotateZ(${normDeg(wDeg)}deg)`;
     wheelAngle = wDeg;
     ballAngle = bDeg;
+    if (premiumWheel) premiumWheel.setPose(wDeg, bDeg, radius); // keep the 3D wheel in lockstep
   }
 
   function pocketWorldAngle(idx, wheelDeg) {
@@ -894,6 +904,13 @@
     if (stage && !reduceMotion()) stage.classList.add("settled");
   }
 
+  function dealerSettle() {
+    dealerAction("result");
+    clearTimeout(rlDealerTimer);
+    // Round resets a few seconds after the result is announced.
+    rlDealerTimer = setTimeout(() => { rlDealerTimer = 0; dealerAction("idle", true); }, 3200);
+  }
+
   function landRouletteImmediate(result) {
     setWheelPose(winningWheelAngle(result), LAND_DEG, POCKET_Y);
     showResultBadge(result);
@@ -907,6 +924,7 @@
       if (reduceMotion()) {
         setWheelPose(finalLocal, LAND_DEG, POCKET_Y);
         showResultBadge(result);
+        dealerSettle();
         if (window.CrystalFX && result && result.number != null) CrystalFX.highlightRoulette(result.number);
         resolve();
         return;
@@ -923,6 +941,8 @@
       const t0 = performance.now();
       if (wheelAnim) cancelAnimationFrame(wheelAnim);
       sfx("roulette");
+      dealerAction("spin"); // wheel animation starts
+      let observed = false;
       const tick = (now) => {
         const t = Math.min(1, (now - t0) / dur);
         const we = easeOutCubic(t);
@@ -936,10 +956,12 @@
           y = TRACK_Y + (POCKET_Y - TRACK_Y) * easeInOut(u) + bounce;
         }
         setWheelPose(w, b, y);
+        if (!observed && t > 0.3) { observed = true; dealerAction("observe"); }
         if (t < 1) wheelAnim = requestAnimationFrame(tick);
         else {
           setWheelPose(endW, endB, POCKET_Y);
           showResultBadge(result);
+          dealerSettle(); // wheel settles
           if (window.CrystalFX && result && result.number != null) CrystalFX.highlightRoulette(result.number);
           resolve();
         }
@@ -1094,6 +1116,12 @@
 
   function bindFelt(root) {
     root.querySelectorAll("#felt button").forEach((btn) => btn.addEventListener("click", () => {
+      if (!rouletteBets.length && !busy) {
+        // Betting opens for this round.
+        clearTimeout(rlDealerTimer);
+        rlDealerTimer = 0;
+        dealerAction("place_bets");
+      }
       rouletteBets.push(buildRouletteBet(btn));
       sfx("chip");
       const chipBtn = root.querySelector(".chip.on") || document.querySelector(".chip.on");
@@ -1126,6 +1154,9 @@
     if (busy) return;
     if (!rouletteBets.length) { toast("Place a bet first", true); return; }
     busy = true;
+    clearTimeout(rlDealerTimer);
+    rlDealerTimer = 0;
+    dealerAction("no_more_bets"); // spin accepted: betting closes
     try {
       lastRoulette = rouletteBets.map((b) => ({ ...b }));
       const res = await api("/api/side/roulette", { bets: rouletteBets });
@@ -1144,7 +1175,7 @@
       await animateRoulette(st);
       if (msg) msg.textContent = "Winning number " + st.number + " · payout " + money(st.payout || 0);
       maybeTableWinBeat(st, "ROULETTE");
-    } catch (err) { toast(err.message || "Failed", true); }
+    } catch (err) { dealerAction("idle", true); toast(err.message || "Failed", true); }
     finally { busy = false; }
   }
 
@@ -1858,7 +1889,9 @@
     });
   }
 
-  window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet };
+  // premiumPocket: QA read-out of the number under the 3D ball (null when the SVG wheel is in use).
+  const premiumPocket = () => (premiumWheel && premiumWheel.pocketUnderBall ? premiumWheel.pocketUnderBall() : null);
+  window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet, premiumPocket };
   wireShell();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { /* start() is called from app.js after ledger load */ });
 })();
