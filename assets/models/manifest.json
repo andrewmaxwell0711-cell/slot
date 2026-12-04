@@ -1,0 +1,4 @@
+{
+  "_note": "Optional 3D models for the premium roulette scene. Set \"dealer\" to \"/assets/models/dealer.glb\" once a rigged croupier GLB (clips: idle, welcome, place_bets, no_more_bets, spin, observe, result, reset) has been added. While it is null the scene runs without a dealer and makes no request for the GLB.",
+  "dealer": null
+}
