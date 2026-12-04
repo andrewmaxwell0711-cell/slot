@@ -920,3 +920,836 @@ body.view-slots .cabinet-wrap {
     scrollbar-width: thin;
   }
 }
+
+
+/* Roulette graphics upgrade (Royal Roulette + Ultra Graphics V3 + V4 Cinematic), mirrored from the end of styles.css.
+   index.html loads css/tables.css for #/roulette; styles.css is only the <noscript> fallback. */
+/* ==================================================
+   CRYSTAL CASINO — ROYAL ROULETTE GRAPHICS V2
+   Premium gold, mahogany, marble and emerald theme
+   ================================================== */
+
+.rl-table {
+    --royal-gold: #d4af37;
+    --gold-light: #fff0b8;
+    --gold-dark: #79501c;
+    --casino-black: #08090b;
+    --casino-green: #06452c;
+
+    position: relative;
+    isolation: isolate;
+    padding: clamp(12px, 2.5vw, 30px);
+    border: 1px solid #b38a42;
+    border-radius: 20px;
+
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgba(219, 166, 72, 0.18),
+            transparent 55%
+        ),
+        repeating-linear-gradient(
+            125deg,
+            transparent 0px,
+            transparent 100px,
+            rgba(210, 175, 100, 0.07) 101px,
+            transparent 103px
+        ),
+        linear-gradient(
+            145deg,
+            #18191c,
+            #050608 50%,
+            #141216
+        );
+
+    box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.65),
+        inset 0 0 0 4px #080808,
+        inset 0 0 0 5px #5e4826;
+
+    color: #fff4d6;
+}
+
+/* ===== GOLD SECTION HEADING ===== */
+
+.rl-table::before {
+    content: "CRYSTAL CASINO";
+    display: block;
+    text-align: center;
+    font-family: Georgia, serif;
+    font-size: clamp(18px, 3vw, 28px);
+    font-weight: 700;
+    letter-spacing: 0.18em;
+
+    background: linear-gradient(
+        180deg,
+        #fff6d2,
+        #e5c16d 45%,
+        #986020 55%,
+        #f5d58a
+    );
+
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+
+    margin: 8px 0 20px;
+}
+
+/* ===== ROULETTE LAYOUT ===== */
+
+.rl-table .roulette-wrap {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 0.9fr)
+        minmax(0, 1.4fr);
+
+    gap: 24px;
+    align-items: center;
+}
+
+/* ===== WHEEL PRESENTATION ===== */
+
+.rl-table .wheel-box {
+    position: relative;
+    max-width: 620px;
+    width: 100%;
+    padding: 10px 0 65px;
+
+    background:
+        radial-gradient(
+            ellipse at 50% 20%,
+            rgba(255, 206, 110, 0.12),
+            transparent 60%
+        ),
+        radial-gradient(
+            ellipse at 50% 65%,
+            #31200e,
+            #100d0a 55%,
+            transparent 75%
+        );
+
+    border-radius: 24px;
+}
+
+.rl-table .wheel-scene {
+    perspective: 1100px;
+    perspective-origin: 50% 8%;
+    aspect-ratio: 1 / 0.78;
+}
+
+.rl-table .wheel-stage {
+    left: 5%;
+    width: 90%;
+    transform: rotateX(48deg);
+    transform-style: preserve-3d;
+}
+
+.rl-table .wheel-stage.settled,
+html.reduce-motion .rl-table .wheel-stage.settled {
+    transform: rotateX(48deg);
+}
+
+/* ===== POLISHED MAHOGANY ===== */
+
+.rl-table .bowl-ring:not(.lip) {
+    border-top-color: #a96b36;
+    border-right-color: #3d180a;
+    border-bottom-color: #190a04;
+    border-left-color: #78401d;
+
+    box-shadow:
+        inset 0 2px 2px rgba(255, 220, 160, 0.35),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.75),
+        0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* ===== REFLECTIVE GOLD WHEEL RIM ===== */
+
+.rl-table .bowl-ring.lip {
+    border-top-color: #fff1b3;
+    border-left-color: #dcb253;
+    border-right-color: #b78027;
+    border-bottom-color: #76501d;
+
+    box-shadow:
+        0 0 0 1px #63400d,
+        inset 0 2px 3px #fff0b8,
+        inset 0 -3px 3px #60400c,
+        0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+/* ===== GOLD CENTRE SPINDLE ===== */
+
+.rl-table .rl-turret .t-disc.base,
+.rl-table .rl-turret .t-disc.mid,
+.rl-table .rl-turret .t-disc.top {
+    background: radial-gradient(
+        circle at 32% 25%,
+        #fff8db 0%,
+        #ffe09a 12%,
+        #c99737 30%,
+        #67400b 48%,
+        #e9bd63 65%,
+        #8c5a16 85%,
+        #301b04 100%
+    );
+
+    box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.7),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.7),
+        0 3px 5px rgba(0, 0, 0, 0.5);
+}
+
+.rl-table .rl-turret .t-handle {
+    background: linear-gradient(
+        180deg,
+        #fff9db,
+        #e6bb5e 30%,
+        #9a651d 65%,
+        #432705
+    );
+
+    height: 8px;
+    border-radius: 8px;
+}
+
+/* ===== CRYSTAL SPINDLE CAP ===== */
+
+.rl-table .rl-turret .t-disc.cap {
+    background: conic-gradient(
+        from 30deg,
+        #ffffff,
+        #b8a785,
+        #fff7df,
+        #6f624b,
+        #ffffff,
+        #d9cba6,
+        #ffffff
+    );
+
+    border: 1px solid #f7e6b2;
+
+    box-shadow:
+        0 0 8px rgba(255, 233, 170, 0.5),
+        inset 0 0 5px white;
+}
+
+/* ===== AMBIENT WHEEL REFLECTION ===== */
+
+.rl-table .wheel-light {
+    background:
+        radial-gradient(
+            ellipse at 30% 12%,
+            rgba(255, 244, 206, 0.45),
+            transparent 28%
+        ),
+        radial-gradient(
+            ellipse at 75% 45%,
+            rgba(255, 197, 93, 0.18),
+            transparent 35%
+        ),
+        linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.12),
+            transparent 45%,
+            rgba(0, 0, 0, 0.25)
+        );
+
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+}
+
+/* ===== PREMIUM BETTING TABLE ===== */
+
+.rl-table .felt-col {
+    padding: 12px;
+    border: 2px solid #b28b45;
+    border-radius: 16px;
+
+    background:
+        repeating-linear-gradient(
+            45deg,
+            rgba(255, 255, 255, 0.015) 0px,
+            transparent 1px,
+            transparent 3px
+        ),
+        radial-gradient(
+            ellipse at top,
+            #12633f,
+            #073b27 65%,
+            #03291b
+        );
+
+    box-shadow:
+        inset 0 0 25px rgba(0, 0, 0, 0.6),
+        0 12px 25px rgba(0, 0, 0, 0.4);
+}
+
+.rl-table .felt-eu {
+    gap: 3px;
+    padding: 3px;
+}
+
+.rl-table .felt-eu > button {
+    position: relative;
+    min-height: 42px;
+    border: 1px solid rgba(218, 181, 102, 0.65);
+    border-radius: 4px;
+
+    color: #fff7e6;
+    font-family: Georgia, serif;
+    font-size: 1rem;
+    font-weight: 700;
+
+    text-shadow: 0 2px 3px #000;
+
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.28);
+
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease,
+        filter 150ms ease;
+
+    touch-action: manipulation;
+}
+
+/* ===== RUBY RED NUMBERS ===== */
+
+.rl-table .felt-eu > button.nr {
+    background: linear-gradient(
+        145deg,
+        #c72c35,
+        #8d101b 55%,
+        #51070d
+    );
+}
+
+/* ===== OBSIDIAN BLACK NUMBERS ===== */
+
+.rl-table .felt-eu > button.nb {
+    background: linear-gradient(
+        145deg,
+        #333437,
+        #141518 55%,
+        #050506
+    );
+}
+
+/* ===== EMERALD ZERO & OUTSIDE BETS ===== */
+
+.rl-table .felt-eu > button.n0,
+.rl-table .felt-eu > button.ncol,
+.rl-table .felt-eu > button.nout:not(.nr):not(.nb) {
+    background: linear-gradient(
+        145deg,
+        #16794a,
+        #075333 55%,
+        #033b24
+    );
+}
+
+@media (hover: hover) {
+    .rl-table .felt-eu > button:hover {
+        filter: brightness(1.15);
+        border-color: #fff1bc;
+    }
+}
+
+.rl-table .felt-eu > button:focus-visible {
+    outline: 2px solid #fff0b8;
+    outline-offset: 2px;
+}
+
+.rl-table .felt-eu > button.on {
+    border-color: #f8d77c;
+
+    box-shadow:
+        inset 0 0 0 1px #f8d77c,
+        inset 0 0 12px rgba(255, 217, 125, 0.18);
+}
+
+/* ===== REALISTIC PLACED CHIPS ===== */
+
+.rl-table .chip-badge {
+    width: 29px;
+    height: 29px;
+    border-radius: 50%;
+    border: 2px dashed #f4e2ad;
+
+    background: radial-gradient(
+        circle,
+        #232323 0%,
+        #111111 45%,
+        #d3ae56 48%,
+        #8c672c 54%,
+        #242424 58%,
+        #111111 100%
+    );
+
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    box-shadow:
+        0 3px 0 #080808,
+        0 5px 8px rgba(0, 0, 0, 0.6);
+
+    pointer-events: none;
+}
+
+/* ===== GOLD CONTROL BUTTONS ===== */
+
+.rl-table .actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.rl-table .actions-row .btn {
+    min-height: 48px;
+    padding: 10px 22px;
+    border: 1px solid #c8a45b;
+    border-radius: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.rl-table .actions-row .btn-outline {
+    background: linear-gradient(
+        145deg,
+        #27231c,
+        #0b0a08
+    );
+
+    color: #e7cd8f;
+}
+
+.rl-table #rl-spin {
+    min-width: 115px;
+
+    background: linear-gradient(
+        180deg,
+        #f8e3a0,
+        #d6ae56 45%,
+        #9c6b23 55%,
+        #c99c48
+    );
+
+    color: #211405;
+    text-shadow: 0 1px rgba(255, 255, 255, 0.25);
+
+    box-shadow:
+        inset 0 1px 0 #fff2c1,
+        0 4px 0 #5e3b0c,
+        0 6px 12px rgba(0, 0, 0, 0.4);
+}
+
+.rl-table .actions-row .btn:active:not(:disabled) {
+    transform: translateY(2px);
+}
+
+.rl-table .actions-row .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* ===== WINNING NUMBER DISPLAY ===== */
+
+.rl-table .rl-result {
+    min-width: 100px;
+    padding: 10px 22px;
+    border: 2px solid #d5b268;
+    border-radius: 14px;
+
+    background: linear-gradient(
+        145deg,
+        #25211a,
+        #060606 60%
+    );
+
+    box-shadow:
+        inset 0 0 0 3px #090909,
+        0 8px 20px rgba(0, 0, 0, 0.6);
+}
+
+.rl-table .rl-result .rl-num {
+    font-family: Georgia, serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+}
+
+.rl-table .rl-result small {
+    color: #e3c47d;
+    letter-spacing: 0.18em;
+}
+
+/* ===== RECENT RESULTS ===== */
+
+.rl-table .rl-history {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px;
+    margin-bottom: 15px;
+
+    border: 1px solid #604c2b;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.rl-table .rl-history span {
+    min-width: 30px;
+    height: 30px;
+    border: 1px solid #a78a50;
+    border-radius: 6px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 13px;
+    font-weight: 700;
+    color: white;
+}
+
+.rl-table .rl-history .nr {
+    background: #9b1622;
+}
+
+.rl-table .rl-history .nb {
+    background: #111214;
+}
+
+.rl-table .rl-history .ng {
+    background: #096c3d;
+}
+
+.rl-table .table-msg {
+    margin-top: 12px;
+    text-align: center;
+    color: #e5d5ae;
+    font-size: 13px;
+}
+
+/* ===== MOBILE OPTIMISATION ===== */
+
+@media (max-width: 800px) {
+    .rl-table {
+        padding: 10px;
+        border-radius: 14px;
+    }
+
+    .rl-table .roulette-wrap {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .rl-table .wheel-box {
+        max-width: 480px;
+        padding-bottom: 55px;
+    }
+
+    .rl-table .felt-col {
+        padding: 6px;
+    }
+
+    .rl-table .felt-eu {
+        grid-auto-rows: minmax(44px, auto);
+        gap: 3px;
+    }
+
+    .rl-table .felt-eu > button {
+        min-height: 44px;
+        font-size: 15px;
+    }
+
+    .rl-table .actions-row {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .rl-table .actions-row .btn {
+        width: 100%;
+        min-height: 48px;
+        padding: 10px;
+    }
+
+    .rl-table .rl-history span {
+        min-width: 27px;
+        height: 27px;
+    }
+}
+
+/* ===== ACCESSIBILITY ===== */
+
+@media (prefers-reduced-motion: reduce) {
+    .rl-table *,
+    .rl-table *::before,
+    .rl-table *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* CRYSTAL CASINO — ULTRA GRAPHICS V3 */
+
+.rl-table {
+    background:
+        radial-gradient(
+            ellipse at 15% 0%,
+            #c18c3426,
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 85% 10%,
+            #a2712520,
+            transparent 35%
+        ),
+        linear-gradient(
+            135deg,
+            #1b1814,
+            #080808 40%,
+            #14110e
+        );
+
+    border: 1px solid #d1ad68;
+
+    box-shadow:
+        inset 0 0 0 4px #0a0908,
+        inset 0 0 0 5px #806137,
+        0 25px 70px #000a;
+}
+
+/* Real-time 3D viewport */
+
+.premium-wheel-host {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1.15;
+    overflow: hidden;
+    border-radius: 18px;
+
+    background:
+        radial-gradient(
+            ellipse at center,
+            #75502022,
+            transparent 65%
+        ),
+        linear-gradient(
+            180deg,
+            #100e0b,
+            #050505
+        );
+}
+
+.premium-wheel-host canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+}
+
+.premium-active .wheel-scene {
+    display: none;
+}
+
+.premium-active {
+    padding-bottom: 78px !important;
+}
+
+/* Gold decorative frame */
+
+.premium-wheel-host::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+
+    box-shadow:
+        inset 0 0 0 1px #c5a15a66,
+        inset 0 0 45px #0009;
+}
+
+/* Fabric microtexture */
+
+.rl-table .felt-col {
+    background:
+        repeating-linear-gradient(
+            45deg,
+            #ffffff06 0px,
+            transparent 1px,
+            transparent 3px
+        ),
+        repeating-linear-gradient(
+            -45deg,
+            #00000012 0px,
+            transparent 1px,
+            transparent 3px
+        ),
+        radial-gradient(
+            ellipse at top,
+            #126f43,
+            #063823 70%
+        );
+
+    border: 3px double #c6a35c;
+    border-radius: 18px;
+
+    box-shadow:
+        inset 0 0 35px #0007,
+        0 8px 0 #35210d,
+        0 15px 35px #0008;
+}
+
+/* Premium denomination chips */
+
+.rl-table .chip-badge {
+    border: 0;
+
+    background:
+        radial-gradient(
+            circle,
+            #171717 0%,
+            #171717 40%,
+            #d6b46c 42%,
+            #a27a32 46%,
+            transparent 48%
+        ),
+        repeating-conic-gradient(
+            #e8d8b2 0deg 15deg,
+            #191919 15deg 45deg
+        );
+
+    box-shadow:
+        inset 0 0 0 1px #c5a05a,
+        0 2px 0 #191919,
+        0 4px 0 #080808,
+        0 6px 10px #0009;
+}
+
+/* Cinematic result display */
+
+.rl-table .rl-result.show {
+    animation: result-reveal 350ms ease-out both;
+}
+
+@keyframes result-reveal {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 8px) scale(.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+    }
+}
+
+/* Mobile rendering */
+
+@media (max-width: 800px) {
+
+    .premium-wheel-host {
+        aspect-ratio: 1.25;
+        border-radius: 12px;
+    }
+
+    .premium-active {
+        padding-bottom: 70px !important;
+    }
+
+    .rl-table .felt-col {
+        border-width: 2px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rl-table .rl-result.show {
+        animation: none;
+    }
+}
+
+/* CRYSTAL CASINO V4 — CINEMATIC EDITION */
+
+.premium-wheel-host {
+    aspect-ratio: 1.15;
+    isolation: isolate;
+    border: 1px solid #a17b3b;
+    border-radius: 18px;
+
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            #75532955,
+            transparent 55%
+        ),
+        #080706;
+
+    box-shadow:
+        0 20px 50px #0009,
+        inset 0 0 40px #0008;
+}
+
+.premium-wheel-host::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background: radial-gradient(
+        ellipse at center,
+        transparent 45%,
+        rgba(0, 0, 0, 0.5) 100%
+    );
+
+    pointer-events: none;
+}
+
+.rl-table .felt-col {
+    border: 4px double #c6a35c;
+
+    box-shadow:
+        0 5px 0 #67401c,
+        0 9px 0 #251407,
+        0 20px 45px #0009,
+        inset 0 0 30px #0005;
+}
+
+.rl-table .rl-result {
+    background:
+        linear-gradient(
+            145deg,
+            #34291a,
+            #090909 55%
+        );
+
+    border: 3px double #dfbc75;
+
+    box-shadow:
+        0 8px 24px #000b,
+        inset 0 0 15px #b28b4222;
+}
+
+@media (max-width: 800px) {
+
+    .premium-wheel-host {
+        aspect-ratio: 1.2;
+        border-radius: 12px;
+    }
+
+    .rl-table .felt-col {
+        border-width: 2px;
+    }
+}

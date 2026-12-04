@@ -3296,3 +3296,75 @@ html.reduce-motion .rl-table .wheel-stage.settled {
         animation: none;
     }
 }
+
+/* CRYSTAL CASINO V4 — CINEMATIC EDITION */
+
+.premium-wheel-host {
+    aspect-ratio: 1.15;
+    isolation: isolate;
+    border: 1px solid #a17b3b;
+    border-radius: 18px;
+
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            #75532955,
+            transparent 55%
+        ),
+        #080706;
+
+    box-shadow:
+        0 20px 50px #0009,
+        inset 0 0 40px #0008;
+}
+
+.premium-wheel-host::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background: radial-gradient(
+        ellipse at center,
+        transparent 45%,
+        rgba(0, 0, 0, 0.5) 100%
+    );
+
+    pointer-events: none;
+}
+
+.rl-table .felt-col {
+    border: 4px double #c6a35c;
+
+    box-shadow:
+        0 5px 0 #67401c,
+        0 9px 0 #251407,
+        0 20px 45px #0009,
+        inset 0 0 30px #0005;
+}
+
+.rl-table .rl-result {
+    background:
+        linear-gradient(
+            145deg,
+            #34291a,
+            #090909 55%
+        );
+
+    border: 3px double #dfbc75;
+
+    box-shadow:
+        0 8px 24px #000b,
+        inset 0 0 15px #b28b4222;
+}
+
+@media (max-width: 800px) {
+
+    .premium-wheel-host {
+        aspect-ratio: 1.2;
+        border-radius: 12px;
+    }
+
+    .rl-table .felt-col {
+        border-width: 2px;
+    }
+}
