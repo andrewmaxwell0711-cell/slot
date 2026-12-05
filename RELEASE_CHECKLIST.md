@@ -39,3 +39,13 @@ used software GL (SwiftShader), so frame rates are a floor and are not a substit
 - Blackjack: the hidden dealer card renders as the shared back in both styles (checked in the DOM); no face URL is present for it.
 - Premium image failures fall back to the V12 equivalent once per image (verified by blocking ruby/emerald/chip/back requests).
 - Not verified: real-device look, a 37-outcome/paytable sweep in flat mode (art only; server ids and paytables untouched).
+
+## V13 animation pack (automated notes)
+- Wired only where fx.js had no equivalent: gem spin on winning gem symbols (slots, only when that spin paid more than the total bet),
+  a small particle burst on a table round that paid more than the stake, and a back->face flip for the blackjack hole card once the server
+  has revealed it. Reel spin, card deal arc, chip toss and view fade stay with fx.js (not doubled).
+- Headless: 8 blackjack hands (hole card hidden before stand in all 8; flip fired 8/8; server cards == DOM; 1 net win -> 1 burst, 7 losses -> 0);
+  gates (loss, push, below-stake, NaN, no bet) all refuse; slots classic + megaways, desktop + mobile: gem spin only when payout > bet,
+  sub-stake wins never spin; mid-animation navigation leaves 0 canvases and 0 host classes; reduced effects = no burst, face untouched;
+  rejected API call (6 taps) = no animation, error toast, deal button usable again; 8 rapid taps after recovery = one hand; hidden tab = nothing starts.
+- Not verified: real-device smoothness, long auto-play sessions.

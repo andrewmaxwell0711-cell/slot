@@ -98,6 +98,7 @@
     const path = parsePath();
     const prev = currentPath;
     if (prev && prev !== path && window.CrystalFX) CrystalFX.viewTransition();
+    if (prev && prev !== path && window.CrystalMotion) CrystalMotion.dispose(); // V13: stop this view's animations / particles
     const tablePaths = new Set(["/roulette","/blackjack","/war","/highcard","/mines","/scratch","/dice","/videopoker","/threecard","/poker/video","/poker/three","/baccarat","/keno"]);
     if (prev === "/roulette" && path !== "/roulette") destroyPremiumWheel(); // release GPU resources
     if (tablePaths.has(prev) && prev !== path) {
@@ -368,6 +369,10 @@
   // and backs when available, the existing DOM cards otherwise. Court cards keep our royal art.
   const CG = () => window.CrystalGraphics || null;
   const ART = () => (window.CrystalArt && window.CrystalArt.flat() ? window.CrystalArt : null);
+  function cardBackSrc() {
+    const A = ART(), G = CG();
+    return A ? A.cardBack() : G ? G.cardGraphic(null, null, true) : "/assets/cards/back.webp";
+  }
   function cardHTML(c, i) {
     const G = CG();
     const A = ART(); // V12 "Crystal flat" art set, or null for Premium
@@ -472,6 +477,8 @@
     const spent = Number(st.bet != null ? st.bet : 0) + Number(st.ante || 0) + Number(st.play || 0) + Number(st.pair_plus || 0);
     const net = st.net != null ? Number(st.net) : (payout - spent);
     if (!(net > 0 && payout > 0)) return; // never celebrate a loss or a push
+    // V13: a small particle burst, only when the round paid more than the stake (CrystalMotion re-checks).
+    if (window.CrystalMotion) CrystalMotion.tableBurst(document.querySelector(".felt-table, #stage-body"), { payout, bet: spent });
     if (window.CrystalCasino && typeof CrystalCasino.tableWinBeat === "function") {
       CrystalCasino.tableWinBeat({
         amountAud: payout,
@@ -531,7 +538,10 @@
   }
 
   // ---- Blackjack ----
+  let bjHoleHidden = false;
   function paintBJ(state) {
+    const holeWasHidden = bjHoleHidden;
+    bjHoleHidden = (state.dealer || []).some((c) => !c || c.hidden || c.suit === "back");
     const hands = (state.hands || []).map((h, i) => {
       const act = state.active === i && !state.done ? " active" : "";
       return `<div class="bj-hand${act}">
@@ -567,6 +577,11 @@
         </div>`)}
       </div>`);
     bindChips(root);
+    // V13: the server just revealed the dealer's hole card: turn it over (back -> face). Everything is already rendered.
+    if (holeWasHidden && !bjHoleHidden && window.CrystalMotion && (state.dealer || []).length >= 2) {
+      const hole = document.querySelector("#dealer-hand .pcard:nth-child(2)");
+      if (hole) CrystalMotion.revealFlip(hole, cardBackSrc()).catch(() => {});
+    }
     const deal = $("#bj-deal");
     if (deal) deal.addEventListener("click", () => bjAct("deal", chip));
     const rebet = $("#bj-rebet");

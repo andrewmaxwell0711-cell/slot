@@ -794,6 +794,7 @@
     const k = rawWinOf(step) > 0 ? Math.min(1, winOf(step) / rawWinOf(step)) : 1; // table-limit scale
     await animateMw(stages[0]);
     let shown = ctx.shown;
+    const spinBase = shown; // this spin's payout = shown - spinBase (V13 net-win gate)
     if (ctx.free) setMult(stages[0].multiplier, false);
     for (let i = 0; i < stages.length; i++) {
       const st = stages[i];
@@ -807,6 +808,7 @@
       const tumble = i > 0 ? `TUMBLE ${i} · ` : "";
       setMsg(st.wins.length === 1 ? `${tumble}${mwDescribe(st.wins[0], k)}` : `${tumble}${st.wins.length} WINS · ${money(amt)}${st.multiplier > 1 ? ` · ×${st.multiplier}` : ""}`);
       document.querySelectorAll("#mw-reels .symbol.win").forEach((el, j) => { if (j % 3 === 0) burstAt(el, 6); });
+      if (window.CrystalMotion) CrystalMotion.gemSpin(document.querySelectorAll("#mw-reels .symbol.win"), { payout: shown + amt - spinBase, bet: ctx.bet }); // V13: net wins only
       await rollUp(shown, shown + amt, speed(Math.min(1500, rollMs(amt, ctx.bet))));
       shown += amt;
       ctx.onShown(shown);
@@ -1829,6 +1831,7 @@
     let shown = ctx.shown;
     if (showAllWins(step) || w > 0) {
       flyWin(frameEl, w);
+      if (window.CrystalMotion) CrystalMotion.gemSpin(reelsEl.querySelectorAll(".symbol.win"), { payout: w, bet: ctx.bet }); // V13: net wins only
       sfx.winScaled(w / ctx.bet);
       const n = (step.line_wins || []).length;
       setMsg(`${label}${n ? `${n} WINNING LINE${n > 1 ? "S" : ""}` : "PRISM SCATTER"} · ${money(w)}${step.limited ? " · TABLE LIMIT" : ""}`);
