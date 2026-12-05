@@ -73,7 +73,10 @@
   }
 
   async function getJson(path, body) {
-    const opts = { credentials: "same-origin", headers: {} };
+    // Native app (Capacitor): the API lives on the live site, not the local bundle origin.
+    const apiBase = root.CC_NATIVE && root.CC_API_BASE ? String(root.CC_API_BASE).replace(/\/$/, "") : "";
+    const opts = { credentials: apiBase ? "include" : "same-origin", headers: {} };
+    if (apiBase && path.charAt(0) === "/") path = apiBase + path;
     if (body !== undefined) {
       opts.method = "POST";
       opts.headers["Content-Type"] = "application/json";
