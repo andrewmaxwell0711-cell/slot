@@ -13,7 +13,7 @@ if (!/^https:\/\//.test(apiBase)) throw new Error("CC_API_BASE must be an https:
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
-const files = readdirSync(root).filter((f) => f === "index.html" || f === "fx.css" || f === "styles.css" || f === "manifest.webmanifest" || f.endsWith(".js"));
+const files = readdirSync(root).filter((f) => f === "index.html" || f === "fx.css" || f === "styles.css" || f === "manifest.webmanifest" || (f.endsWith(".js") && f !== "sw.js"));
 for (const f of files) cpSync(join(root, f), join(out, f));
 for (const d of ["css", "assets"]) {
   if (!existsSync(join(root, d))) continue;

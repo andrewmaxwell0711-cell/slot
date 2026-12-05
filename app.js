@@ -2492,6 +2492,12 @@
     if (!play.ready || play.busy) return;
     play.busy = true;
     try {
+      // Responsible play: no new purchase while a Take-a-break is active (the Play sheet is not a server route).
+      const pt = await api("/api/playtime").catch(() => null);
+      if (pt && pt.on_break) {
+        toast("You are on a break. Coin purchases are paused until it ends.", true);
+        return;
+      }
       const opts = { productIdentifier: productId, productType: "inapp", isConsumable: false, autoAcknowledgePurchases: false };
       if (play.accountToken) opts.appAccountToken = play.accountToken;
       const tx = await play.plugin.purchaseProduct(opts);

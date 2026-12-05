@@ -32,6 +32,15 @@
   st.textContent = css;
   (document.head || document.documentElement).appendChild(st);
 
+  /* The bundle is local, so the web service worker (offline cache for the website) is not needed
+     and must not intercept the app's own files. */
+  try {
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.register = function () { return Promise.resolve(undefined); };
+      navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
+    }
+  } catch (e) { /* ignore */ }
+
   var NOTE = "Account sign-in is not available in the app yet. Your progress is saved on this device.";
   document.addEventListener("DOMContentLoaded", function () {
     ["google-unavailable", "signin-unavailable"].forEach(function (id) {
@@ -42,12 +51,12 @@
     if (hint) hint.textContent = "Free to play · claim free daily and hourly coins";
   });
 
-  /* /privacy and /terms are served by the Flask app - open them on the live site. */
+  /* /privacy, /terms and /responsible-play are served by the Flask app - open them on the live site. */
   document.addEventListener("click", function (e) {
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if (!a) return;
     var href = a.getAttribute("href") || "";
-    if (/^\/(privacy|terms)(\/|$|\?|#)/.test(href)) {
+    if (/^\/(privacy|terms|responsible-play)(\/|$|\?|#)/.test(href)) {
       e.preventDefault();
       window.open(base + href, "_blank");
     }
