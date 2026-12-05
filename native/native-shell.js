@@ -4,7 +4,7 @@
  *
  * Runs before app.js. When inside Capacitor it:
  *   - sets window.CC_NATIVE and window.CC_API_BASE (the live API; app.js/errors.js prefix /api/... with it)
- *   - hides the Stripe coin shop (Google Play requires Play Billing for digital goods - later step)
+ *   - hides the Stripe coin shop; app.js shows a Google Play Billing shop instead when Play is available
  *   - routes Privacy/Terms links to the live site (they are server-rendered pages, not bundled)
  * The 18+ age gate and the social-casino disclaimers are untouched.
  */
@@ -21,10 +21,11 @@
   document.documentElement.classList.add("cc-native");
 
   var css = [
-    /* Stripe coin purchase UI is not allowed in the store build */
-    ".cc-native #btn-wallet,.cc-native #btn-deposit,.cc-native .shop-actions,.cc-native .js-shop,",
-    ".cc-native #bnav-shop,.cc-native #modal-shop{display:none!important}",
-    ".cc-native .bottom-nav{grid-template-columns:repeat(3,1fr)!important}"
+    /* No Stripe in the store build. The shop comes back (Google Play products) once app.js
+       confirms Play Billing works and adds html.cc-play. */
+    ".cc-native:not(.cc-play) #btn-wallet,.cc-native:not(.cc-play) #btn-deposit,.cc-native:not(.cc-play) .shop-actions,",
+    ".cc-native:not(.cc-play) .js-shop,.cc-native:not(.cc-play) #bnav-shop,.cc-native:not(.cc-play) #modal-shop{display:none!important}",
+    ".cc-native:not(.cc-play) .bottom-nav{grid-template-columns:repeat(3,1fr)!important}"
   ].join("");
   var st = document.createElement("style");
   st.setAttribute("data-native", "1");

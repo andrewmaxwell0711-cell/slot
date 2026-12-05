@@ -1841,8 +1841,8 @@
   async function playRound() {
     const bet = totalBet();
     if (totalCoins() < bet - 1e-9) {
-      toast(IS_NATIVE ? "Not enough coins — claim a free daily or hourly bonus" : "Not enough coins — claim a free bonus or buy coins in the shop", true);
-      if (!auto.running) openModal("shop");
+      toast(IS_NATIVE && !play.ready ? "Not enough coins — claim a free daily or hourly bonus" : "Not enough coins — claim a free bonus or buy coins in the shop", true);
+      if (!auto.running && (!IS_NATIVE || play.ready)) openModal("shop");
       return null;
     }
     ensureAudio();
@@ -2402,10 +2402,115 @@
     }
   }
 
+  // ---- Google Play Billing (Android app only; the website keeps Stripe test checkout) ----
+  // Flow: purchaseProduct (not auto-acknowledged) -> POST /api/play/verify (server checks Google,
+  // credits once, acknowledges) -> consumePurchase -> POST /api/play/consumed.
+  // Unfinished purchases (app killed, pending payments) are retried on start, shop open and resume.
+  const PLAY_PACKAGE = "com.crystalcasino.app";
+  const PLAY_PENDING = "Payment pending. Coins are added when Google Play completes it.";
+  const play = { plugin: null, ready: false, catalog: [], accountToken: "", busy: false, recovering: false };
+  function playPlugin() {
+    const C = window.Capacitor;
+    return (IS_NATIVE && C && C.Plugins && C.Plugins.NativePurchases) || null;
+  }
+  async function initPlayBilling() {
+    const P = playPlugin();
+    if (!P || play.ready) return;
+    try {
+      const info = await api("/api/play/products");
+      if (!info || !info.enabled || !Array.isArray(info.products) || !info.products.length) return;
+      const sup = await P.isBillingSupported().catch(() => null);
+      if (!sup || !sup.isBillingSupported) return;
+      try { await P.configure({ autoFinishTransactions: false }); } catch (e) { /* older plugin */ }
+      const res = await P.getProducts({ productIdentifiers: info.products.map((p) => p.product_id), productType: "inapp" });
+      const byId = {};
+      ((res && res.products) || []).forEach((p) => { byId[p.identifier] = p; });
+      play.catalog = info.products.filter((p) => byId[p.product_id]).map((p) => ({ ...p, store: byId[p.product_id] }));
+      if (!play.catalog.length) return;
+      play.plugin = P;
+      play.accountToken = info.account_token || "";
+      play.ready = true;
+      document.documentElement.classList.add("cc-play");
+      renderShop();
+      recoverPlayPurchases();
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) recoverPlayPurchases(); });
+    } catch (e) { /* Play unavailable: the shop stays hidden, free coins still work */ }
+  }
+  async function settlePlayPurchase(tx, quiet) {
+    if (!tx || !tx.purchaseToken) return false;
+    let data;
+    try {
+      data = await api("/api/play/verify", {
+        method: "POST",
+        body: JSON.stringify({ productId: tx.productIdentifier, purchaseToken: tx.purchaseToken, orderId: tx.orderId || null, packageName: PLAY_PACKAGE }),
+      });
+    } catch (e) {
+      if (!quiet) {
+        const retry = !e.status || e.status >= 500;
+        toast(retry ? "Purchase received. Your coins will be added as soon as Google Play confirms it." : ((e && e.message) || "Purchase could not be verified"), true);
+      }
+      return false;
+    }
+    applySnapshot(data);
+    const p = (data && data.purchase) || {};
+    if (p.status === "pending") { if (!quiet) toast(PLAY_PENDING); return false; }
+    if (p.consume) {
+      try {
+        await play.plugin.consumePurchase({ purchaseToken: tx.purchaseToken });
+        api("/api/play/consumed", { method: "POST", body: JSON.stringify({ purchaseToken: tx.purchaseToken }) }).catch(() => {});
+      } catch (e) { /* retried by recoverPlayPurchases; coins are already credited once */ }
+    }
+    if (p.credited_now) toast(`+${Number(p.coins || 0).toLocaleString("en-US")} coins added`);
+    return true;
+  }
+  async function recoverPlayPurchases() {
+    if (!play.ready || play.recovering) return;
+    play.recovering = true;
+    try {
+      const r = await play.plugin.getPurchases({ productType: "inapp" });
+      for (const tx of (r && r.purchases) || []) {
+        if (tx && tx.purchaseToken && play.catalog.some((p) => p.product_id === tx.productIdentifier)) await settlePlayPurchase(tx, true);
+      }
+    } catch (e) { /* try again next resume */ } finally { play.recovering = false; }
+  }
+  async function buyPlayProduct(productId) {
+    if (!play.ready || play.busy) return;
+    play.busy = true;
+    try {
+      const opts = { productIdentifier: productId, productType: "inapp", isConsumable: false, autoAcknowledgePurchases: false };
+      if (play.accountToken) opts.appAccountToken = play.accountToken;
+      const tx = await play.plugin.purchaseProduct(opts);
+      await settlePlayPurchase(tx, false);
+    } catch (e) {
+      const msg = String((e && (e.message || e.code)) || "");
+      if (/pending/i.test(msg)) toast(PLAY_PENDING);
+      else if (!/cancel/i.test(msg)) toast(msg ? `Purchase failed: ${msg}` : "Purchase failed", true);
+    } finally { play.busy = false; }
+  }
+  function renderPlayShop(grid) {
+    const note = $("#shop-note");
+    if (note) note.textContent = "Purchases are processed by Google Play. Coins are virtual, have no cash value and cannot be cashed out.";
+    const hint = $("#shop-hint");
+    if (hint) hint.textContent = "Buying is never required to play. You can also claim free daily and hourly coins.";
+    grid.innerHTML = play.catalog.map((p) => {
+      const tag = p.tag ? `<span class="pack-tag">${p.tag}</span>` : "";
+      const price = (p.store && p.store.priceString) || "";
+      return `<button type="button" class="pack-card${p.tag ? " featured" : ""}" data-play="${p.product_id}">
+        ${tag}
+        <h3 class="pack-label">${p.label || "Coin pack"}</h3>
+        <div class="pack-coins">${Number(p.coins || 0).toLocaleString("en-US")}</div>
+        <div class="pack-unit">coins</div>
+        <div class="pack-price">${price.replace(/[<>&"]/g, "")}</div>
+        <span class="pack-buy">Buy</span>
+      </button>`;
+    }).join("");
+  }
+
   function renderShop() {
     const grid = $("#pack-grid");
     if (!grid) return;
     applyDisclosure();
+    if (IS_NATIVE && play.ready) { renderPlayShop(grid); return; }
     const note = $("#shop-note");
     if (note) {
       note.textContent = stripeEnabled
@@ -2426,7 +2531,7 @@
   }
   async function buyPack(packId) {
     // Store builds must use the store's own billing (Google Play Billing on Android), never Stripe.
-    if (IS_NATIVE) return toast("Coin purchases are not available in the app yet. Claim your free daily and hourly coins.", true);
+    if (IS_NATIVE) return;
     if (!stripeEnabled) return toast("Add a Stripe test key to enable the coin shop", true);
     try {
       const d = await api("/api/shop/checkout", { method: "POST", body: JSON.stringify({ pack_id: packId }) });
@@ -2435,7 +2540,8 @@
     } catch (e) { toast((e && e.message) || "Shop checkout failed", true); }
   }
   function openModal(name) {
-    if (IS_NATIVE && name === "shop") { toast("Coin purchases are not available in the app yet. Claim your free daily and hourly coins.", true); return; }
+    if (IS_NATIVE && name === "shop" && !play.ready) { toast("Coin purchases are not available right now. Claim your free daily and hourly coins.", true); return; }
+    if (IS_NATIVE && name === "shop") recoverPlayPurchases();
     const m = $(`#modal-${name}`); if (!m) return;
     m.hidden = false;
     if (name === "shop") renderShop();
@@ -2581,6 +2687,8 @@
     });
     const packGrid = $("#pack-grid");
     if (packGrid) packGrid.addEventListener("click", (e) => {
+      const playCard = e.target.closest("button[data-play]");
+      if (playCard && IS_NATIVE) { buyPlayProduct(playCard.dataset.play); return; }
       const card = e.target.closest("button[data-pack]");
       if (card && !card.disabled) buyPack(card.dataset.pack);
     });
@@ -2938,6 +3046,7 @@
     try {
       applySnapshot(await api("/api/balance"));
       initReels(); render(); initMw(); renderShop();
+      if (IS_NATIVE) initPlayBilling();
       requestAnimationFrame(() => { layoutBadges(); if (mwCols) setMwBoard(mwCols); });
     } catch { toast("Could not load the server ledger — is the Flask app running?", true); }
     startHourlyTick();
