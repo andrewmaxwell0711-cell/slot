@@ -11,7 +11,8 @@ const SETS = {
     gold:     { maps: ["normal", "roughness"], sizes: ["512", "1k"] },
     felt:     { maps: ["normal", "roughness"], sizes: ["512", "1k"] },
     velvet:   { maps: ["albedo", "normal", "roughness"], sizes: ["512", "1k"] },
-    leather:  { maps: ["albedo", "normal", "roughness"], sizes: ["512", "1k"] }
+    leather:  { maps: ["albedo", "normal", "roughness"], sizes: ["512", "1k"] },
+    burl:     { maps: ["albedo", "normal", "roughness"], sizes: ["512", "1k"] }
 };
 
 const ORDER = ["512", "1k", "2k"];
@@ -43,9 +44,23 @@ function loadTexture(url, color) {
     });
 }
 
+// V12 "Crystal flat": the flat pack's textures are used as colour maps only (no normal or roughness maps).
+// Sets with no V12 equivalent (gold) get no maps, so the procedural colour stays.
+const FLAT_MAPS = { mahogany: "mahogany", burl: "mahogany", marble: "marble", velvet: "velvet", felt: "felt", leather: "velvet", gold: null };
+function flatSet(name) {
+    const file = FLAT_MAPS[name];
+    if (file === undefined) return undefined;
+    if (file === null) return Promise.resolve({});
+    return loadTexture(`/assets/v12/textures/${file}.webp`, true).then((albedo) => (albedo ? { albedo } : null));
+}
+
 export async function loadTextureSet(name, size) {
     const set = SETS[name];
     if (!set || !size) return null;
+    if (window.CrystalArt && window.CrystalArt.flat()) {
+        const flat = flatSet(name);
+        if (flat !== undefined) return flat;
+    }
     const folder = folderFor(name, size);
     const entries = await Promise.all(set.maps.map(async (kind) =>
         [kind, await loadTexture(folder + kind + ".webp", kind === "albedo")]));

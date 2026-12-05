@@ -56,6 +56,9 @@
   let kenoCount = 5;
 
   function money(n) { return CC() ? CC().money(n) : String(n); }
+  // V8: neutral presentation sounds (assets/audio). Called only after the server outcome is
+  // revealed in the animation; the same 'result' sound plays for wins, losses and pushes.
+  function audioPlay(name) { try { if (window.CrystalAudio) window.CrystalAudio.play(name); } catch (e) { /* sound only */ } }
   function sfx(name, ...a) { const s = CC() && CC().sfx; if (s && s[name]) s[name](...a); }
   function toast(msg, err) { if (CC() && CC().toast) CC().toast(msg, err); }
   async function api(path, body) {
@@ -95,6 +98,8 @@
     const path = parsePath();
     const prev = currentPath;
     if (prev && prev !== path && window.CrystalFX) CrystalFX.viewTransition();
+    if (prev && prev !== path && window.CrystalMotion) CrystalMotion.dispose(); // V13: stop this view's animations / particles
+    if (prev && prev !== path && window.CrystalPreview) CrystalPreview.dispose(); // V14: drop the slots showcase WebGL context
     const tablePaths = new Set(["/roulette","/blackjack","/war","/highcard","/mines","/scratch","/dice","/videopoker","/threecard","/poker/video","/poker/three","/baccarat","/keno"]);
     if (prev === "/roulette" && path !== "/roulette") destroyPremiumWheel(); // release GPU resources
     if (tablePaths.has(prev) && prev !== path) {
@@ -164,7 +169,7 @@
     if (view === "events" && window.CrystalEvents && window.CrystalEvents.load) {
       window.CrystalEvents.load().catch(() => { /* events page will toast on action */ });
     }
-    if (view === "lobby") renderLobby();
+    if (view === "lobby") { renderLobby(); mountLobby3D(); } else disposeLobby3D();
     if (view === "home") {
       document.querySelectorAll("#hero-carousel img.hero-bg").forEach(function (img) {
         if (img.dataset.src && !img.getAttribute("src")) img.src = img.dataset.src;
@@ -184,8 +189,10 @@
           requestAnimationFrame(() => { try { CC().relayout(); } catch (e) { /* layout only */ } });
         });
       }
-    } else if (CC() && CC().applySlotTheme) {
-      CC().applySlotTheme("crystal");
+      if (window.CrystalPreview) CrystalPreview.sync();
+    } else {
+      if (window.CrystalPreview) CrystalPreview.dispose();
+      if (CC() && CC().applySlotTheme) CC().applySlotTheme("crystal");
     }
   }
 
@@ -304,6 +311,38 @@
     bindLobbyPreviewPress();
   }
 
+  // V9 3D lobby showcase above the tiles (skipped on reduced motion, Save-Data and Low; the tiles
+  // remain the accessible navigation). All 14 games map to their real routes.
+  let lobby3D = null, lobby3DLoad = 0;
+  async function mountLobby3D() {
+    disposeLobby3D();
+    const host = $("#lobby-3d");
+    if (!host) return;
+    const load = ++lobby3DLoad;
+    try {
+      const mod = await import("/assets/graphics/lobby.js");
+      if (load !== lobby3DLoad || parsePath() !== "/lobby" && parsePath() !== "/games") return;
+      lobby3D = mod.mountCasinoLobby(host, {
+        games: TILES.map((t) => ({ id: t.id, label: t.name })).filter((g, i, a) => a.findIndex((x) => x.id === g.id) === i),
+        onSelect: (id) => go("/" + id),
+      });
+      const tiles = $("#lobby-grid");
+      if (tiles && !tiles.dataset.lobby3d) {
+        tiles.dataset.lobby3d = "1";
+        const focus = (e) => { const a = e.target.closest && e.target.closest("[data-game]"); if (a && lobby3D) lobby3D.focus(a.dataset.game); };
+        tiles.addEventListener("pointerover", focus);
+        tiles.addEventListener("focusin", focus);
+      }
+    } catch (error) { console.warn("3D lobby unavailable; using the game tiles.", error); }
+  }
+  function disposeLobby3D() {
+    lobby3DLoad++;
+    if (lobby3D) { lobby3D.dispose(); lobby3D = null; }
+    const host = $("#lobby-3d");
+    if (host) host.hidden = true;
+  }
+  window.addEventListener("crystal:graphics", () => { if (document.body.classList.contains("view-lobby")) mountLobby3D(); });
+
   let lobbyPreviewBound = false;
   function bindLobbyPreviewPress() {
     const root = $("#lobby") || $("#lobby-grid");
@@ -329,18 +368,39 @@
     return body;
   }
 
+  // V6 unified graphics (assets/graphics/crystalGraphics.js): canvas-drawn Crystal card faces
+  // and backs when available, the existing DOM cards otherwise. Court cards keep our royal art.
+  const CG = () => window.CrystalGraphics || null;
+  const ART = () => (window.CrystalArt && window.CrystalArt.flat() ? window.CrystalArt : null);
+  function cardBackSrc() {
+    const A = ART(), G = CG();
+    return A ? A.cardBack() : G ? G.cardGraphic(null, null, true) : "/assets/cards/back.webp";
+  }
   function cardHTML(c, i) {
+    const G = CG();
+    const A = ART(); // V12 "Crystal flat" art set, or null for Premium
     if (!c || c.hidden || c.suit === "back") {
-      return `<div class="pcard back fx-deal" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms"><img class="card-back-art" src="/assets/cards/back.webp" alt="" /></div>`;
+      // Face-down: the shared back only. Nothing about the hidden card reaches the DOM.
+      const back = A ? A.cardBack() : G ? G.cardGraphic(null, null, true) : "/assets/cards/back.webp";
+      return `<div class="pcard back crystal-card${A ? " art-flat" : ""} fx-deal" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms"><img class="card-back-art" src="${back}" alt="Face-down card" draggable="false" /></div>`;
     }
     const red = c.colour === "red" || c.suit === "hearts" || c.suit === "diamonds";
     const suit = SUIT[c.suit] || c.suit;
     const rank = String(c.rank);
     const court = ["J", "Q", "K", "A"].includes(rank);
+    const flatFace = A ? A.card(rank, c.suit) : null; // revealed cards only: hidden ones returned above
+    if (flatFace) {
+      return `<div class="pcard crystal-card art-flat fx-deal ${red ? "red" : "black"}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms" role="img" aria-label="${rank} of ${c.suit}">
+        <img class="card-face-art" src="${flatFace}" alt="" draggable="false" /></div>`;
+    }
+    if (G && !court && G.suitKey(c.suit)) {
+      return `<div class="pcard crystal-card fx-deal ${red ? "red" : "black"}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms" role="img" aria-label="${rank} of ${c.suit}">
+        <img class="card-face-art" src="${G.cardGraphic(rank, c.suit)}" alt="" draggable="false" /></div>`;
+    }
     const mid = court
       ? `<img class="court-art" src="/assets/cards/royal-${rank}.webp" alt="" />`
       : `<span class="pip">${suit}</span>`;
-    return `<div class="pcard fx-deal ${red ? "red" : "black"}${court ? " court" : ""}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms">
+    return `<div class="pcard fx-deal ${red ? "red" : "black"}${court ? " court" : ""}${G ? " crystal-card crystal-dom" : ""}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms">
       <span class="corner tl"><b class="r">${rank}</b><i class="s">${suit}</i></span>
       ${mid}
       <span class="corner br"><b class="r">${rank}</b><i class="s">${suit}</i></span>
@@ -352,9 +412,14 @@
     return String(n);
   }
 
+  // Chip colours for the V6 drawn chips (value + "COINS" on every chip).
+  const CHIP_COLOURS = { 100: "#e7e2d6", 500: "#1d4ed8", 1000: "#0b7a3b", 5000: "#c2410c", 10000: "#9b1622", 25000: "#6d28d9", 50000: "#b8860b" };
   function chipRack(extra) {
-    return `<div class="chip-rack" role="group" aria-label="Chip denominations">
+    const G = CG();
+    const A = ART(); // V12 chips have no number: the value and COINS are drawn over them
+    return `<div class="chip-rack${G || A ? " has-art" : ""}${A ? " art-flat" : ""}" role="group" aria-label="Chip denominations">
       ${CHIPS.map((n) => `<button type="button" class="chip c${n} ${n === chip ? "on" : ""}" data-chip="${n}" aria-label="${n.toLocaleString("en-US")} coins">
+        ${A && A.chip(n) ? `<img class="chip-art" src="${A.chip(n)}" alt="" draggable="false" />${A.chipFaceHTML(n)}` : G ? `<img class="chip-art" src="${G.chipGraphic(chipLabel(n), CHIP_COLOURS[n] || "#141414")}" alt="" draggable="false" />` : ""}
         <span class="chip-edge" aria-hidden="true"></span>
         <span class="chip-inlay">${chipLabel(n)}</span>
       </button>`).join("")}
@@ -410,10 +475,13 @@
 
   function maybeTableWinBeat(st, title) {
     if (!st) return;
+    audioPlay("result"); // round finished and revealed: one neutral cue, win or lose
     const payout = Number(st.payout || 0);
     const spent = Number(st.bet != null ? st.bet : 0) + Number(st.ante || 0) + Number(st.play || 0) + Number(st.pair_plus || 0);
     const net = st.net != null ? Number(st.net) : (payout - spent);
     if (!(net > 0 && payout > 0)) return; // never celebrate a loss or a push
+    // V13: a small particle burst, only when the round paid more than the stake (CrystalMotion re-checks).
+    if (window.CrystalMotion) CrystalMotion.tableBurst(document.querySelector(".felt-table, #stage-body"), { payout, bet: spent });
     if (window.CrystalCasino && typeof CrystalCasino.tableWinBeat === "function") {
       CrystalCasino.tableWinBeat({
         amountAud: payout,
@@ -473,7 +541,10 @@
   }
 
   // ---- Blackjack ----
+  let bjHoleHidden = false;
   function paintBJ(state) {
+    const holeWasHidden = bjHoleHidden;
+    bjHoleHidden = (state.dealer || []).some((c) => !c || c.hidden || c.suit === "back");
     const hands = (state.hands || []).map((h, i) => {
       const act = state.active === i && !state.done ? " active" : "";
       return `<div class="bj-hand${act}">
@@ -509,6 +580,11 @@
         </div>`)}
       </div>`);
     bindChips(root);
+    // V13: the server just revealed the dealer's hole card: turn it over (back -> face). Everything is already rendered.
+    if (holeWasHidden && !bjHoleHidden && window.CrystalMotion && (state.dealer || []).length >= 2) {
+      const hole = document.querySelector("#dealer-hand .pcard:nth-child(2)");
+      if (hole) CrystalMotion.revealFlip(hole, cardBackSrc()).catch(() => {});
+    }
     const deal = $("#bj-deal");
     if (deal) deal.addEventListener("click", () => bjAct("deal", chip));
     const rebet = $("#bj-rebet");
@@ -560,10 +636,45 @@
       return S.resolveGraphics(S.load().graphics);
   }
 
+  // V7: Auto lets the performance engine step the preset (never above the device's Auto
+  // level); a preset picked in Settings switches that off. The last automatic level is kept
+  // for this browser session so a slow device does not restart on a preset it couldn't hold.
+  const AUTO_LEVEL_KEY = "crystal-graphics-auto-v7";
+  const LEVEL_ORDER = ["low", "medium", "high", "ultra"];
+  function graphicsMode() {
+      const S = window.CrystalSettings;
+      const pref = S && S.load ? S.load().graphics : "auto";
+      const automatic = S && S.graphicsAutomatic ? S.graphicsAutomatic(pref) : true;
+      const ceiling = graphicsQuality();
+      let quality = ceiling;
+      if (automatic) {
+          let saved = null;
+          try { saved = sessionStorage.getItem(AUTO_LEVEL_KEY); } catch (_) { /* private mode */ }
+          if (LEVEL_ORDER.indexOf(saved) >= 0 && LEVEL_ORDER.indexOf(saved) < LEVEL_ORDER.indexOf(ceiling)) quality = saved;
+      }
+      return { quality, automatic, ceiling };
+  }
+  function markGraphicsLevel(level) {
+      document.documentElement.dataset.graphics = level || "";
+  }
+  markGraphicsLevel(graphicsQuality());
+
   // Settings changed the preset: rebuild the 3D wheel at the new quality (pose is preserved).
   window.addEventListener("crystal:graphics", () => {
+      try { sessionStorage.removeItem(AUTO_LEVEL_KEY); } catch (_) { /* private mode */ }
+      markGraphicsLevel(graphicsQuality());
       if (!premiumHost && !premiumWheel) return;
-      if (premiumWheel && premiumWheel.quality === graphicsQuality()) return;
+      const mode = graphicsMode();
+      if (premiumWheel && premiumWheel.quality === mode.quality && premiumWheel.performance) {
+          // Same base preset (same antialias): switch automatic changes on/off (manual preset ->
+          // setAutomatic(false)) and, if Auto had stepped it, put the preset back live.
+          const perf = premiumWheel.performance;
+          perf.setAutomatic(mode.automatic);
+          perf.setCeiling(mode.ceiling);
+          if (premiumWheel.liveQuality !== mode.quality) perf.setQuality(mode.quality);
+          markGraphicsLevel(mode.quality);
+          return;
+      }
       if (document.querySelector(".rl-table .wheel-box")) mountPremiumWheel();
   });
 
@@ -588,7 +699,8 @@
           });
   }
 
-  async function mountPremiumWheel() {
+  async function mountPremiumWheel(opts) {
+      const quiet = !!(opts && opts.quiet);
 
       destroyPremiumWheel();
 
@@ -618,8 +730,30 @@
 
           box.prepend(host);
 
-          premiumWheel = module.createRoulette3D(host, { quality: graphicsQuality() });
+          const mode = graphicsMode();
+          const wheel = module.createRoulette3D(host, {
+              quality: mode.quality,
+              automatic: mode.automatic,
+              ceiling: mode.ceiling,
+              onQualityChange: (level) => {
+                  markGraphicsLevel(level);
+                  try { sessionStorage.setItem(AUTO_LEVEL_KEY, level); } catch (_) { /* private mode */ }
+              },
+              // GPU context lost: show the SVG wheel. setWheelPose keeps it on the server result.
+              onContextLost: () => {
+                  if (premiumWheel !== wheel) return;
+                  box.classList.remove("premium-active");
+                  host.hidden = true;
+              },
+              // Context back: rebuild a fresh 3D wheel at the current pose.
+              onContextRestored: () => {
+                  if (premiumWheel !== wheel || !box.isConnected) return;
+                  mountPremiumWheel({ quiet: true });
+              }
+          });
+          premiumWheel = wheel;
           premiumHost = host;
+          markGraphicsLevel(mode.quality);
 
           const radial = document.querySelector("#ball-rad");
           const transform = radial?.getAttribute("transform") || "";
@@ -635,9 +769,10 @@
 
           // Keep the SVG wheel on screen until the 3D scene has its assets and compiled shaders.
           const ok = await premiumWheel.ready;
-          if (!ok || loadId !== premiumLoadId || !box.isConnected) return;
+          if (!ok || loadId !== premiumLoadId || !box.isConnected || wheel.isContextLost?.()) return;
           host.classList.remove("is-loading");
           box.classList.add("premium-active");
+          if (quiet) return; // rebuilt after a GPU reset: no welcome shot
           dealerAction("welcome"); // roulette page opened
           cameraShot("dealer", 1.4);
           clearTimeout(rlDealerTimer);
@@ -998,6 +1133,7 @@
         if (t < 1) wheelAnim = requestAnimationFrame(tick);
         else {
           setWheelPose(endW, endB, POCKET_Y);
+          audioPlay("ball"); // the ball has dropped into its pocket
           showResultBadge(result);
           dealerSettle(); // wheel settles
           if (window.CrystalFX && result && result.number != null) CrystalFX.highlightRoulette(result.number);
@@ -1043,6 +1179,67 @@
       `<span class="${h.colour === "red" ? "nr" : h.colour === "black" ? "nb" : "ng"}">${h.number}</span>`
     ).join("")}</div>`;
   }
+
+  // ---- V6 roulette chrome (all values are real: history from this session's server results,
+  // limits from the server's roulette stake list, balance from the ledger) ----
+  const colourClass = (c) => (c === "red" ? "nr" : c === "black" ? "nb" : "ng");
+
+  // Ring with the last winning number; the arc is the share of recent spins (up to 16) that
+  // landed on the same colour.
+  function lastNumberHTML() {
+    const last = rouletteHistory[0];
+    const R = 26, C = 2 * Math.PI * R;
+    if (!last) {
+      return `<div class="rl-last empty" role="img" aria-label="No spins yet">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rl-last-track" cx="32" cy="32" r="${R}"/></svg>
+        <span class="rl-last-num">–</span><small>LAST</small></div>`;
+    }
+    const same = rouletteHistory.filter((h) => h.colour === last.colour).length;
+    const share = same / rouletteHistory.length;
+    return `<div class="rl-last ${colourClass(last.colour)}" role="img"
+        aria-label="Last number ${last.number} ${last.colour}; ${same} of the last ${rouletteHistory.length} spins were ${last.colour}"
+        title="${same} of the last ${rouletteHistory.length} spins: ${last.colour}">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="rl-last-track" cx="32" cy="32" r="${R}"/>
+        <circle class="rl-last-arc" cx="32" cy="32" r="${R}" stroke-dasharray="${(C * share).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>
+      </svg>
+      <span class="rl-last-num">${last.number}</span><small>LAST</small></div>`;
+  }
+
+  function statsHTML() {
+    const h = rouletteHistory;
+    if (!h.length) return `<p class="rl-stats-empty">Stats appear after your first spin.</p>`;
+    const count = (f) => h.filter(f).length;
+    const n = (x) => x.number;
+    const rows = [
+      ["Red", count((x) => x.colour === "red"), "nr"],
+      ["Black", count((x) => x.colour === "black"), "nb"],
+      ["Zero", count((x) => n(x) === 0), "ng"],
+      ["Odd", count((x) => n(x) > 0 && n(x) % 2 === 1), ""],
+      ["Even", count((x) => n(x) > 0 && n(x) % 2 === 0), ""],
+      ["1–18", count((x) => n(x) >= 1 && n(x) <= 18), ""],
+      ["19–36", count((x) => n(x) >= 19), ""]
+    ];
+    return `<p class="rl-stats-title">Last ${h.length} spin${h.length === 1 ? "" : "s"} this session</p>
+      <ul>${rows.map(([label, c, cls]) => `<li><span class="${cls}">${label}</span>
+        <i style="--w:${Math.round((c / h.length) * 100)}%"></i><b>${c}</b></li>`).join("")}</ul>`;
+  }
+
+  // Server stake list (side.BETS via /api/config). The server checks each bet is a positive
+  // amount and the balance covers the spin; it has no separate table maximum, so MAX shows the
+  // largest single stake the table offers.
+  function rouletteLimits() {
+    const side = (CC() && CC().config && CC().config.side) || {};
+    const bets = Array.isArray(side.bets) && side.bets.length ? side.bets.map(Number).filter((x) => x > 0) : CHIPS;
+    return { min: Math.min(...bets), max: Math.max(...bets) };
+  }
+
+  const coinIcon = `<img class="rl-coin-ico" src="/assets/symbols/coin.webp" width="22" height="22" alt="" />`;
+  const ICON_X = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+  const ICON_UNDO = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -6)"/></svg>`;
+  const ICON_REBET = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>`;
+  const ICON_BARS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></svg>`;
+  const CROWN = `<svg class="rl-crown" viewBox="0 0 64 34" aria-hidden="true"><defs><linearGradient id="rl-crown-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".55" stop-color="#d4af37"/><stop offset="1" stop-color="#8a6320"/></linearGradient></defs><path fill="url(#rl-crown-g)" d="M6 30h52l3-21-13 9-16-16-16 16-13-9z"/><circle cx="32" cy="3.5" r="3" fill="#fff0b8"/><circle cx="3" cy="8" r="2.4" fill="#fff0b8"/><circle cx="61" cy="8" r="2.4" fill="#fff0b8"/><path fill="#9b1622" d="M32 14l4 6-4 6-4-6z"/></svg>`;
 
   function dozenNumbers(d) {
     const lo = (d - 1) * 12 + 1;
@@ -1093,31 +1290,55 @@
       if (result && result.number != null && !opts.animating) showResultBadge(result);
       return $("#stage-body");
     }
+    const limits = rouletteLimits();
+    const balance = CC() && CC().coins != null ? Math.round(CC().coins).toLocaleString("en-US") : "0";
     const root = stage("European Roulette", `
-      <div class="felt-table rl-table" data-rl-view="split">
+      <div class="felt-table rl-table rl-v6" data-rl-view="split">
+        <header class="rl-head">
+          ${lastNumberHTML()}
+          <div class="rl-title">${CROWN}<h3>European Roulette</h3><span class="rl-title-rule" aria-hidden="true"></span></div>
+        </header>
         <div class="rl-view-toggle" role="tablist" aria-label="Roulette views">
           <button type="button" class="on" data-rl-view="split" role="tab" aria-selected="true">Both</button>
           <button type="button" data-rl-view="wheel" role="tab" aria-selected="false">Wheel</button>
           <button type="button" data-rl-view="table" role="tab" aria-selected="false">Table</button>
         </div>
-        ${historyHTML()}
         <div class="roulette-wrap">
           <div class="wheel-box" id="rl-wheel-box">${wheelHTML()}
-            <div class="rl-result" id="rl-result" hidden></div>
+            <div class="rl-result" id="rl-result" role="status" aria-live="polite" hidden></div>
           </div>
-          <div class="felt-col">
-            ${feltHTML()}
-            <div class="table-msg" id="side-msg">${msg}</div>
+          <div class="rl-board">
+            <aside class="rl-side rl-side-left" aria-label="Balance and table limits">
+              <div class="rl-panel rl-coins">${coinIcon}<small>COINS</small><strong data-bind="coins">${balance}</strong></div>
+              <div class="rl-panel"><small>MIN BET</small><strong>${coinIcon}${limits.min.toLocaleString("en-US")}</strong></div>
+              <div class="rl-panel" title="Largest single stake on this table"><small>MAX BET</small><strong>${coinIcon}${limits.max.toLocaleString("en-US")}</strong></div>
+              <button type="button" class="rl-panel rl-stats-btn" id="rl-stats-btn" aria-expanded="false" aria-controls="rl-stats" aria-label="Session statistics">${ICON_BARS}<small>STATS</small></button>
+            </aside>
+            <div class="felt-col">
+              ${feltHTML()}
+              <div class="table-msg" id="side-msg">${msg}</div>
+              <div class="rl-stats" id="rl-stats" hidden>${statsHTML()}</div>
+            </div>
+            <aside class="rl-side rl-side-right" aria-label="Last numbers">
+              <small class="rl-side-title">LAST NUMBERS</small>
+              ${historyHTML()}
+            </aside>
           </div>
         </div>
-        ${chipRack(`<div class="actions-row">
-          <button type="button" class="btn btn-gold" id="rl-spin">Spin</button>
-          <button type="button" class="btn btn-outline" id="rl-undo">Undo</button>
-          <button type="button" class="btn btn-outline" id="rl-clear">Clear</button>
-          <button type="button" class="btn btn-outline" id="rl-rebet">Rebet</button>
-        </div>`)}
+        <div class="rl-bottom">
+          <button type="button" class="rl-act" id="rl-clear">${ICON_X}<span>Clear</span></button>
+          <button type="button" class="rl-act" id="rl-undo">${ICON_UNDO}<span>Undo</span></button>
+          <div class="rl-chips">
+            <button type="button" class="rl-chip-step" data-step="-1" aria-label="Smaller chip">‹</button>
+            ${chipRack()}
+            <button type="button" class="rl-chip-step" data-step="1" aria-label="Larger chip">›</button>
+          </div>
+          <button type="button" class="rl-act" id="rl-rebet">${ICON_REBET}<span>Rebet</span></button>
+          <button type="button" class="rl-spin-btn" id="rl-spin"><span>Spin</span></button>
+        </div>
       </div>`);
     bindChips(root);
+    bindRlChrome(root);
     mountPremiumWheel();
     bindRlViews(root);
     bindFelt(root);
@@ -1128,11 +1349,35 @@
   }
 
   function historyMount() {
-    const old = document.querySelector(".rl-history");
-    if (!old) return;
-    const wrap = document.createElement("div");
-    wrap.innerHTML = historyHTML();
-    old.replaceWith(wrap.firstElementChild);
+    const swap = (selector, html) => {
+      const old = document.querySelector(selector);
+      if (!old) return;
+      const wrap = document.createElement("div");
+      wrap.innerHTML = html;
+      old.replaceWith(wrap.firstElementChild);
+    };
+    swap(".rl-history", historyHTML());
+    swap(".rl-last", lastNumberHTML());
+    const stats = $("#rl-stats"); if (stats) stats.innerHTML = statsHTML();
+  }
+
+  // Chip carousel arrows step through the denominations; the stats button toggles the panel.
+  function bindRlChrome(root) {
+    root.querySelectorAll(".rl-chip-step").forEach((btn) => btn.addEventListener("click", () => {
+      const i = Math.max(0, CHIPS.indexOf(chip));
+      const next = CHIPS[Math.min(CHIPS.length - 1, Math.max(0, i + Number(btn.dataset.step)))];
+      const target = root.querySelector(`[data-chip="${next}"]`);
+      if (!target) return;
+      target.click();
+      const rack = target.closest(".chip-rack");
+      if (rack) rack.scrollTo({ left: target.offsetLeft - (rack.clientWidth - target.offsetWidth) / 2, behavior: reduceMotion() ? "auto" : "smooth" });
+    }));
+    const statsBtn = root.querySelector("#rl-stats-btn");
+    const stats = root.querySelector("#rl-stats");
+    if (statsBtn && stats) statsBtn.addEventListener("click", () => {
+      stats.hidden = !stats.hidden;
+      statsBtn.setAttribute("aria-expanded", stats.hidden ? "false" : "true");
+    });
   }
 
   function setRlView(view) {
@@ -1201,17 +1446,22 @@
       const res = await api("/api/side/roulette", { bets: rouletteBets });
       applyCoins(res);
       const st = res.result;
-      rouletteHistory.unshift({ number: st.number, colour: st.colour || (st.number === 0 ? "green" : REDS.has(st.number) ? "red" : "black") });
-      rouletteHistory = rouletteHistory.slice(0, 16);
+      const entry = { number: st.number, colour: st.colour || (st.number === 0 ? "green" : REDS.has(st.number) ? "red" : "black") };
       rouletteBets = [];
       const badge = $("#rl-result"); if (badge) { badge.hidden = true; badge.classList.remove("show"); }
       const stg = $("#wheel-stage"); if (stg) stg.classList.remove("settled");
       if (window.innerHeight < 760) setRlView("wheel");
-      historyMount();
       markFelt(document);
       const msg = $("#side-msg");
       if (msg) msg.textContent = "Spinning…";
-      await animateRoulette(st);
+      // V6: the last-number ring and LAST NUMBERS list only update once the ball has landed,
+      // so they never give the result away mid-spin. (The entry is recorded either way.)
+      try { await animateRoulette(st); }
+      finally {
+        rouletteHistory.unshift(entry);
+        rouletteHistory = rouletteHistory.slice(0, 16);
+        historyMount();
+      }
       if (msg) msg.textContent = "Winning number " + st.number + " · payout " + money(st.payout || 0);
       maybeTableWinBeat(st, "ROULETTE");
     } catch (err) { dealerAction("idle", true); cameraShot("overview", 1.0); toast(err.message || "Failed", true); }
@@ -1582,7 +1832,11 @@
     const cells = Array.from({ length: 25 }, (_, i) => {
       const last = st && st.picks && st.picks[st.picks.length - 1];
       const cls = picks.has(i) ? (bombs.has(i) || (st && st.boom && i === last) ? "bomb" : "safe") : "";
-      const label = picks.has(i) ? (cls === "bomb" ? "💥" : "✦") : "";
+      const G = CG();
+      const gem = G ? G.GEM_TYPES[(i * 7) % G.GEM_TYPES.length] : null;
+      const label = picks.has(i)
+        ? (cls === "bomb" ? "💥" : (G ? `<img class="mine-gem" src="${G.gemstoneGraphic(gem)}" alt="Safe crystal" draggable="false" />` : "✦"))
+        : "";
       return `<button type="button" class="${cls}" data-tile="${i}" ${st && !st.done ? "" : "disabled"}>${label}</button>`;
     }).join("");
     const minePick = [1,2,3,4,5].map((n) => `<button type="button" data-mines="${n}" class="${n === minesCount ? "on" : ""}">${n} mines</button>`).join("");
@@ -1744,10 +1998,6 @@
         tossFromChip(document.querySelector(".bac-spot.on, .bac-spots"));
         paintBaccarat(r);
         maybeTableWinBeat(r, "BACCARAT");
-        const net = (r.payout || 0) - (r.bet || 0);
-        if (net > 0) sfx("win");
-        else if (net === 0) sfx("chip");
-        else sfx("lose");
       } catch (err) { toast(err.message || "Failed", true); }
       finally { busy = false; }
     });
@@ -1792,6 +2042,7 @@
         <div class="keno-side">
           ${kenoPayRows(kenoPicks.length || kenoCount)}
         </div>
+        ${st && Array.isArray(st.drawn) && st.drawn.length && CG() ? `<div class="crystal-keno-balls" id="keno-drawn" aria-label="Drawn numbers"></div>` : ""}
         ${st && st.done ? resultBanner(
           `Caught ${st.caught} of ${st.pick_count} · ${Number(st.multiplier)}× · ${st.payout ? "Paid " + money(st.payout) : "No win"}`,
           st.payout > st.bet ? "win" : (st.payout === st.bet ? "push" : "lose")
@@ -1806,6 +2057,8 @@
       </div>`);
     bindChips(root);
     bindInfo(root);
+    const drawnStrip = $("#keno-drawn");
+    if (drawnStrip && CG()) CG().revealKenoBalls(drawnStrip, st.drawn, { hits: st.drawn.filter((n) => kenoPicks.includes(n)) });
     const syncCount = () => {
       const sel = $("#keno-count");
       kenoCount = Number(sel && sel.value) || kenoCount;
@@ -1875,16 +2128,12 @@
               if ((r.hits || []).includes(n)) el.classList.add("hit");
               if (window.CrystalFX && CrystalFX.kenoBall) CrystalFX.kenoBall(el, shown.length - 1);
             }
-            sfx("tick");
+            audioPlay("kenoBall"); // one cue per drawn ball as it is revealed
             await sleep(70);
           }
         }
         paintKeno(r);
         maybeTableWinBeat(r, "KENO");
-        const net = (r.payout || 0) - (r.bet || 0);
-        if (net > 0) sfx("win");
-        else if (net === 0) sfx("chip");
-        else sfx("lose");
       } catch (err) { toast(err.message || "Failed", true); }
       finally { busy = false; }
     });
@@ -1930,8 +2179,19 @@
 
   // premiumPocket: QA read-out of the number under the 3D ball (null when the SVG wheel is in use).
   const premiumPocket = () => (premiumWheel && premiumWheel.pocketUnderBall ? premiumWheel.pocketUnderBall() : null);
+  // premiumBallScreen: QA read-out of the 3D ball's position on screen (CSS px), to check the result plaque never covers it.
+  const premiumBallScreen = () => (premiumWheel && premiumWheel.ballScreen ? premiumWheel.ballScreen() : null);
   const graphicsStats = () => (premiumWheel && premiumWheel.getStats ? premiumWheel.getStats() : null);
-  window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet, premiumPocket, graphicsStats };
+  // svgPocket: QA read-out of the number under the 2D (SVG) ball, from the same pose that drives
+  // the 3D wheel. Used to check the fallback stays on the server result after a GPU reset.
+  const svgPocket = () => {
+      const step = 360 / WHEEL.length;
+      const local = normDeg(ballAngle - wheelAngle);
+      return WHEEL[Math.floor(local / step) % WHEEL.length];
+  };
+  // graphicsPerf: QA handle on the V7 performance engine of the live 3D wheel (or null).
+  const graphicsPerf = () => (premiumWheel && premiumWheel.performance) || null;
+  window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet, premiumPocket, premiumBallScreen, graphicsStats, svgPocket, graphicsPerf };
   wireShell();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { /* start() is called from app.js after ledger load */ });
 })();

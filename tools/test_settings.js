@@ -87,3 +87,37 @@ assert(["low", "medium"].indexOf(settings.resolveGraphics("auto", phoneGood)) >=
 
 console.log("settings and anticipation tests ok");
 
+
+// V7: detectDevice signals folded into Auto
+assert(settings.resolveGraphics("auto", { cores: 8, memory: 8, webgl2: false }) === "low", "no WebGL2 -> low");
+assert(settings.resolveGraphics("auto", { cores: 8, memory: 8, saveData: true }) === "low", "Save-Data -> low");
+assert(settings.resolveGraphics("auto", { cores: 8, memory: 8, maxTextureSize: 2048 }) === "low", "small GPU texture limit -> low");
+assert(settings.resolveGraphics("auto", { cores: 8, memory: 8, maxTextureSize: 16384 }) === "high", "strong desktop stays high (Ultra is player-only)");
+assert(settings.resolveGraphics("ultra", { webgl2: false }) === "ultra", "manual preset wins");
+assert(settings.graphicsAutomatic("auto") === true && settings.graphicsAutomatic(undefined) === true, "auto is automatic");
+assert(settings.graphicsAutomatic("high") === false, "manual preset disables automatic");
+console.log("v7 device tests ok");
+
+// V8: ambience is opt-in and persists
+assert(settings.load("{}", { osReduce: false }).ambience === false, "ambience off by default");
+assert(settings.load(JSON.stringify({ ambience: true }), { osReduce: false }).ambience === true, "ambience on when saved");
+assert(settings.load(JSON.stringify({ ambience: "yes" }), { osReduce: false }).ambience === false, "only literal true enables ambience");
+console.log("v8 audio settings tests ok");
+
+// V12: art style preference
+assert(settings.load("{}", { osReduce: false }).artStyle === "auto", "art style defaults to auto");
+assert(settings.load(JSON.stringify({ artStyle: "neon" }), { osReduce: false }).artStyle === "auto", "bad art style -> auto");
+assert(settings.load(JSON.stringify({ artStyle: "flat" }), { osReduce: false }).artStyle === "flat", "flat persists");
+assert(settings.resolveArtStyle({ artStyle: "auto", graphics: "auto" }, { cores: 8, memory: 8 }) === "premium", "auto art: Premium on a normal device");
+assert(settings.resolveArtStyle({ artStyle: "auto", graphics: "low" }, { cores: 8, memory: 8 }) === "flat", "auto art: Low preset -> Crystal flat");
+assert(settings.resolveArtStyle({ artStyle: "auto", graphics: "auto" }, { cores: 8, memory: 8, saveData: true }) === "flat", "auto art: Save-Data -> Crystal flat");
+assert(settings.resolveArtStyle({ artStyle: "auto", graphics: "auto" }, { coarse: true, minScreen: 390, cores: 4, memory: 3 }) === "flat", "auto art: weak phone (Auto -> Low) -> Crystal flat");
+assert(settings.resolveArtStyle({ artStyle: "premium", graphics: "low" }, { saveData: true }) === "premium", "explicit Premium wins over Low/Save-Data");
+assert(settings.resolveArtStyle({ artStyle: "flat", graphics: "ultra" }, {}) === "flat", "explicit flat wins");
+console.log("v12 art style tests ok");
+
+// V14: 3D gem showcase preference (on by default; explicit false persists)
+assert(settings.load("{}", { osReduce: false }).gemShowcase === true, "showcase on by default");
+assert(settings.load(JSON.stringify({ gemShowcase: false }), { osReduce: false }).gemShowcase === false, "explicit off persists");
+assert(settings.load(JSON.stringify({ gemShowcase: "no" }), { osReduce: false }).gemShowcase === true, "only literal false disables the showcase");
+console.log("v14 gem showcase settings tests ok");

@@ -9,7 +9,7 @@ const ADDONS = "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/";
 
 export const GRAPHICS_PRESETS = {
     low: {
-        pixelRatio: 1, shadows: false, shadowSize: 512, bloom: false, ao: false,
+        pixelRatio: 1.25, shadows: false, shadowSize: 512, bloom: false, ao: false,
         antialias: true, exposure: 1.05, targetFPS: 30,
         textures: null, hdr: false, roomLights: 1, maxAnisotropy: 2
     },
@@ -125,7 +125,16 @@ export function createUltraRenderer(renderer, scene, camera, container, options 
         preset = GRAPHICS_PRESETS[level];
         dynamicScale = 1;
         frameSamples = [];
+        const shadowsChanged = renderer.shadowMap.enabled !== preset.shadows;
         renderer.shadowMap.enabled = preset.shadows;
+        // Live preset changes (V7 performance engine): materials must recompile when shadow
+        // maps switch on or off.
+        if (shadowsChanged) {
+            scene.traverse((object) => {
+                const list = Array.isArray(object.material) ? object.material : [object.material];
+                list.forEach((m) => { if (m) m.needsUpdate = true; });
+            });
+        }
         renderer.toneMappingExposure = preset.exposure;
         scene.traverse((object) => {
             if (!object.isLight || !object.shadow || !object.castShadow) return;
@@ -167,6 +176,7 @@ export function createUltraRenderer(renderer, scene, camera, container, options 
     // target, creep back up when there is headroom.
     function monitorPerformance(delta) {
         if (!(delta > 0) || delta > 0.2) return;
+        options.onSample?.(delta); // V7 performance engine: same frame times, no extra loop
         frameSamples.push(delta);
         if (frameSamples.length > 120) frameSamples.shift();
         const now = performance.now();

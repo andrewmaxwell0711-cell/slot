@@ -804,6 +804,7 @@
     const k = rawWinOf(step) > 0 ? Math.min(1, winOf(step) / rawWinOf(step)) : 1; // table-limit scale
     await animateMw(stages[0]);
     let shown = ctx.shown;
+    const spinBase = shown; // this spin's payout = shown - spinBase (V13 net-win gate)
     if (ctx.free) setMult(stages[0].multiplier, false);
     for (let i = 0; i < stages.length; i++) {
       const st = stages[i];
@@ -817,6 +818,8 @@
       const tumble = i > 0 ? `TUMBLE ${i} · ` : "";
       setMsg(st.wins.length === 1 ? `${tumble}${mwDescribe(st.wins[0], k)}` : `${tumble}${st.wins.length} WINS · ${money(amt)}${st.multiplier > 1 ? ` · ×${st.multiplier}` : ""}`);
       document.querySelectorAll("#mw-reels .symbol.win").forEach((el, j) => { if (j % 3 === 0) burstAt(el, 6); });
+      if (window.CrystalMotion) CrystalMotion.gemSpin(document.querySelectorAll("#mw-reels .symbol.win"), { payout: shown + amt - spinBase, bet: ctx.bet }); // V13: net wins only
+      if (window.CrystalPreview) CrystalPreview.showWin(document.querySelectorAll("#mw-reels .symbol.win"), { payout: shown + amt - spinBase, bet: ctx.bet });
       await rollUp(shown, shown + amt, speed(Math.min(1500, rollMs(amt, ctx.bet))));
       shown += amt;
       ctx.onShown(shown);
@@ -974,7 +977,16 @@
       musicBus.gain.setTargetAtTime(v, audioCtx.currentTime, 0.05);
     }
   }
-  const silent = () => muted || volume === 0 || !audioCtx;
+  // V8: the shared audio context is paused while the tab is hidden, so nothing is scheduled
+  // (and nothing piles up) until the player is back.
+  let tabHidden = typeof document !== "undefined" && document.hidden;
+  document.addEventListener("visibilitychange", () => {
+    tabHidden = document.hidden;
+    if (!audioCtx) return;
+    if (tabHidden) { if (audioCtx.state === "running") audioCtx.suspend().catch(() => {}); }
+    else if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  });
+  const silent = () => muted || volume === 0 || !audioCtx || tabHidden;
   function tone(freq, dur, { type = "sine", gain = 0.05, delay = 0, slideTo = null, bus = null, attack = 0.01 } = {}) {
     if (silent()) return;
     const t0 = audioCtx.currentTime + delay, o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -1091,7 +1103,7 @@
     else clearInterval(bgMusic);
     bgMusic = null;
   }
-  function silentMusic() { return !audioCtx || musicMuted || musicVolume === 0; }
+  function silentMusic() { return !audioCtx || musicMuted || musicVolume === 0 || tabHidden; }
 
   const sfx = {
     spin() {
@@ -1830,6 +1842,8 @@
     let shown = ctx.shown;
     if (showAllWins(step) || w > 0) {
       flyWin(frameEl, w);
+      if (window.CrystalMotion) CrystalMotion.gemSpin(reelsEl.querySelectorAll(".symbol.win"), { payout: w, bet: ctx.bet }); // V13: net wins only
+      if (window.CrystalPreview) CrystalPreview.showWin(reelsEl.querySelectorAll(".symbol.win"), { payout: w, bet: ctx.bet }); // V14: after the server result, net wins only
       sfx.winScaled(w / ctx.bet);
       const n = (step.line_wins || []).length;
       setMsg(`${label}${n ? `${n} WINNING LINE${n > 1 ? "S" : ""}` : "PRISM SCATTER"} · ${money(w)}${step.limited ? " · TABLE LIMIT" : ""}`);
@@ -1851,6 +1865,7 @@
     closeModal("gamble");
     gambleAud = 0;
     setBusy(true);
+    if (window.CrystalPreview) CrystalPreview.idle(); // V14: never keep a previous win, never show a guess mid-spin
     clearLines(); clearHighlights(); mwMultEl.hidden = true;
     winMeter.textContent = money(0);
     setMsg("GOOD LUCK!");
@@ -2738,6 +2753,8 @@
       if ($id("set-haptics")) $id("set-haptics").checked = s.haptics !== false;
       if ($id("set-reduce")) $id("set-reduce").checked = !!s.reduceEffects;
       if ($id("set-graphics")) $id("set-graphics").value = s.graphics || "auto";
+      if ($id("set-art")) $id("set-art").value = s.artStyle || "auto";
+      if ($id("set-showcase")) $id("set-showcase").checked = s.gemShowcase !== false;
       paintGraphics();
       const hint = $id("settings-reduce-hint");
       if (hint && CrystalSettings.osReduce()) {
@@ -2753,7 +2770,13 @@
       if ($id("set-reduce")) next.reduceEffects = $id("set-reduce").checked;
       const prevGraphics = CrystalSettings.load().graphics;
       if ($id("set-graphics")) next.graphics = $id("set-graphics").value;
+      const prevArt = CrystalSettings.load().artStyle;
+      if ($id("set-art")) next.artStyle = $id("set-art").value;
+      const prevShowcase = CrystalSettings.load().gemShowcase;
+      if ($id("set-showcase")) next.gemShowcase = $id("set-showcase").checked;
       CrystalSettings.save(next);
+      if (next.artStyle !== prevArt && window.CrystalArt) window.CrystalArt.refresh(); // V12: Premium / Crystal flat
+      if (next.gemShowcase !== prevShowcase && window.CrystalPreview) window.CrystalPreview.sync();
       if (next.graphics !== prevGraphics) {
         window.dispatchEvent(new CustomEvent("crystal:graphics", {
           detail: { pref: next.graphics, quality: CrystalSettings.resolveGraphics(next.graphics) }
@@ -2796,7 +2819,7 @@
     if (btn) btn.addEventListener("click", () => { paint(); openModal("settings"); startStats(); });
     const done = $id("btn-settings-done");
     if (done) done.addEventListener("click", () => { commit(); closeModal("settings"); });
-    ["set-master", "set-sfx", "set-music", "set-haptics", "set-reduce", "set-graphics"].forEach((id) => {
+    ["set-master", "set-sfx", "set-music", "set-haptics", "set-reduce", "set-graphics", "set-art", "set-showcase"].forEach((id) => {
       const el = $id(id);
       if (!el) return;
       el.addEventListener("change", commit);
@@ -3026,7 +3049,16 @@
 
   window.CrystalCasino = {
     api, money, toast, ensureAudio, applySnapshot,
-    sfx, startBgMusic, stopBgMusic, setView, applySlotTheme, presentHoldSpin: playHoldSpin,
+    sfx, startBgMusic, stopBgMusic,
+    // V8: the one app-wide audio engine. assets/audio/casinoAudio.js adds its voices on these.
+    audioHost: {
+      ensure: ensureAudio,
+      context: () => audioCtx,
+      sfxBus: () => sfxBus,
+      musicBus: () => musicBus,
+      silent: () => silent(),
+    },
+    setView, applySlotTheme, presentHoldSpin: playHoldSpin,
     maybeTableTutorial, celebrate, tableWinBeat, celebrateChest, showLevelUp,
     get config() { return { side: typeof SIDE !== "undefined" ? SIDE : {}, slot_themes: SLOT_THEMES }; },
     claimDaily, claimHourly,

@@ -7,15 +7,15 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm";
 const DEG = Math.PI / 180;
 
 export const SHOTS = {
-    // Betting / idle: whole wheel, dealer area and room behind it.
-    overview: { target: [0, 0.05, -0.4], az: 0, el: 32, fit: 2.38, fov: 34, lift: 0.6 },
+    // Betting / idle (V6): low front angle, wheel filling the width, blurred hall above it.
+    overview: { target: [0, 0.0, -0.1], az: 0, el: 22, fit: 2.22, fov: 30, lift: 0.75, portraitFit: 2.12, portraitLift: 0.12 },
     // Dealer welcome (only used when a dealer model is loaded).
     dealer:   { target: [0, 1.2, -2.6], az: 0, el: 14, fit: 3.0, fov: 38, lift: 0 },
     // Ball launch: a little higher and tighter.
-    wheel:    { target: [0, 0.05, -0.1], az: 0, el: 48, fit: 2.3, fov: 34, lift: 0.1 },
+    wheel:    { target: [0, 0.05, -0.1], az: 0, el: 38, fit: 2.25, fov: 32, lift: 0.2 },
     // Mid-spin: low three-quarter angle across the track.
     closeup:  { target: [0.35, 0.05, 0.45], az: 28, el: 32, fit: 1.75, fov: 36, lift: 0 },
-    // Result: the winning pocket always lands at the front (LAND_DEG 180, +z).
+    // Result: roulette3d.js overrides the target with the landing spot (back-right in V6).
     result:   { target: [0, 0.05, 1.05], az: 0, el: 50, fit: 1.25, fov: 36, lift: 0 }
 };
 
@@ -33,12 +33,15 @@ export function createCinematicCamera(camera, options = {}) {
         const vHalf = (s.fov / 2) * DEG;
         const hHalf = Math.atan(Math.tan(vHalf) * aspect);
         const half = Math.min(vHalf, hHalf);
-        const dist = s.fit / Math.sin(half);
+        const portrait = hHalf < vHalf;
+        // Portrait panels (phones) may use a tighter fit / smaller lift so the wheel fills the width.
+        const fit = portrait && s.portraitFit ? s.portraitFit : s.fit;
+        const dist = fit / Math.sin(half);
         const t = new THREE.Vector3(...s.target);
         // `lift` shifts the aim up (in world units at the target) so the wheel sits low in the
         // frame and the room fills the top, instead of a void.
         const aim = t.clone();
-        aim.y += s.lift * (hHalf < vHalf ? 0.6 : 1);
+        aim.y += portrait ? (s.portraitLift ?? s.lift * 0.6) : s.lift;
         const dir = new THREE.Vector3(
             Math.sin(s.az * DEG) * Math.cos(s.el * DEG),
             Math.sin(s.el * DEG),
