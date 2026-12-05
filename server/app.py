@@ -48,6 +48,7 @@ import live_events  # noqa: E402
 import events  # noqa: E402
 import play_billing  # noqa: E402
 import playtime  # noqa: E402
+import play_billing  # noqa: E402
 
 PLAYER_COOKIE = "fr_player"
 ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "playtime.js", "sw.js"}
@@ -214,7 +215,7 @@ def ensure_player() -> None:
 # the check inside their transactions, so a bet can never slip through a race.
 # Deliberately NOT blocked: a Stripe payment that was already completed (GET /shop/success and
 # the signed webhook still credit it once - refusing would keep the money and not deliver the
-# coins), collecting an existing gamble win, abandoning an open hand, reading balances, and
+# coins; POST /api/play/verify is the same for a completed Google Play purchase), collecting an existing gamble win, abandoning an open hand, reading balances, and
 # changing responsible-play settings. Every other POST route must appear in one of the two sets;
 # test_playtime.py fails if a new route is added without a decision.
 BREAK_BLOCKED_RULES = frozenset({

@@ -164,5 +164,23 @@ body.view-slots #game-stage { display: none !important; }
 }
 .crystal-lobby-stage canvas { display: block; width: 100%; height: 100%; }
 @media (max-width: 800px) { .crystal-lobby-stage { max-height: 220px; } }
+
+/* V15 cinematic hall (assets/graphics/cinematicLobby.js): taller stage, optional Explore control, short dolly fade. */
+.crystal-lobby-v15 { position: relative; }
+.crystal-lobby-v15 .crystal-lobby-stage { position: relative; aspect-ratio: 16 / 8; max-height: 460px; }
+@media (max-width: 800px) { .crystal-lobby-v15 .crystal-lobby-stage { aspect-ratio: 16 / 9; max-height: 240px; } }
+.crystal-lobby-fade { position: absolute; inset: 0; background: #08090b; opacity: 0; pointer-events: none; }
+.crystal-lobby-hud { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; pointer-events: none; }
+.crystal-lobby-hud > * { pointer-events: auto; }
+.crystal-lobby-explore {
+  min-height: 44px; padding: 0 16px; border: 1px solid rgba(212, 175, 55, .75); border-radius: 12px; cursor: pointer;
+  background: linear-gradient(180deg, #1f1a12, #0b0b0d); color: #fff0b8; font-family: inherit; font-weight: 700; font-size: 12px; line-height: 1; letter-spacing: .08em; text-transform: uppercase;
+}
+.crystal-lobby-reset[hidden] { display: none; }
+.crystal-lobby-explore:hover { border-color: #fff0b8; }
+.crystal-lobby-explore[aria-pressed="true"] { background: linear-gradient(180deg, #f4d77a, #b8902f); color: #1b1206; }
+.crystal-lobby-hint { padding: 6px 10px; border-radius: 8px; background: rgba(8, 9, 11, .78); color: #fff0b8; font-size: 12px; letter-spacing: .03em; }
+.crystal-lobby-hint[hidden] { display: none; }
+.crystal-lobby-hint.is-static { margin-left: auto; font-size: 11px; opacity: .85; }
 @media (prefers-reduced-motion: reduce) { .lobby-3d-slot { display: none !important; } }
 html.reduce-motion .lobby-3d-slot { display: none !important; }

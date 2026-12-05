@@ -1,6 +1,6 @@
 # Crystal Casino — Capacitor Android wrapper
 
-Branch `android/capacitor` (off `graphics/roulette-premium`). Nothing here touches `main` or the live site.
+Branch `android/capacitor` (off `graphics/roulette-premium`). The server parts (Capacitor CORS + Play Billing verify) landed on `main` with the 2026-12-06 release; the native project stays on this branch.
 
 ## Build a debug APK (Linux/macOS/Windows)
 
@@ -30,7 +30,7 @@ iOS needs a Mac: `npx cap add ios && npx cap sync ios && npx cap open ios` (not 
 `capacitor.config.json` enables `CapacitorHttp` so `fetch` runs natively: no browser CORS, and the guest cookie (`fr_player`) is kept in the native cookie store.
 The 18+ age gate and social-casino disclaimers are unchanged (the Play shop shows the full disclaimer). There is no cash-out anywhere.
 
-## Server changes (in this branch, NOT deployed)
+## Server changes (on main and the live site as of the 2026-12-06 release)
 
 - `server/app.py`: for requests whose `Origin` is `capacitor://localhost` or `https://localhost` (override with `CORS_ALLOWED_ORIGINS`):
   CORS preflight + `Access-Control-Allow-Origin/Credentials`, cookies issued `SameSite=None; Secure`, and the CSRF token returned as
@@ -109,4 +109,4 @@ Schema: `docs/migrations/2026-12-05-play-purchases.md`. Tests: `server/test_play
    guest player until sign-in exists; clearing app data loses a guest's coins.
 3. Release signing (upload key kept OUTSIDE the repo), `bundleRelease` AAB, Play App Signing, bump `versionCode`.
 4. Offline/backend-down UX (the app needs the Render API; free-tier cold starts take ~30-60 s), crash reporting, real-device test of the 3D roulette.
-5. Deploy the server changes (CORS, Play endpoints, `play_purchases` migration, Play env vars) to Render, which needs explicit sign-off.
+5. Confirm the live site has the CORS and Play endpoints (released 2026-12-06). Andrew still pastes `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` into Render himself. The `play_purchases` table is applied only with `ALLOW_SCHEMA_MIGRATE=1` or on local SQLite.

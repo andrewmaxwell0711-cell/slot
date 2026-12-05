@@ -5,7 +5,7 @@
 // game outcomes, coins and auth), legal pages, anything with an Authorization header, Range
 // requests, private/no-store responses, and other origins (the Three.js CDN keeps its own
 // HTTP cache).
-const CACHE = "crystal-graphics-v7";
+const CACHE = "crystal-graphics-v9";
 
 const STATIC_EXTENSIONS = /\.(css|js|mjs|webp|png|jpg|jpeg|svg|woff2|glb|ktx2|hdr|wasm|mp3|ogg|json|webmanifest)$/i;
 
