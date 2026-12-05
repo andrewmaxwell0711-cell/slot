@@ -2292,7 +2292,7 @@ html.reduce-motion .rl-table .wheel-stage.settled {
     .rl-v6 .felt-col { padding: 5px; border-radius: 10px; }
     .rl-v6 .felt-eu {
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        grid-template-rows: 34px repeat(12, minmax(24px, 1fr)) 28px 28px 26px 26px !important;
+        grid-template-rows: 34px repeat(12, minmax(30px, 1fr)) 30px 30px 30px 30px !important; /* V16: was 24-28px rows */
         transform: rotateX(8deg);
     }
     .rl-v6 .felt-eu > button,
@@ -2337,6 +2337,55 @@ html.reduce-motion .rl-table .wheel-stage.settled {
     .rl-table.rl-v6[data-rl-view="split"] .felt-col { display: block; }
     .rl-v6 .premium-wheel-host { aspect-ratio: 1.4; }
 }
+
+/* ==================================================
+   V16 roulette polish. Hand-merged from the V16 CSS pack; the pack targets the pre-V6 markup, so only the
+   parts that still apply are kept (scoped to .rl-v6, no new !important, no change to wheel geometry,
+   transforms or the 3D/SVG pocket sync). Pack rules not merged are listed in RELEASE_CHECKLIST.md.
+   ================================================== */
+
+/* Focus: the global :focus-visible ring (core.css) stays; on the felt the gold ring sat on the gold grid lines
+   and could slip under the next cell, so a focused cell is lifted and gets an inner white + dark ring. */
+.rl-v6 .felt-eu > button:focus-visible {
+    position: relative;
+    z-index: 2;
+    box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px rgba(0, 0, 0, 0.6);
+}
+.rl-v6 .felt-eu > button.on:focus-visible {
+    box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #fff0b8, inset 0 0 12px rgba(255, 240, 184, 0.45);
+}
+
+/* Touch targets (pack: 44px action buttons / 36px felt cells). Actions and chips were already >= 44px; the chip
+   arrows (30px wide) and view tabs (30px high) are raised here, and the portrait felt rows (24-28px) are raised
+   to 30px in the existing max-width:800px grid-template-rows rule above (cell min-height is forced to 0 with
+   !important in the base felt rules, so the row tracks are the place to do it). */
+@media (pointer: coarse) {
+    .rl-v6 .rl-chip-step { width: 44px; }
+    .rl-v6 .rl-view-toggle button { min-height: 44px; }
+}
+
+/* Disabled controls: dimmed, no glow, no hover/press feedback. (Roulette guards a spin in progress in script,
+   but any control that is disabled now looks and behaves disabled.) */
+.rl-v6 .rl-act:disabled,
+.rl-v6 .rl-chip-step:disabled,
+.rl-v6 .rl-view-toggle button:disabled,
+.rl-v6 .felt-eu > button:disabled,
+.rl-v6 .rl-act[aria-disabled="true"],
+.rl-v6 .rl-spin-btn[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: saturate(0.6);
+    transform: none;
+}
+.rl-v6 .rl-spin-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    filter: grayscale(0.6);
+    animation: none;
+    transform: none;
+    box-shadow: 0 0 0 3px #08090b, 0 0 0 5px #7a6a3a, inset 0 -6px 12px rgba(77, 35, 13, 0.55), inset 0 4px 8px rgba(255, 255, 255, 0.4);
+}
+.rl-v6 .rl-act:disabled:hover { border-color: rgba(212, 175, 55, 0.75); }
 
 @media (prefers-reduced-motion: reduce) {
     .rl-v6 .rl-spin-btn { animation: none; }
