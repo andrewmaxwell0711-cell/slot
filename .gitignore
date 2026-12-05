@@ -19,3 +19,9 @@ dist/
 # Google Play service-account keys: never commit
 *service-account*.json
 play-*.json
+
+# Release signing material: never commit
+keystore.properties
+android/keystore.properties
+*.p12
+*.pem

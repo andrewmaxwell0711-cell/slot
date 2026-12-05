@@ -7,6 +7,17 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// ---- Release signing (upload key) ----
+// Never committed. Provide the key via EITHER env vars OR a gitignored keystore.properties:
+//   env: CC_KEYSTORE_FILE, CC_KEYSTORE_PASSWORD, CC_KEY_ALIAS, CC_KEY_PASSWORD
+//   file: android/keystore.properties, or the path in CC_KEYSTORE_PROPERTIES
+//         (storeFile=..., storePassword=..., keyAlias=..., keyPassword=...)
+def signingProps = new Properties()
+def signingPropsFile = System.getenv("CC_KEYSTORE_PROPERTIES") ? new File(System.getenv("CC_KEYSTORE_PROPERTIES")) : rootProject.file("keystore.properties")
+if (signingPropsFile.isFile()) { signingPropsFile.withInputStream { signingProps.load(it) } }
+def signingValue = { String envName, String propName -> System.getenv(envName) ?: signingProps.getProperty(propName) }
+def ccStoreFile = signingValue("CC_KEYSTORE_FILE", "storeFile")
+
 android {
     namespace = "com.crystalcasino.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -14,7 +25,7 @@ android {
         applicationId "com.crystalcasino.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,9 +33,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (ccStoreFile) {
+                storeFile file(ccStoreFile)
+                storePassword signingValue("CC_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias signingValue("CC_KEY_ALIAS", "keyAlias")
+                keyPassword signingValue("CC_KEY_PASSWORD", "keyPassword")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (ccStoreFile) { signingConfig signingConfigs.release }
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
