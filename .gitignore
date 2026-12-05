@@ -9,3 +9,13 @@ __pycache__/
 *.pyo
 assets/green-tea-packet.jpg
 assets/_src/
+node_modules/
+dist/
+*.keystore
+*.jks
+*.apk
+*.aab
+
+# Google Play service-account keys: never commit
+*service-account*.json
+play-*.json

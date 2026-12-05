@@ -47,6 +47,7 @@ import season  # noqa: E402
 import live_events  # noqa: E402
 import events  # noqa: E402
 import playtime  # noqa: E402
+import play_billing  # noqa: E402
 
 PLAYER_COOKIE = "fr_player"
 ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "playtime.js", "sw.js"}
@@ -379,9 +380,11 @@ def _config_payload() -> dict:
                 "currency": "AUD",
                 "coins": p["coins"],
                 "tag": p["tag"],
+                "play_product_id": p.get("play_product_id"),
             }
             for p in game.COIN_PACKS
         ],
+        "play_billing_enabled": play_billing.enabled(),
         "line_options": game.LINE_OPTIONS,
         "bet_per_line": [game.to_coins(x) for x in game.BET_PER_LINE_AUD],
         "paylines": [list(p) for p in game.PAYLINES],
@@ -795,6 +798,43 @@ def api_config():
 @app.get("/api/balance")
 def api_balance():
     return jsonify(_public_snap(ledger.snapshot(g.player_id), include_config=True))
+
+
+# ---- Google Play Billing (Android app only; the website keeps Stripe test checkout) ----
+
+
+@app.get("/api/play/products")
+def api_play_products():
+    return jsonify({
+        "enabled": play_billing.enabled(),
+        "package_name": play_billing.PACKAGE_NAME,
+        "products": play_billing.products(),
+        "account_token": play_billing.account_token(g.player_id),
+    })
+
+
+@app.post("/api/play/verify")
+def api_play_verify():
+    data = request.get_json(silent=True) or {}
+    status, body = play_billing.verify_and_credit(
+        g.player_id,
+        data.get("productId") or data.get("product_id"),
+        data.get("purchaseToken") or data.get("purchase_token"),
+        order_id=data.get("orderId") or data.get("order_id"),
+        package_name=data.get("packageName") or data.get("package_name"),
+    )
+    if status in (200, 202):
+        out = _public_snap(ledger.snapshot(g.player_id))
+        out["purchase"] = body
+        return jsonify(out), status
+    return jsonify(body), status
+
+
+@app.post("/api/play/consumed")
+def api_play_consumed():
+    data = request.get_json(silent=True) or {}
+    ok = play_billing.mark_consumed(g.player_id, data.get("purchaseToken") or data.get("purchase_token") or "")
+    return jsonify({"ok": ok}), (200 if ok else 404)
 
 
 @app.post("/api/shop/checkout")

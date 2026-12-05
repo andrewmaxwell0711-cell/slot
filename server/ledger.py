@@ -137,6 +137,8 @@ def init_db(conn: Any | None = None) -> None:
     season.ensure_schema(c)
     import live_events
     live_events.ensure_schema(c)
+    import play_billing
+    play_billing.ensure_schema(c)
 
 
 @contextmanager
