@@ -80,7 +80,7 @@ The app shows Google's localized price (`priceString`); the Play price is whatev
 optional `PLAY_PACKAGE_NAME`. Without them `/api/play/verify` returns 503 and the in-app shop stays hidden.
 Schema: `docs/migrations/2026-12-05-play-purchases.md`. Tests: `server/test_play_billing.py` (Google API mocked).
 
-## Play Console setup (Andrew)
+## Play Console setup (short version; the full step-by-step guide is `docs/android-release-guide.md`)
 
 1. **App:** create the app with package `com.crystalcasino.app`. Upload a signed AAB to the internal testing track first;
    in-app products can't be created until a build with the Billing permission has been uploaded (the plugin adds
