@@ -91,11 +91,18 @@ HOURLY_SECONDS = 60 * 60
 
 # Shop packs: AUD is the Stripe charge currency only. Coins have no cash value
 # and cannot be redeemed, transferred or exchanged for money or prizes.
+# `play_product_id` is the Google Play in-app product (consumable) for the same pack in the
+# Android app. This tuple is the single source of truth: create products with exactly these IDs
+# in Play Console. The Play price is set in the Console (the app shows Google's localized price).
 COIN_PACKS = (
-    {"id": "pack_5", "label": "Pouch", "price_aud": 4.99, "price_cents": 499, "coins": 50_000, "tag": None},
-    {"id": "pack_10", "label": "Sack", "price_aud": 9.99, "price_cents": 999, "coins": 120_000, "tag": "Popular"},
-    {"id": "pack_20", "label": "Chest", "price_aud": 19.99, "price_cents": 1999, "coins": 280_000, "tag": "Best value"},
-    {"id": "pack_50", "label": "Vault", "price_aud": 49.99, "price_cents": 4999, "coins": 800_000, "tag": "Biggest"},
+    {"id": "pack_5", "label": "Pouch", "price_aud": 4.99, "price_cents": 499, "coins": 50_000, "tag": None,
+     "play_product_id": "coins_small"},
+    {"id": "pack_10", "label": "Sack", "price_aud": 9.99, "price_cents": 999, "coins": 120_000, "tag": "Popular",
+     "play_product_id": "coins_medium"},
+    {"id": "pack_20", "label": "Chest", "price_aud": 19.99, "price_cents": 1999, "coins": 280_000, "tag": "Best value",
+     "play_product_id": "coins_large"},
+    {"id": "pack_50", "label": "Vault", "price_aud": 49.99, "price_cents": 4999, "coins": 800_000, "tag": "Biggest",
+     "play_product_id": "coins_xlarge"},
 )
 
 LEGAL_COINS = (
@@ -127,6 +134,13 @@ def to_coins(units: float | int | None) -> int:
 
 def from_coins(coins: float | int | None) -> float:
     return float(coins or 0) / COIN_SCALE
+
+
+def pack_by_play_product(product_id: str) -> dict | None:
+    for pack in COIN_PACKS:
+        if pack.get("play_product_id") == product_id:
+            return pack
+    return None
 
 
 def pack_by_id(pack_id: str) -> dict | None:

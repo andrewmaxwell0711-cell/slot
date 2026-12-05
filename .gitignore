@@ -15,3 +15,7 @@ dist/
 *.jks
 *.apk
 *.aab
+
+# Google Play service-account keys: never commit
+*service-account*.json
+play-*.json

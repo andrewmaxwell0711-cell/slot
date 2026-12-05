@@ -3,5 +3,6 @@ stripe>=11.0
 python-dotenv>=1.0
 gunicorn>=23.0
 google-auth>=2.0
+requests>=2.31
 psycopg[binary]>=3.2
 sentry-sdk[flask]>=2.0
