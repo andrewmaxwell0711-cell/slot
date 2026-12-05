@@ -220,6 +220,8 @@
     if (s.bonuses) bonuses = { ...bonuses, ...s.bonuses };
     if (s.account) {
       account = { ...account, ...s.account };
+      // Live API reports google_enabled for the website; GIS does not work in the WebView.
+      if (IS_NATIVE) account.google_enabled = false;
       if (s.account.privacy) setPrivacyCopy(s.account.privacy);
     }
     if (s.profile) {

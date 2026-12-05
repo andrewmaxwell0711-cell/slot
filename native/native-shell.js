@@ -25,7 +25,8 @@
        confirms Play Billing works and adds html.cc-play. */
     ".cc-native:not(.cc-play) #btn-wallet,.cc-native:not(.cc-play) #btn-deposit,.cc-native:not(.cc-play) .shop-actions,",
     ".cc-native:not(.cc-play) .js-shop,.cc-native:not(.cc-play) #bnav-shop,.cc-native:not(.cc-play) #modal-shop{display:none!important}",
-    ".cc-native:not(.cc-play) .bottom-nav{grid-template-columns:repeat(3,1fr)!important}"
+    ".cc-native:not(.cc-play) .bottom-nav{grid-template-columns:repeat(3,1fr)!important}",
+    ".cc-native #btn-signin,.cc-native .google-slot{display:none!important}"
   ].join("");
   var st = document.createElement("style");
   st.setAttribute("data-native", "1");
