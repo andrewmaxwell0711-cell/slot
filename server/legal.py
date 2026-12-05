@@ -52,7 +52,7 @@ def privacy_html() -> str:
 <h3>Google account details (if you sign in)</h3>
 <p>When you choose Google sign-in, we store the name, email address and profile photo (avatar) that Google provides after you consent, so we can identify your account and show your profile.</p>
 <h3>Game progress</h3>
-<p>For guests and signed-in players we store game progress needed to run the social casino: a player identifier, virtual coin balance, experience and VIP tier, trophies and cabinet themes, daily missions, bonus claim times, tutorial completion, and a history of settled rounds used for leaderboards and missions. Guests are identified by a cookie on your device.</p>
+<p>For guests and signed-in players we store game progress needed to run the social casino: a player identifier, virtual coin balance, experience and VIP tier, trophies and cabinet themes, daily missions, bonus claim times, tutorial completion, your responsible-play settings (reminder interval and the end time of any break you start), and a history of settled rounds used for leaderboards and missions. Guests are identified by a cookie on your device.</p>
 <h3>Purchase records</h3>
 <p>If you buy a virtual coin pack on the web, we store a record of that purchase (the Stripe Checkout session identifier, the pack, the coin amount and the time) so we can credit coins once and handle support questions. On a future Android app, coin packs will be sold through Google Play Billing and we will store the Play purchase token and order identifiers for the same purpose. Purchase records are not a cash wallet and cannot be withdrawn.</p>
 <h3>Technical and crash information</h3>
@@ -93,7 +93,46 @@ def privacy_html() -> str:
 <h2>Children</h2>
 <p>Crystal Casino is for adults. You must be {AGE_LIMIT} or older. We do not knowingly collect personal information from children.</p>
 
-<p><a href="/terms">Terms of Use</a> · <a href="/">Back to Crystal Casino</a></p>
+<p><a href="/terms">Terms of Use</a> · <a href="/responsible-play">Responsible Play</a> · <a href="/">Back to Crystal Casino</a></p>
+"""
+
+
+def responsible_play_html() -> str:
+    return f"""
+<h1>Responsible Play</h1>
+<p class="legal-updated">Last updated: 5 December 2026. Applies to the Crystal Casino social casino (web and any future Android app).</p>
+<p>Crystal Casino is a <strong>social casino for entertainment only</strong>. {COINS_NO_VALUE} {SIMULATED_GAMBLING} You must be {AGE_LIMIT} or older to play.</p>
+<p>{RESPONSIBLE_PLAY} These tools are here to help you stay in control. They are free, they are on every account and guest profile, and you can use them whenever you like.</p>
+
+<h2>Session reminders</h2>
+<p>A reminder is an optional check-in. After you have been playing for a while, it shows how long your session has lasted and how many coins you are up or down in that session, then lets you keep playing or take a break. It never tries to sell you anything.</p>
+<ul>
+  <li>Choose <strong>30 minutes, 60 minutes, 2 hours or off</strong> in <strong>Settings &rarr; Responsible play</strong>. The default is 60 minutes.</li>
+  <li>A session is a run of play with no gap of 30 minutes or more. The session result counts coins staked and coins won in your games. Free bonuses and coin purchases are not counted.</li>
+  <li>Your choice is saved on our servers with your player profile.</li>
+</ul>
+
+<h2>Take a break</h2>
+<p>If you want to step away, <strong>Settings &rarr; Responsible play &rarr; Take a break</strong> pauses the app for <strong>24 hours or 7 days</strong>.</p>
+<ul>
+  <li>While a break is running you cannot play any game, buy coins or claim free bonuses (daily and hourly bonuses, missions, club, season and event rewards). Your coins and progress are kept.</li>
+  <li>You confirm the break before it starts. <strong>It cannot be cancelled early</strong>, by you or by us. Choosing a break while one is running can only make it longer.</li>
+  <li>The end time is shown in your own local time.</li>
+  <li>A break follows you if you sign in, sign out or merge a guest profile.</li>
+  <li>If you pay for a coin pack just before a break starts and finish the payment afterwards, we still credit that completed payment once.</li>
+</ul>
+
+<h2>Other things you can do</h2>
+<ul>
+  <li>Play only with time you can spare. Take regular breaks away from the screen.</li>
+  <li>Buying coins is optional and never needed to play: free starting, daily and hourly coins are always offered.</li>
+  <li>You can delete your account from the profile screen at any time.</li>
+</ul>
+
+<h2>Need to talk to someone?</h2>
+<p>Crystal Casino does not offer real-money gambling, but social casino games can feel similar to it. If gambling is a worry for you or someone you know, free and confidential support is available. In Australia, call <strong>Gambling Help Online on 1800 858 858</strong> (24/7) or visit <a href="https://www.gamblinghelponline.org.au" rel="noopener noreferrer" target="_blank">gamblinghelponline.org.au</a>.</p>
+
+<p><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Use</a> &middot; <a href="/">Back to Crystal Casino</a></p>
 """
 
 
@@ -115,6 +154,9 @@ def terms_html() -> str:
 <h2>Virtual coins and purchases</h2>
 <p>Starting coins and free daily or hourly bonuses are provided so that purchasing is never required to play. Coin packs bought on the <strong>web</strong> are processed by Stripe. Coin packs sold <strong>inside an Android app distributed on Google Play</strong> must use Google Play Billing; Stripe will not be used for those in-app Android purchases. All purchases of coins are final virtual items for entertainment, subject to the store’s refund rules, and have no cash value.</p>
 
+<h2>Responsible play</h2>
+<p>You can set session reminders and take a break of 24 hours or 7 days from Settings. A break cannot be cancelled early and pauses games, coin purchases and free bonuses until it ends. See <a href="/responsible-play">Responsible Play</a>.</p>
+
 <h2>Fair play and outcomes</h2>
 <p>Game outcomes (spins, cards, draws and tables) are decided on our servers. You agree not to attack, cheat, interfere with, or misuse the service, and not to attempt to extract cash value from coins.</p>
 
@@ -127,5 +169,5 @@ def terms_html() -> str:
 <h2>Governing notes</h2>
 <p>If a part of these terms is unenforceable, the rest still applies. The Privacy Policy is part of these terms. We may update these terms; the date above will change, and continued use after an update means you accept the revised terms.</p>
 
-<p><a href="/privacy">Privacy Policy</a> · <a href="/">Back to Crystal Casino</a></p>
+<p><a href="/privacy">Privacy Policy</a> · <a href="/responsible-play">Responsible Play</a> · <a href="/">Back to Crystal Casino</a></p>
 """

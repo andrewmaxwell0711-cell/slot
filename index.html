@@ -865,6 +865,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <p id="footer-legal">Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Coins have no real-world value and cannot be redeemed. 18+ only.</p>
     <p id="footer-simulated">Practice or success at social casino gaming does not imply future success at real money gambling.</p>
     <p id="footer-responsible">Play for fun. This is a social casino, not real-money gambling. If you need a break, step away. 18+ only. DEMO · TEST MODE.</p>
+    <p id="footer-rp-link"><a href="/responsible-play">Responsible play: reminders and taking a break</a></p>
     <p id="footer-privacy">Signed-in accounts store your Google name, email, avatar and game progress. You can review or delete this from your profile. <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a>.</p>
   </footer>
 
@@ -987,14 +988,86 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
           <p class="hint graphics-hint" id="graphics-hint">For the 3D roulette wheel. Higher settings add photographic textures, reflections, bloom and ambient occlusion.</p>
           <div class="graphics-stats" id="graphics-stats" aria-live="off"></div>
         </section>
+        <section class="casino-graphics-settings responsible-settings" aria-labelledby="rp-title" id="rp-settings">
+          <h3 id="rp-title">Responsible play</h3>
+          <label for="set-reminder" class="rp-label">Session reminder</label>
+          <select id="set-reminder" aria-label="Session reminder">
+            <option value="30">After 30 minutes</option>
+            <option value="60" selected>After 60 minutes</option>
+            <option value="120">After 2 hours</option>
+            <option value="0">Off</option>
+          </select>
+          <p class="hint graphics-hint">An optional check-in showing how long you have played and your coin result for the session. Saved to your player profile.</p>
+          <div class="settings-row rp-break-row">
+            <label for="set-break">Take a break</label>
+            <input id="set-break" class="switch" type="checkbox" />
+          </div>
+          <p class="hint graphics-hint" id="rp-break-status" role="status" aria-live="polite">Pause games, the coin shop and free bonuses for 24 hours or 7 days. A break cannot be cancelled early.</p>
+          <button type="button" class="btn btn-outline rp-extend" id="rp-extend" hidden>Extend break</button>
+          <p class="hint graphics-hint"><a href="/responsible-play">Responsible play information</a></p>
+        </section>
         <button type="button" class="btn btn-gold" id="btn-settings-done">Done</button>
       </div>
     </div>
   </div>
+  <div class="modal modal-playtime" id="modal-playtime-reminder" hidden>
+    <div class="modal-backdrop"></div>
+    <div class="modal-card" role="dialog" aria-labelledby="pt-reminder-title" aria-describedby="pt-reminder-text" aria-modal="true">
+      <div class="modal-body">
+        <h2 id="pt-reminder-title">Time check</h2>
+        <div id="pt-reminder-text">
+          <p id="pt-reminder-duration"></p>
+          <p id="pt-reminder-net"></p>
+        </div>
+        <p class="hint">Session result is coins won minus coins bet since you started. Free coin grants and coin purchases are not counted. Coins are virtual and have no cash value. You can change or turn off reminders in Settings.</p>
+        <div class="pt-actions">
+          <button type="button" class="btn btn-outline" id="pt-keep">Keep playing</button>
+          <button type="button" class="btn btn-outline" id="pt-take-break">Take a break</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal modal-playtime" id="modal-playtime-confirm" hidden>
+    <div class="modal-backdrop" data-close="playtime-confirm"></div>
+    <div class="modal-card" role="dialog" aria-labelledby="pt-confirm-title" aria-describedby="pt-confirm-text" aria-modal="true">
+      <div class="modal-body">
+        <h2 id="pt-confirm-title">Take a break</h2>
+        <fieldset class="pt-lengths">
+          <legend>Break length</legend>
+          <label class="check"><input type="radio" name="pt-length" value="24h" checked /> 24 hours</label>
+          <label class="check"><input type="radio" name="pt-length" value="7d" /> 7 days</label>
+        </fieldset>
+        <p id="pt-confirm-text"></p>
+        <p class="hint">While a break is running you cannot play games, buy coins or claim free bonuses. Your coins and progress are kept. A break cannot be cancelled early.</p>
+        <p class="pt-error" id="pt-confirm-error" role="alert" hidden></p>
+        <div class="pt-actions">
+          <button type="button" class="btn btn-outline" id="pt-confirm-yes">Start break</button>
+          <button type="button" class="btn btn-outline" id="pt-confirm-no">Not now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal modal-playtime" id="modal-playtime-onbreak" hidden>
+    <div class="modal-backdrop" data-close="playtime-onbreak"></div>
+    <div class="modal-card" role="dialog" aria-labelledby="pt-onbreak-title" aria-describedby="pt-onbreak-text" aria-modal="true">
+      <div class="modal-body">
+        <h2 id="pt-onbreak-title">You're on a break</h2>
+        <p id="pt-onbreak-text"></p>
+        <p class="hint">Your coins and progress are safe. <a href="/responsible-play">Responsible play information</a></p>
+        <div class="pt-actions">
+          <button type="button" class="btn btn-outline" id="pt-onbreak-ok">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden></div>
   <div id="table-win-toast" class="table-win-toast" hidden role="status" aria-live="polite"></div>
   <script defer src="gems.js"></script>
   <script defer src="settings.js"></script>
+  <script defer src="playtime.js"></script>
   <script defer src="fx.js"></script>
   <script defer src="errors.js"></script>
   <script defer src="app.js"></script>
