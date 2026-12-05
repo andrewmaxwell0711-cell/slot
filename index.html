@@ -523,6 +523,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
         <a class="btn btn-outline" href="#/home" id="btn-lobby-back">← Home</a>
       </div>
     </div>
+    <div class="lobby-3d-slot" id="lobby-3d" hidden></div>
     <div class="lobby-cats" id="lobby-grid">
       <div class="lobby-skel" aria-hidden="true">
         <div class="skel-title"></div>
@@ -967,6 +968,11 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
           <input id="set-music" class="switch" type="checkbox" checked />
         </div>
         <div class="settings-row">
+          <label for="set-ambience">Table ambience</label>
+          <input id="set-ambience" class="switch" type="checkbox" />
+        </div>
+        <p class="hint" id="settings-ambience-hint">A quiet room tone under the games, off by default. It follows the Music volume and mute.</p>
+        <div class="settings-row">
           <label for="set-haptics">Haptic feedback</label>
           <input id="set-haptics" class="switch" type="checkbox" checked />
         </div>
@@ -1000,6 +1006,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <script defer src="app.js"></script>
   <script defer src="lobby.js"></script>
   <script type="module" src="/assets/graphics/crystalGraphics.js"></script>
+  <script type="module" src="/assets/audio/crystalAudio.js"></script>
   <script defer src="casino.js"></script>
   <script defer src="clubs.js"></script>
   <script defer src="season.js"></script>

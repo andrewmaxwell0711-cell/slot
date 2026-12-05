@@ -964,7 +964,16 @@
       musicBus.gain.setTargetAtTime(v, audioCtx.currentTime, 0.05);
     }
   }
-  const silent = () => muted || volume === 0 || !audioCtx;
+  // V8: the shared audio context is paused while the tab is hidden, so nothing is scheduled
+  // (and nothing piles up) until the player is back.
+  let tabHidden = typeof document !== "undefined" && document.hidden;
+  document.addEventListener("visibilitychange", () => {
+    tabHidden = document.hidden;
+    if (!audioCtx) return;
+    if (tabHidden) { if (audioCtx.state === "running") audioCtx.suspend().catch(() => {}); }
+    else if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  });
+  const silent = () => muted || volume === 0 || !audioCtx || tabHidden;
   function tone(freq, dur, { type = "sine", gain = 0.05, delay = 0, slideTo = null, bus = null, attack = 0.01 } = {}) {
     if (silent()) return;
     const t0 = audioCtx.currentTime + delay, o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -1081,7 +1090,7 @@
     else clearInterval(bgMusic);
     bgMusic = null;
   }
-  function silentMusic() { return !audioCtx || musicMuted || musicVolume === 0; }
+  function silentMusic() { return !audioCtx || musicMuted || musicVolume === 0 || tabHidden; }
 
   const sfx = {
     spin() {
@@ -2901,7 +2910,16 @@
 
   window.CrystalCasino = {
     api, money, toast, ensureAudio, applySnapshot,
-    sfx, startBgMusic, stopBgMusic, setView, applySlotTheme, presentHoldSpin: playHoldSpin,
+    sfx, startBgMusic, stopBgMusic,
+    // V8: the one app-wide audio engine. assets/audio/casinoAudio.js adds its voices on these.
+    audioHost: {
+      ensure: ensureAudio,
+      context: () => audioCtx,
+      sfxBus: () => sfxBus,
+      musicBus: () => musicBus,
+      silent: () => silent(),
+    },
+    setView, applySlotTheme, presentHoldSpin: playHoldSpin,
     maybeTableTutorial, celebrate, tableWinBeat, celebrateChest, showLevelUp,
     get config() { return { side: typeof SIDE !== "undefined" ? SIDE : {}, slot_themes: SLOT_THEMES }; },
     claimDaily, claimHourly,

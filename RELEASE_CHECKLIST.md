@@ -1,0 +1,34 @@
+# Release checklist
+
+Nothing is ticked unless it was actually verified. The pack's manual gates stay open until a person performs them on real
+devices / production-like infrastructure. Automated notes below are evidence only for the stated scope.
+
+## Manual release gates (not yet performed)
+- [ ] Verify all V2–V13 integrations and asset licences; no missing resources or duplicate render loops.
+- [ ] Test all 37 roulette outcomes against server results, including zero and correct colour.
+- [ ] Verify slots, cards and Keno match server outcomes; hidden cards are not exposed early.
+- [ ] Test concurrent requests, retries, duplicate submissions, insufficient funds, ledger reconciliation and interrupted sessions using isolated test accounts.
+- [ ] Verify authentication, authorisation, CSRF protection where applicable, input validation, rate limiting, secure cookies and secret handling.
+- [ ] Test Android Chrome, iOS Safari, desktop browsers, portrait/landscape, keyboard navigation and reduced motion.
+- [ ] Test WebGL loss, SVG fallback, slow network, offline and audio mute. Never allow offline wagering.
+- [ ] Measure FPS, memory and load times on real devices; confirm asset cache excludes private responses.
+- [ ] Confirm backup restoration, HTTPS, production logs and rollback procedure.
+- [ ] Review applicable legal, age, licensing and distribution requirements before public release.
+- [ ] Andrew's sign-off before any production change or deploy.
+
+## Automated checks completed (notes, not sign-off)
+Run on branch `graphics/roulette-premium`, 2026-12-05 (AWST), local gunicorn on 127.0.0.1:8765 with a throw-away SQLite DB. Headless Chrome
+used software GL (SwiftShader), so frame rates are a floor and are not a substitute for real-device measurements.
+
+- `python3 tools/check_release.py` — required files, Python AST, `node --check` on root scripts and ES modules, index.html local
+  references, banned labels, manifest/maskable icon, sw.js guards (never `/api/`, never Authorization, GET only), no bare `three`
+  imports, no committed secrets: passed.
+- `python3 tools/smoke_release.py http://127.0.0.1:8765 --pwa` — GET-only, local server, not production: all paths passed
+  (including `/sw.js` no-cache + scope header, manifest and the three icons).
+- Roulette (headless, Low preset, one spin): server number 20 = result badge 20 = 3D pocket 20 = SVG pocket 20. This is one spin,
+  **not** the 37-outcome gate above.
+- Audio: context unlocks on a user gesture, mute silences all voices, a hidden tab suspends the context and visibility resumes it,
+  ambience defaults to off, none of the 8 cue names throws, and no page errors during the run.
+- Lobby 3D: mounts on desktop and 390×844 with the 14 static tiles still present; no canvas and the host stays hidden on
+  Low preset, reduced motion, save-data and with WebGL disabled; the canvas is removed on leaving the lobby.
+  Software-GL frame rate on the lobby page: ~14 fps desktop (~17 fps with the 3D off), 53 fps at 390×844. Real-device fps is still open.

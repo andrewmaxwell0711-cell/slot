@@ -56,6 +56,9 @@
   let kenoCount = 5;
 
   function money(n) { return CC() ? CC().money(n) : String(n); }
+  // V8: neutral presentation sounds (assets/audio). Called only after the server outcome is
+  // revealed in the animation; the same 'result' sound plays for wins, losses and pushes.
+  function audioPlay(name) { try { if (window.CrystalAudio) window.CrystalAudio.play(name); } catch (e) { /* sound only */ } }
   function sfx(name, ...a) { const s = CC() && CC().sfx; if (s && s[name]) s[name](...a); }
   function toast(msg, err) { if (CC() && CC().toast) CC().toast(msg, err); }
   async function api(path, body) {
@@ -164,7 +167,7 @@
     if (view === "events" && window.CrystalEvents && window.CrystalEvents.load) {
       window.CrystalEvents.load().catch(() => { /* events page will toast on action */ });
     }
-    if (view === "lobby") renderLobby();
+    if (view === "lobby") { renderLobby(); mountLobby3D(); } else disposeLobby3D();
     if (view === "home") {
       document.querySelectorAll("#hero-carousel img.hero-bg").forEach(function (img) {
         if (img.dataset.src && !img.getAttribute("src")) img.src = img.dataset.src;
@@ -304,6 +307,38 @@
     bindLobbyPreviewPress();
   }
 
+  // V9 3D lobby showcase above the tiles (skipped on reduced motion, Save-Data and Low; the tiles
+  // remain the accessible navigation). All 14 games map to their real routes.
+  let lobby3D = null, lobby3DLoad = 0;
+  async function mountLobby3D() {
+    disposeLobby3D();
+    const host = $("#lobby-3d");
+    if (!host) return;
+    const load = ++lobby3DLoad;
+    try {
+      const mod = await import("/assets/graphics/lobby.js");
+      if (load !== lobby3DLoad || parsePath() !== "/lobby" && parsePath() !== "/games") return;
+      lobby3D = mod.mountCasinoLobby(host, {
+        games: TILES.map((t) => ({ id: t.id, label: t.name })).filter((g, i, a) => a.findIndex((x) => x.id === g.id) === i),
+        onSelect: (id) => go("/" + id),
+      });
+      const tiles = $("#lobby-grid");
+      if (tiles && !tiles.dataset.lobby3d) {
+        tiles.dataset.lobby3d = "1";
+        const focus = (e) => { const a = e.target.closest && e.target.closest("[data-game]"); if (a && lobby3D) lobby3D.focus(a.dataset.game); };
+        tiles.addEventListener("pointerover", focus);
+        tiles.addEventListener("focusin", focus);
+      }
+    } catch (error) { console.warn("3D lobby unavailable; using the game tiles.", error); }
+  }
+  function disposeLobby3D() {
+    lobby3DLoad++;
+    if (lobby3D) { lobby3D.dispose(); lobby3D = null; }
+    const host = $("#lobby-3d");
+    if (host) host.hidden = true;
+  }
+  window.addEventListener("crystal:graphics", () => { if (document.body.classList.contains("view-lobby")) mountLobby3D(); });
+
   let lobbyPreviewBound = false;
   function bindLobbyPreviewPress() {
     const root = $("#lobby") || $("#lobby-grid");
@@ -424,6 +459,7 @@
 
   function maybeTableWinBeat(st, title) {
     if (!st) return;
+    audioPlay("result"); // round finished and revealed: one neutral cue, win or lose
     const payout = Number(st.payout || 0);
     const spent = Number(st.bet != null ? st.bet : 0) + Number(st.ante || 0) + Number(st.play || 0) + Number(st.pair_plus || 0);
     const net = st.net != null ? Number(st.net) : (payout - spent);
@@ -1071,6 +1107,7 @@
         if (t < 1) wheelAnim = requestAnimationFrame(tick);
         else {
           setWheelPose(endW, endB, POCKET_Y);
+          audioPlay("ball"); // the ball has dropped into its pocket
           showResultBadge(result);
           dealerSettle(); // wheel settles
           if (window.CrystalFX && result && result.number != null) CrystalFX.highlightRoulette(result.number);
@@ -1935,10 +1972,6 @@
         tossFromChip(document.querySelector(".bac-spot.on, .bac-spots"));
         paintBaccarat(r);
         maybeTableWinBeat(r, "BACCARAT");
-        const net = (r.payout || 0) - (r.bet || 0);
-        if (net > 0) sfx("win");
-        else if (net === 0) sfx("chip");
-        else sfx("lose");
       } catch (err) { toast(err.message || "Failed", true); }
       finally { busy = false; }
     });
@@ -2069,16 +2102,12 @@
               if ((r.hits || []).includes(n)) el.classList.add("hit");
               if (window.CrystalFX && CrystalFX.kenoBall) CrystalFX.kenoBall(el, shown.length - 1);
             }
-            sfx("tick");
+            audioPlay("kenoBall"); // one cue per drawn ball as it is revealed
             await sleep(70);
           }
         }
         paintKeno(r);
         maybeTableWinBeat(r, "KENO");
-        const net = (r.payout || 0) - (r.bet || 0);
-        if (net > 0) sfx("win");
-        else if (net === 0) sfx("chip");
-        else sfx("lose");
       } catch (err) { toast(err.message || "Failed", true); }
       finally { busy = false; }
     });

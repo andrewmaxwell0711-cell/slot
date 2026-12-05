@@ -97,3 +97,9 @@ assert(settings.resolveGraphics("ultra", { webgl2: false }) === "ultra", "manual
 assert(settings.graphicsAutomatic("auto") === true && settings.graphicsAutomatic(undefined) === true, "auto is automatic");
 assert(settings.graphicsAutomatic("high") === false, "manual preset disables automatic");
 console.log("v7 device tests ok");
+
+// V8: ambience is opt-in and persists
+assert(settings.load("{}", { osReduce: false }).ambience === false, "ambience off by default");
+assert(settings.load(JSON.stringify({ ambience: true }), { osReduce: false }).ambience === true, "ambience on when saved");
+assert(settings.load(JSON.stringify({ ambience: "yes" }), { osReduce: false }).ambience === false, "only literal true enables ambience");
+console.log("v8 audio settings tests ok");

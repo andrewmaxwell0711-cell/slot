@@ -152,3 +152,17 @@ body.view-slots #game-stage { display: none !important; }
 
 .lobby-head-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: flex-end; }
 .lobby-head-actions .btn { min-height: 48px; }
+
+/* V9 3D lobby showcase (assets/graphics/lobby.js). Decorative; the tile grid below is the
+   accessible navigation and the fallback. Hidden when 3D is skipped or fails. */
+.lobby-3d-slot { margin: 0 0 1rem; }
+.lobby-3d-slot[hidden] { display: none !important; }
+.crystal-lobby-v9 { border: 1px solid rgba(212, 175, 55, .45); border-radius: 18px; overflow: hidden; background: #08090b; }
+.crystal-lobby-stage {
+  aspect-ratio: 16 / 9; max-height: 340px; width: 100%;
+  background: radial-gradient(ellipse at 50% 30%, #2a2112, #08090b 75%);
+}
+.crystal-lobby-stage canvas { display: block; width: 100%; height: 100%; }
+@media (max-width: 800px) { .crystal-lobby-stage { max-height: 220px; } }
+@media (prefers-reduced-motion: reduce) { .lobby-3d-slot { display: none !important; } }
+html.reduce-motion .lobby-3d-slot { display: none !important; }

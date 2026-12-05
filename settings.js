@@ -8,6 +8,7 @@
     music: true,
     musicVolume: 55,
     haptics: true,
+    ambience: false, // V8: quiet table-room tone, off by default
     reduceEffects: false,
     graphics: "auto",
   };
@@ -45,6 +46,7 @@
     out.sfx = out.sfx !== false;
     out.music = out.music !== false;
     out.haptics = out.haptics !== false;
+    out.ambience = out.ambience === true;
     out.reduceEffects = !!out.reduceEffects;
     out.graphics = GRAPHICS.indexOf(out.graphics) >= 0 ? out.graphics : "auto";
     const preferred = opts && Object.prototype.hasOwnProperty.call(opts, "osReduce")
