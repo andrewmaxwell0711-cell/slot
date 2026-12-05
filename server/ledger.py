@@ -670,11 +670,12 @@ def settle_round(
         conn.execute(
             """
             UPDATE house SET pool_aud = ?, total_staked_aud = total_staked_aud + ?,
-                total_paid_aud = total_paid_aud + ?, biggest_win_aud = MAX(biggest_win_aud, ?),
+                total_paid_aud = total_paid_aud + ?,
+                biggest_win_aud = CASE WHEN biggest_win_aud < ? THEN ? ELSE biggest_win_aud END,
                 progressive_aud = ?, updated_at = ?
             WHERE id = 1
             """,
-            (round(pool, 6), total_bet_aud, total_paid, total_paid, float(prog["pot"]), now),
+            (round(pool, 6), total_bet_aud, total_paid, total_paid, total_paid, float(prog["pot"]), now),
         )
         conn.execute(
             "UPDATE players SET collect_meter = ? WHERE id = ?",
