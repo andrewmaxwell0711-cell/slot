@@ -33,6 +33,94 @@
     }
   }
 
+  /* ---- Club gifts: free coins issued by the house, once a day per member ---- */
+  function gifts() { return (state && state.gifts) || {}; }
+  function giftKey() {
+    try {
+      if (window.crypto && window.crypto.randomUUID) return "g-" + window.crypto.randomUUID();
+    } catch (e) { /* fall through */ }
+    return "g-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  }
+  function daysLeft(iso) {
+    const ms = new Date(iso).getTime() - Date.now();
+    if (!isFinite(ms) || ms <= 0) return "expires today";
+    const d = Math.ceil(ms / 86400000);
+    return d <= 1 ? "expires today" : `expires in ${d} days`;
+  }
+  function renderGiftInbox(inClub) {
+    const g = gifts();
+    if (g.available === false) return "";
+    const inbox = g.inbox || [];
+    if (!inbox.length && !inClub) return "";
+    const items = inbox.map((it) =>
+      `<li class="gift-item">` +
+      `<span class="gift-icon" aria-hidden="true">&#127873;</span>` +
+      `<div><strong>${num(it.amount)} free coins</strong>` +
+      `<div class="club-meta">From ${esc(it.from)} · ${esc(daysLeft(it.expires_at))}</div></div>` +
+      `<button type="button" class="btn btn-gold js-gift-claim" data-id="${esc(it.id)}">Claim</button>` +
+      `</li>`
+    ).join("");
+    return `
+      <div class="clubs-card gifts-card" id="club-gift-inbox">
+        <h3>Gift inbox</h3>
+        <ul class="gift-list">${items || `<li class="gift-empty hint">No gifts waiting.</li>`}</ul>
+        ${inbox.length ? `<div class="clubs-actions"><button type="button" class="btn btn-gold" id="btn-gift-claim-all">Claim all (${num(g.pending_total)} coins)</button></div>` : ""}
+        <p class="club-meta">Gifts are free coins and stay claimable for ${esc(g.expiry_days || 7)} days, even if someone leaves the club.</p>
+      </div>`;
+  }
+  function renderGiftSend(club) {
+    const g = gifts();
+    if (g.available === false) return "";
+    const others = (club.members || []).filter((m) => !m.is_me && m.ref);
+    const sent = new Set(g.sent_today || []);
+    const left = others.filter((m) => !sent.has(m.ref)).length;
+    return `
+      <div class="clubs-card gifts-card" id="club-gift-send">
+        <h3>Club gifts</h3>
+        <p class="hint">Send each club member a free gift of ${num(g.amount)} coins once a day. It costs you nothing and your balance doesn't change. Coins have no cash value. Resets at midnight, Australia/Perth.</p>
+        <div class="clubs-actions">
+          <button type="button" class="btn btn-gold" id="btn-gift-all" ${left ? "" : "disabled"}>${left ? `Send to all (${left})` : "Sent to everyone today"}</button>
+        </div>
+      </div>`;
+  }
+  function giftButton(m) {
+    if (m.is_me || !m.ref) return "";
+    const g = gifts();
+    if (g.available === false) return "";
+    const done = (g.sent_today || []).indexOf(m.ref) !== -1;
+    return `<button type="button" class="btn btn-outline js-gift-send" data-ref="${esc(m.ref)}" ${done ? "disabled" : ""}>${done ? "Sent today" : "Send gift"}</button>`;
+  }
+  async function giftCall(path, body, btn, okMsg) {
+    if (btn) btn.disabled = true;
+    try {
+      const res = await api(path, { method: "POST", body: JSON.stringify(Object.assign({ key: giftKey() }, body || {})) });
+      applySnap(res);
+      state = res;
+      render();
+      if (okMsg) toast(okMsg(res));
+    } catch (e) {
+      if (e && e.data && e.data.club !== undefined) { state = e.data; applySnap(e.data); render(); }
+      else if (btn) btn.disabled = false;
+      toast((e && e.message) || "Something went wrong", true);
+    }
+  }
+  function onGiftSend(btn) {
+    return giftCall("/api/clubs/gifts/send", { ref: btn.getAttribute("data-ref") }, btn,
+      () => `Gift sent. It costs you nothing.`);
+  }
+  function onGiftAll(btn) {
+    return giftCall("/api/clubs/gifts/send-all", {}, btn, (r) =>
+      r.sent ? `Sent ${r.sent} gift${r.sent === 1 ? "" : "s"}.` : "No new gifts to send today.");
+  }
+  function onGiftClaim(btn) {
+    return giftCall("/api/clubs/gifts/claim", { gift_id: btn.getAttribute("data-id") }, btn, (r) =>
+      r.awarded ? `${num(r.awarded)} free coins added. Virtual coins, no cash value.` : "That gift was already claimed.");
+  }
+  function onGiftClaimAll(btn) {
+    return giftCall("/api/clubs/gifts/claim-all", {}, btn, (r) =>
+      r.awarded ? `${num(r.awarded)} free coins added. Virtual coins, no cash value.` : "Nothing to claim.");
+  }
+
   async function load() {
     const data = await api("/api/clubs");
     state = data || state;
@@ -79,7 +167,7 @@
     return `
       <div class="clubs-card" id="club-create-card">
         <h3>Create a club</h3>
-        <p class="hint">Pick a name and emblem. Clubs hold up to 30 members. Coins cannot be sent between players.</p>
+        <p class="hint">Pick a name and emblem. Clubs hold up to 30 members. Coins cannot be sent between players. Members can exchange free daily gifts issued by the house.</p>
         <label for="club-name">Club name</label>
         <input id="club-name" type="text" maxlength="24" minlength="3" autocomplete="off" placeholder="Crystal Guild">
         <label>Emblem</label>
@@ -127,7 +215,7 @@
       `<li>` +
       `<img src="${esc(club.emblem_src)}" alt="">` +
       `<div><strong>${i + 1}. ${esc(m.nickname)}</strong><div class="club-meta">${esc(m.role)} · ${m.spins} plays</div></div>` +
-      `<strong>${num(m.points)} pts</strong>` +
+      `<div class="club-member-side"><strong>${num(m.points)} pts</strong>${giftButton(m)}</div>` +
       `</li>`
     ).join("");
     const phrases = (cat.phrases || []).map((p) =>
@@ -169,6 +257,8 @@
         </div>
         <p class="club-meta">Invite code: <span class="invite-code">${esc(club.invite_code)}</span></p>
       </div>
+      ${renderGiftInbox(true)}
+      ${renderGiftSend(club)}
       <div class="clubs-card">
         <h3>This week's contributions</h3>
         <ul class="club-members">${members}</ul>
@@ -198,7 +288,7 @@
       root.innerHTML = `<div class="clubs-card"><p class="hint">Clubs are not available on this database yet.</p></div><p class="club-legal">${esc(legal)}</p>`;
       return;
     }
-    root.innerHTML = (state.club ? renderMine() : renderBrowse()) + `<p class="club-legal">${esc(legal)}</p>`;
+    root.innerHTML = (state.club ? renderMine() : renderGiftInbox(false) + renderBrowse()) + `<p class="club-legal">${esc(legal)}</p>`;
     bind();
   }
 
@@ -226,6 +316,12 @@
     $$(".js-join-open").forEach((btn) => {
       btn.addEventListener("click", () => onJoin({ club_id: btn.getAttribute("data-id") }));
     });
+    $$(".js-gift-send").forEach((btn) => btn.addEventListener("click", () => onGiftSend(btn)));
+    $$(".js-gift-claim").forEach((btn) => btn.addEventListener("click", () => onGiftClaim(btn)));
+    const giftAll = $("#btn-gift-all");
+    if (giftAll) giftAll.addEventListener("click", () => onGiftAll(giftAll));
+    const giftClaimAll = $("#btn-gift-claim-all");
+    if (giftClaimAll) giftClaimAll.addEventListener("click", () => onGiftClaimAll(giftClaimAll));
     const claim = $("#btn-club-claim");
     if (claim) claim.addEventListener("click", onClaim);
     const leave = $("#btn-club-leave");

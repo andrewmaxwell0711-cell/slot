@@ -42,6 +42,7 @@ import errors  # noqa: E402
 import legal  # noqa: E402
 import prefs  # noqa: E402
 import clubs  # noqa: E402
+import club_gifts  # noqa: E402
 import season  # noqa: E402
 import live_events  # noqa: E402
 import events  # noqa: E402
@@ -96,6 +97,7 @@ app = Flask(
     static_folder=None,
 )
 app.secret_key = _load_flask_secret()
+club_gifts.set_ref_secret(app.secret_key)
 errors.init_sentry(app)
 ledger.init_db()
 print(f"Crystal Casino ledger: {dbmod.backend_name(ledger.DB_PATH)}", file=sys.stderr)
@@ -870,6 +872,7 @@ def _club_payload(extra: dict | None = None) -> dict:
     data = clubs.club_state(player)
     data["open"] = clubs.list_open_clubs()
     data["board"] = clubs.leaderboard()
+    data["gifts"] = club_gifts.gift_state(player)
     if extra:
         data.update(extra)
     if data.get("snapshot"):
@@ -951,6 +954,72 @@ def api_clubs_claim():
     if out.get("error"):
         payload["error"] = out["error"]
     return jsonify(payload)
+
+
+def _gift_key(data: dict) -> str | None:
+    return request.headers.get("Idempotency-Key") or data.get("key") or None
+
+
+def _gift_error(exc: "club_gifts.GiftError"):
+    payload = _club_payload({"error": str(exc), "code": exc.code})
+    return jsonify(payload), exc.status
+
+
+def _gift_ok(res: dict, **extra):
+    payload = _club_payload(extra)
+    for k in ("replayed", "already_claimed", "awarded", "claimed", "sent",
+              "skipped_already_sent", "skipped_recipient_cap", "amount"):
+        if k in res:
+            payload[k] = res[k]
+    if res.get("snapshot"):
+        payload["snapshot"] = _public_snap(res["snapshot"])
+        payload["coins"] = payload["snapshot"].get("coins")
+    return jsonify(payload)
+
+
+@app.get("/api/clubs/gifts")
+def api_club_gifts_get():
+    return jsonify(club_gifts.gift_state(g.player_id))
+
+
+@app.post("/api/clubs/gifts/send")
+def api_club_gifts_send():
+    data = request.get_json(silent=True) or {}
+    try:
+        res = club_gifts.send_gift(g.player_id, str(data.get("ref") or ""), _gift_key(data))
+    except club_gifts.GiftError as exc:
+        return _gift_error(exc)
+    return _gift_ok(res)
+
+
+@app.post("/api/clubs/gifts/send-all")
+def api_club_gifts_send_all():
+    data = request.get_json(silent=True) or {}
+    try:
+        res = club_gifts.send_to_all(g.player_id, _gift_key(data))
+    except club_gifts.GiftError as exc:
+        return _gift_error(exc)
+    return _gift_ok(res)
+
+
+@app.post("/api/clubs/gifts/claim")
+def api_club_gifts_claim():
+    data = request.get_json(silent=True) or {}
+    try:
+        res = club_gifts.claim_gift(g.player_id, str(data.get("gift_id") or ""), _gift_key(data))
+    except club_gifts.GiftError as exc:
+        return _gift_error(exc)
+    return _gift_ok(res)
+
+
+@app.post("/api/clubs/gifts/claim-all")
+def api_club_gifts_claim_all():
+    data = request.get_json(silent=True) or {}
+    try:
+        res = club_gifts.claim_all(g.player_id, _gift_key(data))
+    except club_gifts.GiftError as exc:
+        return _gift_error(exc)
+    return _gift_ok(res)
 
 
 @app.get("/api/clubs/chat")
