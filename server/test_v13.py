@@ -275,7 +275,13 @@ class ClubProgressAndPolicyTests(unittest.TestCase):
         for path in rules:
             self.assertNotIn("transfer", path.lower())
             self.assertNotIn("send-coins", path.lower())
-            self.assertNotIn("gift", path.lower())
+            # v17 club gifts are house-minted free coins, not transfers; the only
+            # gift routes allowed are under /api/clubs/gifts (see test_v17_gifts.py).
+            if "gift" in path.lower():
+                self.assertTrue(path.startswith("/api/clubs/gifts"), path)
+        gifts_src = (SERVER_DIR / "club_gifts.py").read_text()
+        for forbidden in ("_debit(", "_take_coins(", "_take_stake("):
+            self.assertNotIn(forbidden, gifts_src)
 
     def test_schema_is_gated_and_documented(self):
         self.assertTrue((ROOT / "docs/migrations/2026-11-28-clubs.md").is_file())

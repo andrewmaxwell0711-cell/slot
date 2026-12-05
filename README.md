@@ -42,6 +42,10 @@ XP and level are server-authoritative. Mission and leaderboard coin grants are p
 
 New routes: `POST /api/profile`, `POST /api/theme`, `GET /api/leaderboard`, `POST /api/missions/claim`.
 
+## Club gifts (daily free coins between club members)
+
+Club members can send each other one free gift per day (fixed 1,000 coins, set on the server). A gift is minted by the house, costs the sender nothing and moves no coins between players. The recipient claims it from a gift inbox (7-day expiry, 25 received per day). Day = Australia/Perth. Claims are idempotent, row-locked and written to immutable `gift_free` ledger entries. See `docs/migrations/2026-12-05-club-gifts.md`.
+
 ## Features
 
 - Megaways (up to 117,649 ways, tumbling reels, unlimited free-spin multiplier) and 25-line Classic, with Green Tea Jackpot, Crystal Pick, Tea Wheel, and red/black gamble
