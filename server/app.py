@@ -228,13 +228,20 @@ BREAK_BLOCKED_RULES = frozenset({
     "/api/clubs/claim",
     "/api/season/claim",
     "/api/events/claim",
+    "/api/clubs/gifts/claim",
+    "/api/clubs/gifts/claim-all",
 })
 BREAK_ALLOWED_POST_RULES = frozenset({
     "/api/auth/google", "/api/auth/logout", "/api/auth/merge", "/api/auth/delete",
     "/api/prefs", "/api/errors", "/api/profile", "/api/theme",
     "/api/clubs", "/api/clubs/join", "/api/clubs/leave", "/api/clubs/chat",
+    "/api/clubs/gifts/send", "/api/clubs/gifts/send-all",  # house-minted free gifts cost the sender nothing
     "/api/gamble/collect", "/api/side/cancel", "/api/stripe/webhook",
     "/api/playtime/settings", "/api/playtime/ack", "/api/playtime/break",
+    # Google Play: the purchase is already paid for when these run (like the Stripe webhook), so
+    # refusing would keep the money and not deliver the coins. Starting a purchase is blocked
+    # client-side by checking /api/playtime first (the Play sheet itself is not a server route).
+    "/api/play/verify", "/api/play/consumed",
 })
 # Routes that count as "playing" for session tracking.
 PLAY_RULES = frozenset({"/api/spin", "/api/gamble", "/api/side/<game>"})
