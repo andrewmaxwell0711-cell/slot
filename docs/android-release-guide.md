@@ -69,7 +69,7 @@ Refunds are handled by running `python server/play_billing.py sync-voided` daily
 
 ## Step 8: Store listing and policy forms
 Left menu > Grow users > Store presence > **Main store listing**: use the files in `play-listing/` (name, short description, full description, icon `icon-512.png`, feature graphic, screenshots). Then Policy and programs > **App content**:
-1. **Privacy policy**: `https://slot-yqoa.onrender.com/privacy` (it must load before you submit; it was a 404 on 6 Dec 2026 until the release is deployed).
+1. **Privacy policy**: `https://slot-yqoa.onrender.com/privacy` (returns 200 as of the 2026-12-06 release).
 2. **App access**: all functionality available without login.
 3. **Ads**: No.
 4. **Content rating**: run the IARC questionnaire with `content-rating-iarc-notes.md` (simulated gambling = **Yes**, real-money gambling = No).
@@ -84,15 +84,14 @@ Add a **contact email** (public) in Store settings.
 - Closed testing is Test and release > Testing > Closed testing. Upload the same AAB, add testers, and keep them opted in.
 - Then Dashboard > **Apply for production**, create a Production release (upload an AAB with a higher versionCode if you changed anything), and send for review. First reviews can take several days.
 
-## Rebuild (after the release lands on main)
-This build merges `graphics/roulette-premium` (V6 to V16), club gifts and playtime/cool-off into `android/capacitor`. When Andrew's release is on `main`, rebuild so the app matches the live site exactly:
+## Later rebuilds
+This 1.0.0 build already includes `origin/main` at 46c3b6a. For any later upload, bump `versionCode` first (Play rejects a repeated versionCode):
 ```bash
 cd /workspace/slot-android && git fetch && git merge origin/main     # resolve conflicts if any
 source /workspace/android-tools/env.sh
 export CC_KEYSTORE_PROPERTIES=/workspace/crystal-casino-secrets/keystore.properties
 npm run cap:sync && cd android && ./gradlew bundleRelease assembleRelease
 ```
-Bump `versionCode` in `android/app/build.gradle` for every upload after the first (Play rejects a repeated versionCode).
 
 ## Not tested
 No Android device or emulator was available. The app was checked in headless Chrome with the Android and Play hooks stubbed. Test on a real phone through Internal testing before promoting anything, in particular: the 3D roulette on a mid-range phone, the first launch while the Render server is waking up, purchases, and the release build's code shrinking (R8).
