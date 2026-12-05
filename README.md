@@ -46,6 +46,13 @@ New routes: `POST /api/profile`, `POST /api/theme`, `GET /api/leaderboard`, `POS
 
 Club members can send each other one free gift per day (fixed 1,000 coins, set on the server). A gift is minted by the house, costs the sender nothing and moves no coins between players. The recipient claims it from a gift inbox (7-day expiry, 25 received per day). Day = Australia/Perth. Claims are idempotent, row-locked and written to immutable `gift_free` ledger entries. See `docs/migrations/2026-12-05-club-gifts.md`.
 
+## Responsible play (session reminders and Take a break)
+
+- **Session reminder** (Settings, per player, stored server-side): an optional check-in after 30 / 60 / 120 minutes of play (default 60, or off). It shows the session length and the session coin result from the ledger, with equal **Keep playing** / **Take a break** buttons. No upsell, no countdown.
+- **Take a break** (Settings): 24 hours or 7 days, after a confirmation. Enforced on the server: every game / bet route, the coin shop checkout and every free-coin claim (daily, hourly, missions, clubs, season, events) answer HTTP 403 `on_break`. The ledger also refuses stakes inside its transactions. A break cannot be cancelled early; choosing another one can only make it longer. The end time is shown in the player's local time. A break follows a player across sign-in, sign-out and guest merge.
+- Info page: `/responsible-play` (linked from the legal pages, the footer and Settings).
+- Code: `server/playtime.py`, routes `GET /api/playtime`, `POST /api/playtime/settings|ack|break`, client `playtime.js`. Schema: `docs/migrations/2026-12-05-playtime-cooloff.md` (additive; not applied to a hosted database without `ALLOW_SCHEMA_MIGRATE=1`). Tests: `server/test_playtime.py`, `tools/test_playtime.js`.
+
 ## Features
 
 - Megaways (up to 117,649 ways, tumbling reels, unlimited free-spin multiplier) and 25-line Classic, with Green Tea Jackpot, Crystal Pick, Tea Wheel, and red/black gamble
