@@ -74,3 +74,9 @@ used software GL (SwiftShader), so frame rates are a floor and are not a substit
 - Headless (software GL, so fps are a floor, not a device figure): desktop full 7.9-8.5 fps (default protection steps down to lite at ~22 fps), desktop medium 18-19, 390x844 19 (page 41), 844x390 10. Route test: all 14 rooms reached by click (desktop) and tap (phone) with dolly 601-730 ms; skip by Esc/click lands in ~1-5 ms; failsafe fires at 0.8-0.9 s with frames frozen.
 - Not verified: real-device fps, real GPU reflections quality, long sessions, screen-reader pass of the Explore button.
 - sw.js cache name bumped to crystal-graphics-v8.
+
+## V17 remaster pack (hand-merged, NOT installed)
+- `install_v17.py --apply` was not run. The dry run targets the real `index.html` (not a stale root styles.css) but `--apply` would overwrite 7 live files (`audio/casinoAudio.js`, `graphics/{gpuRecovery,lobby,mobileEngine,performanceEngine}.js`, `v14/{render.css,renderer.mjs}`; `lobby.js` exports `THREE_URL`/`lobby3DSkipReason` that the V15 cinematic lobby needs), inject its own tags and add an "Explore 3D casino" button that mounts a second WebGL room with a second Three copy.
+- Merged: only the phone lobby grid (2 columns between 341px and 600px, `css/lobby.css`; 1 column at 340px and below as before). Everything else in `remaster.css` is already matched or exceeded by the live css/*.css; its roulette rules are the V16 pack again and would break the wheel.
+- Not merged: v17 integrate.mjs, v15 environment.mjs, pack audio panel (duplicates Settings sound controls), releaseMonitor/master modules.
+- sw cache bumped to crystal-graphics-v10. Static test: server/test_v23_v17_remaster.py.

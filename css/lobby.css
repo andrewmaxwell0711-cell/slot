@@ -184,3 +184,11 @@ body.view-slots #game-stage { display: none !important; }
 .crystal-lobby-hint.is-static { margin-left: auto; font-size: 11px; opacity: .85; }
 @media (prefers-reduced-motion: reduce) { .lobby-3d-slot { display: none !important; } }
 html.reduce-motion .lobby-3d-slot { display: none !important; }
+
+/* V17 (from the V17 remaster pack, hand-merged): two-column game tiles on phones instead of one 230px-tall tile per row.
+   Under 341px (and in the pack's own rule) it stays one column. Tile art, tags and ribbons are unchanged. */
+@media (max-width: 600px) and (min-width: 341px) {
+  .lobby-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .lobby-grid .tile-copy h3 { font-size: .92rem; }
+  .lobby-grid .tile-copy p { font-size: .68rem; line-height: 1.3; }
+}
