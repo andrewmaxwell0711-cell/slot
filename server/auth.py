@@ -688,6 +688,9 @@ def _delete_player_rows(conn, player_id: str) -> None:
         "leaderboard_payouts",
     ):
         conn.execute(f"DELETE FROM {table} WHERE player_id = ?", (player_id,))
+    import playtime
+
+    playtime.delete_rows(conn, player_id)
     conn.execute("DELETE FROM players WHERE id = ?", (player_id,))
 
 

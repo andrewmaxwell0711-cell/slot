@@ -45,9 +45,10 @@ import clubs  # noqa: E402
 import season  # noqa: E402
 import live_events  # noqa: E402
 import events  # noqa: E402
+import playtime  # noqa: E402
 
 PLAYER_COOKIE = "fr_player"
-ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "sw.js"}
+ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "playtime.js", "sw.js"}
 PORT = int(os.environ.get("PORT", "8765"))
 
 
@@ -161,6 +162,60 @@ def ensure_player() -> None:
     else:
         g.player_id = g.guest_id
         # already ensured above
+
+
+# --- Responsible play: cool-off enforcement -------------------------------------------------
+# While a player is on a break these POST routes refuse (HTTP 403, on_break=true): every game /
+# bet endpoint, the coin shop checkout, and every free-coin claim (daily, hourly, missions,
+# clubs, season, events). ledger._take_stake / _take_coins / claim_daily / claim_hourly repeat
+# the check inside their transactions, so a bet can never slip through a race.
+# Deliberately NOT blocked: a Stripe payment that was already completed (GET /shop/success and
+# the signed webhook still credit it once - refusing would keep the money and not deliver the
+# coins), collecting an existing gamble win, abandoning an open hand, reading balances, and
+# changing responsible-play settings. Every other POST route must appear in one of the two sets;
+# test_playtime.py fails if a new route is added without a decision.
+BREAK_BLOCKED_RULES = frozenset({
+    "/api/spin",
+    "/api/gamble",
+    "/api/side/<game>",
+    "/api/shop/checkout",
+    "/api/bonus/daily",
+    "/api/bonus/hourly",
+    "/api/missions/claim",
+    "/api/clubs/claim",
+    "/api/season/claim",
+    "/api/events/claim",
+})
+BREAK_ALLOWED_POST_RULES = frozenset({
+    "/api/auth/google", "/api/auth/logout", "/api/auth/merge", "/api/auth/delete",
+    "/api/prefs", "/api/errors", "/api/profile", "/api/theme",
+    "/api/clubs", "/api/clubs/join", "/api/clubs/leave", "/api/clubs/chat",
+    "/api/gamble/collect", "/api/side/cancel", "/api/stripe/webhook",
+    "/api/playtime/settings", "/api/playtime/ack", "/api/playtime/break",
+})
+# Routes that count as "playing" for session tracking.
+PLAY_RULES = frozenset({"/api/spin", "/api/gamble", "/api/side/<game>"})
+
+
+@app.before_request
+def enforce_cool_off():
+    rule = request.url_rule.rule if request.url_rule else ""
+    if request.method != "POST" or rule not in BREAK_BLOCKED_RULES:
+        return None
+    player_id = getattr(g, "player_id", None)
+    if not player_id:
+        return None
+    until = playtime.break_end_for(player_id)
+    if until is not None:
+        return jsonify(playtime.OnBreak(until).payload()), 403
+    if rule in PLAY_RULES:
+        playtime.touch(player_id)
+    return None
+
+
+@app.errorhandler(playtime.OnBreak)
+def on_break(exc):
+    return jsonify(exc.payload()), 403
 
 
 _GZIP_TYPES = (
@@ -404,6 +459,18 @@ def terms_page():
     )
 
 
+
+@app.get("/responsible-play")
+def responsible_play_page():
+    return render_template(
+        "legal.html",
+        title="Responsible Play",
+        description="Crystal Casino responsible play: session reminders, taking a break and where to get help. Social casino, 18+, coins have no cash value.",
+        body=legal.responsible_play_html(),
+        notice=game.SIMULATED_GAMBLING,
+    )
+
+
 @app.get("/styles.css")
 def styles():
     return send_from_directory(ROOT, "styles.css")
@@ -461,6 +528,11 @@ def clubs_js():
 @app.get("/season.js")
 def season_js():
     return send_from_directory(ROOT, "season.js")
+
+
+@app.get("/playtime.js")
+def playtime_js():
+    return send_from_directory(ROOT, "playtime.js")
 
 @app.get("/events.js")
 def events_js():
@@ -543,10 +615,12 @@ def api_auth_google():
     except Exception:
         return _json_error("Could not verify Google sign-in", 401)
     guest_id = getattr(g, "guest_id", None) or g.player_id
+    guest_break = playtime.break_end_for(guest_id)
     account = auth.upsert_account_from_google(profile, guest_id)
     session = auth.create_session(account["id"])
     g.account = account
     g.player_id = account["player_id"]
+    playtime.carry_break(g.player_id, guest_break)  # a guest break follows the player into the account
     g.csrf_token = session["csrf_token"]
     g.set_session_cookie = session
     return jsonify(_public_snap(ledger.snapshot(g.player_id), include_config=True))
@@ -559,7 +633,9 @@ def api_auth_logout():
         return err
     auth.revoke_session(request.cookies.get(auth.SESSION_COOKIE))
     g.clear_session_cookie = True
+    account_break = playtime.break_end_for(g.player_id)
     _become_fresh_guest()
+    playtime.carry_break(g.player_id, account_break)  # signing out does not end a break
     return jsonify(_public_snap(ledger.snapshot(g.player_id), include_config=True))
 
 
@@ -569,12 +645,14 @@ def api_auth_merge():
     if err:
         return err
     guest_id = getattr(g, "guest_id", None)
+    guest_break = playtime.break_end_for(guest_id) if guest_id else None
     try:
         account = auth.merge_guest(g.account["id"], guest_id)
     except ValueError as exc:
         return _json_error(str(exc), 400)
     g.account = account
     g.player_id = account["player_id"]
+    playtime.carry_break(g.player_id, guest_break)
     # Replace the merged guest cookie so it cannot be merged again.
     g.guest_id = str(uuid.uuid4())
     g.set_player_cookie = True
@@ -587,12 +665,14 @@ def api_auth_delete():
     err = _require_signed_in_csrf()
     if err:
         return err
+    account_break = playtime.break_end_for(g.player_id)
     try:
         auth.delete_account(g.account["id"])
     except ValueError as exc:
         return _json_error(str(exc), 400)
     g.clear_session_cookie = True
     _become_fresh_guest()
+    playtime.carry_break(g.player_id, account_break)
     return jsonify(_public_snap(ledger.snapshot(g.player_id), include_config=True))
 
 
@@ -613,6 +693,39 @@ def api_prefs_set():
         prefs.ensure_schema(conn)
         state = prefs.set_tutorial(conn, g.player_id, tut or {})
     return jsonify({"tutorial": state})
+
+
+
+@app.get("/api/playtime")
+def api_playtime_get():
+    return jsonify(playtime.status(g.player_id))
+
+
+def _playtime_call(fn, *args):
+    try:
+        return jsonify(fn(g.player_id, *args))
+    except playtime.Unavailable as exc:
+        return _json_error(str(exc), 503)
+    except playtime.BadRequest as exc:
+        return _json_error(str(exc), 400)
+
+
+@app.post("/api/playtime/settings")
+def api_playtime_settings():
+    data = request.get_json(silent=True) or {}
+    return _playtime_call(playtime.set_reminder_minutes, data.get("reminder_minutes"))
+
+
+@app.post("/api/playtime/ack")
+def api_playtime_ack():
+    data = request.get_json(silent=True) or {}
+    return _playtime_call(playtime.acknowledge_reminder, str(data.get("action") or ""))
+
+
+@app.post("/api/playtime/break")
+def api_playtime_break():
+    data = request.get_json(silent=True) or {}
+    return _playtime_call(playtime.start_break, data.get("duration"), data.get("confirm"))
 
 
 @app.post("/api/errors")
