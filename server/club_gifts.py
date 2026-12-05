@@ -431,6 +431,8 @@ def claim_gift(player: str, gift_id: str, key: str | None = None) -> dict[str, A
     with ledger.transaction() as conn:
         ensure_schema(conn)
         ledger.lock_player(conn, player)
+        import playtime
+        playtime.check_break(conn, player, lock=True)  # cool-off: gift claims are free-coin claims
         row = conn.execute(
             "SELECT * FROM club_gifts WHERE id = ? AND recipient_id = ? FOR UPDATE",
             (str(gift_id or ""), player),
@@ -472,6 +474,8 @@ def claim_all(player: str, key: str | None = None) -> dict[str, Any]:
     with ledger.transaction() as conn:
         ensure_schema(conn)
         ledger.lock_player(conn, player)
+        import playtime
+        playtime.check_break(conn, player, lock=True)  # cool-off: gift claims are free-coin claims
         if key:
             done = conn.execute(
                 "SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS amt FROM club_gifts "

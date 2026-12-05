@@ -1,6 +1,6 @@
 # Crystal Casino — Capacitor Android wrapper
 
-Branch `android/capacitor` (off `graphics/roulette-premium`). Nothing here touches `main` or the live site.
+Branch `android/capacitor` (off `graphics/roulette-premium`). Only the server parts (Capacitor CORS + Play Billing verify) and this doc are on `main` (release 2026-12-06); the native project stays on the branch.
 
 ## Build a debug APK (Linux/macOS/Windows)
 

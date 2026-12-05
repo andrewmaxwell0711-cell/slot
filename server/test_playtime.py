@@ -416,6 +416,8 @@ class EnforcementTests(Base):
             ("/api/clubs/claim", {}),
             ("/api/season/claim", {"tier": 1, "track": "free"}),
             ("/api/events/claim", {"event_id": "x"}),
+            ("/api/clubs/gifts/claim", {"gift_id": "x"}),
+            ("/api/clubs/gifts/claim-all", {}),
         ]
         for g in side.GAMES:
             reqs.append((f"/api/side/{g}", {"bet": 100, "coins": 100, "bets": [{"type": "red", "coins": 100}], "action": "deal"}))
