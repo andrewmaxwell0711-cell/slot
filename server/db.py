@@ -163,7 +163,9 @@ class Cursor:
 
     @property
     def rowcount(self) -> int:
-        return int(getattr(self._cur, "rowcount", -1) or -1)
+        # 0 must stay 0 ("no row inserted/updated") — callers use it for idempotency guards.
+        rc = getattr(self._cur, "rowcount", -1)
+        return -1 if rc is None else int(rc)
 
     def close(self) -> None:
         try:
