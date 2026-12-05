@@ -12,7 +12,7 @@ const STATIC_EXTENSIONS = /\.(css|js|mjs|webp|png|jpg|jpeg|svg|woff2|glb|ktx2|hd
 // Root files served by Flask (see ALLOWED_STATIC in server/app.py). sw.js itself is excluded.
 const ROOT_FILES = new Set([
     "/styles.css", "/fx.css", "/app.js", "/gems.js", "/lobby.js", "/casino.js", "/errors.js",
-    "/settings.js", "/fx.js", "/clubs.js", "/season.js", "/events.js", "/manifest.webmanifest"
+    "/settings.js", "/fx.js", "/clubs.js", "/season.js", "/events.js", "/playtime.js", "/manifest.webmanifest"
 ]);
 
 // App routes that all serve the same static index.html (SPA_PAGES in server/app.py).

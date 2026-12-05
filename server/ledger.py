@@ -14,6 +14,7 @@ from typing import Any, Callable, Iterator
 from zoneinfo import ZoneInfo
 
 import db as dbmod
+import playtime
 
 from game import jackpot_roll as game_jackpot_roll
 from game import settle_steps as game_settle_steps
@@ -127,6 +128,7 @@ def init_db(conn: Any | None = None) -> None:
     baccarat.ensure_schema(c)
     import prefs
     prefs.ensure_schema(c)
+    playtime.ensure_schema(c)
     import clubs
     clubs.ensure_schema(c)
     import club_gifts
@@ -446,6 +448,7 @@ def claim_daily(player_id: str) -> dict[str, Any]:
     today = datetime.now(PERTH).date().isoformat()
     with transaction() as conn:
         lock_player(conn, player_id)
+        playtime.check_break(conn, player_id, lock=True)
         status = _bonus_status(conn, player_id)
         if not status["daily_available"]:
             raise BonusUnavailable("Daily bonus already claimed — come back tomorrow")
@@ -474,6 +477,7 @@ def claim_hourly(player_id: str) -> dict[str, Any]:
     ensure_player(player_id)
     with transaction() as conn:
         lock_player(conn, player_id)
+        playtime.check_break(conn, player_id, lock=True)
         status = _bonus_status(conn, player_id)
         if not status["hourly_available"]:
             raise BonusUnavailable(
@@ -576,6 +580,7 @@ def _take_stake(conn: Any, player_id: str, amount_units: float, kind: str, note:
     coins = to_coins(amount_units)
     if coins <= 0:
         raise ValueError("Invalid bet")
+    playtime.check_break(conn, player_id, lock=True)  # cool-off: every slot/gamble stake passes here
     if _coin_balance(conn, player_id) < coins:
         raise ValueError("Not enough coins — claim a free bonus or buy coins in the shop")
     _debit(conn, player_id, COIN_ASSET, coins)
@@ -778,6 +783,7 @@ def _take_coins(conn: Any, player_id: str, coins: int, kind: str, note: str) -> 
     coins = int(coins)
     if coins <= 0:
         raise ValueError("Invalid bet")
+    playtime.check_break(conn, player_id, lock=True)  # cool-off: every side-game stake passes here
     if _coin_balance(conn, player_id) < coins:
         raise ValueError("Not enough coins — claim a free bonus or buy coins in the shop")
     _debit(conn, player_id, COIN_ASSET, coins)
