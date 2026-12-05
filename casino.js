@@ -56,6 +56,9 @@
   let kenoCount = 5;
 
   function money(n) { return CC() ? CC().money(n) : String(n); }
+  // V8: neutral presentation sounds (assets/audio). Called only after the server outcome is
+  // revealed in the animation; the same 'result' sound plays for wins, losses and pushes.
+  function audioPlay(name) { try { if (window.CrystalAudio) window.CrystalAudio.play(name); } catch (e) { /* sound only */ } }
   function sfx(name, ...a) { const s = CC() && CC().sfx; if (s && s[name]) s[name](...a); }
   function toast(msg, err) { if (CC() && CC().toast) CC().toast(msg, err); }
   async function api(path, body) {
@@ -65,7 +68,11 @@
 
   function parsePath() {
     const raw = (location.hash || "").replace(/^#/, "");
-    const path = raw.startsWith("/") ? raw : "/" + raw;
+    let path = raw.startsWith("/") ? raw : (raw ? "/" + raw : "");
+    if (!path || path === "/") {
+      const pn = (location.pathname || "/").replace(/\/+$/, "") || "/";
+      if (pn && pn !== "/") path = pn;
+    }
     if (!path || path === "/") return "/home";
     return path.replace(/\/+$/, "") || "/home";
   }
@@ -90,8 +97,16 @@
   async function apply() {
     const path = parsePath();
     const prev = currentPath;
+    if (prev && prev !== path && window.CrystalFX) CrystalFX.viewTransition();
+    if (prev && prev !== path && window.CrystalMotion) CrystalMotion.dispose(); // V13: stop this view's animations / particles
+    if (prev && prev !== path && window.CrystalPreview) CrystalPreview.dispose(); // V14: drop the slots showcase WebGL context
     const tablePaths = new Set(["/roulette","/blackjack","/war","/highcard","/mines","/scratch","/dice","/videopoker","/threecard","/poker/video","/poker/three","/baccarat","/keno"]);
-    if (tablePaths.has(prev) && prev !== path) await leaveTable();
+    if (prev === "/roulette" && path !== "/roulette") destroyPremiumWheel(); // release GPU resources
+    if (tablePaths.has(prev) && prev !== path) {
+      await leaveTable();
+      // A newer navigation ran while we were waiting; it owns the screen now.
+      if (parsePath() !== path) return;
+    }
     currentPath = path;
 
     const SLOT_PATHS = { "/slots": "crystal", "/dragon": "dragon", "/pharaoh": "pharaoh", "/neon": "neon" };
@@ -99,6 +114,9 @@
     if (SLOT_PATHS[path]) view = "slots";
     else if (path === "/lobby" || path === "/games") view = "lobby";
     else if (path === "/profile") view = "profile";
+    else if (path === "/clubs") view = "clubs";
+    else if (path === "/season") view = "season";
+    else if (path === "/events") view = "events";
     else if (path === "/home" || path === "/") view = "home";
     else view = "table";
 
@@ -107,12 +125,31 @@
     document.body.classList.toggle("view-slots", view === "slots");
     document.body.classList.toggle("view-table", view === "table");
     document.body.classList.toggle("view-profile", view === "profile");
+    document.body.classList.toggle("view-clubs", view === "clubs");
+    document.body.classList.toggle("view-season", view === "season");
+    document.body.classList.toggle("view-events", view === "events");
+    const html = document.documentElement;
+    html.classList.toggle("view-home", view === "home");
+    html.classList.toggle("view-lobby", view === "lobby");
+    html.classList.toggle("view-slots", view === "slots");
+    html.classList.toggle("view-table", view === "table");
+    html.classList.toggle("view-profile", view === "profile");
+    html.classList.toggle("view-clubs", view === "clubs");
+    html.classList.toggle("view-season", view === "season");
+    html.classList.toggle("view-events", view === "events");
+    if (window.loadViewCss) window.loadViewCss(view);
+    const gameId = (SLOT_PATHS[path] || (path || "").replace(/^\//, "")).replace(/[^a-z0-9-]/g, "");
+    if (view === "slots") noteRecent({ "/slots": "slots", "/dragon": "dragon", "/pharaoh": "pharaoh", "/neon": "neon" }[path] || "slots");
+    else if (view === "table" && gameId && gameId !== "home") noteRecent(gameId);
 
-    const home = $("#home"), lobby = $("#lobby"), stage = $("#game-stage"), profile = $("#profile-page");
+    const home = $("#home"), lobby = $("#lobby"), stage = $("#game-stage"), profile = $("#profile-page"), clubsPage = $("#clubs-page"), seasonPage = $("#season-page"), eventsPage = $("#events-page");
     if (home) home.hidden = view !== "home";
     if (lobby) lobby.hidden = view !== "lobby";
     if (stage) stage.hidden = view !== "table";
     if (profile) profile.hidden = view !== "profile";
+    if (clubsPage) clubsPage.hidden = view !== "clubs";
+    if (seasonPage) seasonPage.hidden = view !== "season";
+    if (eventsPage) eventsPage.hidden = view !== "events";
 
     $$(".view-nav button").forEach((b) => {
       const r = b.dataset.route || b.dataset.view;
@@ -123,9 +160,28 @@
       b.classList.toggle("active", (r === "home" && view === "home") || (r === "lobby" && (view === "lobby" || view === "table" || view === "slots")));
     });
 
-    if (view === "lobby") renderLobby();
-    if (view === "home") renderHomeFeatures();
-    if (view === "table") openRoute(path);
+    if (view === "clubs" && window.CrystalClubs && window.CrystalClubs.load) {
+      window.CrystalClubs.load().catch(() => { /* clubs page will toast on action */ });
+    }
+    if (view === "season" && window.CrystalSeason && window.CrystalSeason.load) {
+      window.CrystalSeason.load().catch(() => { /* season page will toast on action */ });
+    }
+    if (view === "events" && window.CrystalEvents && window.CrystalEvents.load) {
+      window.CrystalEvents.load().catch(() => { /* events page will toast on action */ });
+    }
+    if (view === "lobby") { renderLobby(); mountLobby3D(); } else disposeLobby3D();
+    if (view === "home") {
+      document.querySelectorAll("#hero-carousel img.hero-bg").forEach(function (img) {
+        if (img.dataset.src && !img.getAttribute("src")) img.src = img.dataset.src;
+      });
+      renderHomeFeatures();
+    }
+    if (view === "table") {
+      openRoute(path);
+      if (path !== "/poker" && CC() && CC().maybeTableTutorial) {
+        setTimeout(() => { try { CC().maybeTableTutorial(); } catch (e) { /* tutorial only */ } }, 450);
+      }
+    }
     if (view === "slots") {
       if (CC() && CC().applySlotTheme) CC().applySlotTheme(SLOT_PATHS[path] || "crystal");
       if (CC() && CC().relayout) {
@@ -133,12 +189,15 @@
           requestAnimationFrame(() => { try { CC().relayout(); } catch (e) { /* layout only */ } });
         });
       }
-    } else if (CC() && CC().applySlotTheme) {
-      CC().applySlotTheme("crystal");
+      if (window.CrystalPreview) CrystalPreview.sync();
+    } else {
+      if (window.CrystalPreview) CrystalPreview.dispose();
+      if (CC() && CC().applySlotTheme) CC().applySlotTheme("crystal");
     }
   }
 
   function openRoute(path) {
+    if (window.CrystalFX) CrystalFX.viewTransition();
     if (path === "/roulette") paintRoulette({});
     else if (path === "/blackjack") paintBJ({});
     else if (path === "/poker") paintPokerMenu();
@@ -155,8 +214,7 @@
   }
 
   function start() {
-    if (!location.hash) location.hash = "#/home";
-    else apply();
+    apply();
   }
 
   function refreshHud(s) {
@@ -195,13 +253,37 @@
     }
   }
 
+  const RECENT_KEY = "crystal-casino-recent-v12";
+  function noteRecent(id) {
+    if (!id) return;
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch (e) { list = []; }
+    if (!Array.isArray(list)) list = [];
+    list = [id, ...list.filter((x) => x !== id)].slice(0, 8);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) { /* quota */ }
+  }
+  function recentIds() {
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch (e) { return []; }
+  }
+  const TILE_PREVIEWS = {
+    slots: ["/assets/symbols/emerald.webp", "/assets/symbols/sapphire.webp", "/assets/symbols/greentea.webp"],
+    dragon: ["/assets/themes/dragon/wild.webp", "/assets/themes/dragon/scatter.webp", "/assets/themes/dragon/emerald.webp"],
+    pharaoh: ["/assets/themes/pharaoh/wild.webp", "/assets/themes/pharaoh/scatter.webp", "/assets/themes/pharaoh/emerald.webp"],
+    neon: ["/assets/themes/neon/wild.webp", "/assets/themes/neon/scatter.webp", "/assets/themes/neon/emerald.webp"],
+  };
+  function tilePreview(g) {
+    const srcs = TILE_PREVIEWS[g && g.id];
+    if (!srcs) return "";
+    return `<span class="tile-preview" aria-hidden="true">${srcs.map((s) => `<img src="${s}" width="22" height="22" alt="" loading="lazy" decoding="async" />`).join("")}</span>`;
+  }
   function tileArt(g, cls) {
+    if (!g) return "";
     const ribbon = g.ribbon ? `<span class="ribbon ${g.ribbon}">${g.ribbonLabel || g.ribbon.toUpperCase()}</span>` : "";
     const img = g.artSm || g.art
-      ? `<img class="tile-art" src="${g.artSm || g.art}" srcset="${g.artSm ? g.artSm + " 400w, " : ""}${g.art} 800w" sizes="(max-width: 720px) 50vw, 280px" alt="" loading="lazy" decoding="async" />`
+      ? `<img class="tile-art" src="${g.artSm || g.art}" srcset="${g.artSm ? g.artSm + " 400w" : g.art + " 800w"}" sizes="180px" width="400" height="250" alt="" loading="lazy" decoding="async" />`
       : `<span class="glyph">${g.glyph}</span>`;
     return `<a class="${cls}" href="#/${g.id}" data-game="${g.id}">
-        <div class="tile-media">${img}<span class="tile-shine" aria-hidden="true"></span>${ribbon}</div>
+        <div class="tile-media">${img}<span class="tile-shine" aria-hidden="true"></span>${tilePreview(g)}${ribbon}</div>
         <div class="tile-copy"><h3>${g.name}</h3><p>${g.tag}</p></div>
       </a>`;
   }
@@ -218,10 +300,62 @@
   function renderLobby() {
     const grid = $("#lobby-grid");
     if (!grid) return;
-    grid.innerHTML = CATS.map((cat) => {
+    const rec = recentIds().map((id) => TILES.find((t) => t.id === id)).filter(Boolean);
+    const recent = rec.length
+      ? `<div class="recent-row"><h3>Recently played</h3><div class="recent-scroller">${rec.map((g) => tileArt(g, "lobby-card lobby-tile")).join("")}</div></div>`
+      : `<div class="recent-row recent-empty"><h3>Recently played</h3><p>Play a game and it will show up here. Coins have no cash value.</p></div>`;
+    grid.innerHTML = recent + CATS.map((cat) => {
       const tiles = TILES.filter((t) => t.cat === cat).map((g) => tileArt(g, "lobby-card lobby-tile"));
       return `<div class="lobby-cat"><h3 class="cat-label">${cat}</h3><div class="lobby-grid">${tiles.join("")}</div></div>`;
     }).join("");
+    bindLobbyPreviewPress();
+  }
+
+  // V9 3D lobby showcase above the tiles (skipped on reduced motion, Save-Data and Low; the tiles
+  // remain the accessible navigation). All 14 games map to their real routes.
+  let lobby3D = null, lobby3DLoad = 0;
+  async function mountLobby3D() {
+    disposeLobby3D();
+    const host = $("#lobby-3d");
+    if (!host) return;
+    const load = ++lobby3DLoad;
+    try {
+      const mod = await import("/assets/graphics/lobby.js");
+      if (load !== lobby3DLoad || parsePath() !== "/lobby" && parsePath() !== "/games") return;
+      lobby3D = mod.mountCasinoLobby(host, {
+        games: TILES.map((t) => ({ id: t.id, label: t.name })).filter((g, i, a) => a.findIndex((x) => x.id === g.id) === i),
+        onSelect: (id) => go("/" + id),
+      });
+      const tiles = $("#lobby-grid");
+      if (tiles && !tiles.dataset.lobby3d) {
+        tiles.dataset.lobby3d = "1";
+        const focus = (e) => { const a = e.target.closest && e.target.closest("[data-game]"); if (a && lobby3D) lobby3D.focus(a.dataset.game); };
+        tiles.addEventListener("pointerover", focus);
+        tiles.addEventListener("focusin", focus);
+      }
+    } catch (error) { console.warn("3D lobby unavailable; using the game tiles.", error); }
+  }
+  function disposeLobby3D() {
+    lobby3DLoad++;
+    if (lobby3D) { lobby3D.dispose(); lobby3D = null; }
+    const host = $("#lobby-3d");
+    if (host) host.hidden = true;
+  }
+  window.addEventListener("crystal:graphics", () => { if (document.body.classList.contains("view-lobby")) mountLobby3D(); });
+
+  let lobbyPreviewBound = false;
+  function bindLobbyPreviewPress() {
+    const root = $("#lobby") || $("#lobby-grid");
+    if (!root || lobbyPreviewBound) return;
+    lobbyPreviewBound = true;
+    const mark = (el, on) => {
+      const tile = el && el.closest && el.closest(".lobby-tile, .lobby-card");
+      if (tile) tile.classList.toggle("is-press", !!on);
+    };
+    root.addEventListener("pointerdown", (e) => mark(e.target, true));
+    root.addEventListener("pointerup", (e) => mark(e.target, false));
+    root.addEventListener("pointerleave", (e) => mark(e.target, false));
+    root.addEventListener("pointercancel", (e) => mark(e.target, false));
   }
 
   function stage(title, html, backHref) {
@@ -229,22 +363,44 @@
     const back = $("#btn-stage-back");
     if (back) back.setAttribute("href", backHref || "#/lobby");
     const body = $("#stage-body");
+    destroyPremiumWheel(); // free the 3D wheel before its page is replaced
     if (body) body.innerHTML = html;
     return body;
   }
 
+  // V6 unified graphics (assets/graphics/crystalGraphics.js): canvas-drawn Crystal card faces
+  // and backs when available, the existing DOM cards otherwise. Court cards keep our royal art.
+  const CG = () => window.CrystalGraphics || null;
+  const ART = () => (window.CrystalArt && window.CrystalArt.flat() ? window.CrystalArt : null);
+  function cardBackSrc() {
+    const A = ART(), G = CG();
+    return A ? A.cardBack() : G ? G.cardGraphic(null, null, true) : "/assets/cards/back.webp";
+  }
   function cardHTML(c, i) {
+    const G = CG();
+    const A = ART(); // V12 "Crystal flat" art set, or null for Premium
     if (!c || c.hidden || c.suit === "back") {
-      return `<div class="pcard back" style="animation-delay:${(i||0)*70}ms"><img class="card-back-art" src="/assets/cards/back.webp" alt="" /></div>`;
+      // Face-down: the shared back only. Nothing about the hidden card reaches the DOM.
+      const back = A ? A.cardBack() : G ? G.cardGraphic(null, null, true) : "/assets/cards/back.webp";
+      return `<div class="pcard back crystal-card${A ? " art-flat" : ""} fx-deal" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms"><img class="card-back-art" src="${back}" alt="Face-down card" draggable="false" /></div>`;
     }
     const red = c.colour === "red" || c.suit === "hearts" || c.suit === "diamonds";
     const suit = SUIT[c.suit] || c.suit;
     const rank = String(c.rank);
     const court = ["J", "Q", "K", "A"].includes(rank);
+    const flatFace = A ? A.card(rank, c.suit) : null; // revealed cards only: hidden ones returned above
+    if (flatFace) {
+      return `<div class="pcard crystal-card art-flat fx-deal ${red ? "red" : "black"}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms" role="img" aria-label="${rank} of ${c.suit}">
+        <img class="card-face-art" src="${flatFace}" alt="" draggable="false" /></div>`;
+    }
+    if (G && !court && G.suitKey(c.suit)) {
+      return `<div class="pcard crystal-card fx-deal ${red ? "red" : "black"}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms" role="img" aria-label="${rank} of ${c.suit}">
+        <img class="card-face-art" src="${G.cardGraphic(rank, c.suit)}" alt="" draggable="false" /></div>`;
+    }
     const mid = court
       ? `<img class="court-art" src="/assets/cards/royal-${rank}.webp" alt="" />`
       : `<span class="pip">${suit}</span>`;
-    return `<div class="pcard ${red ? "red" : "black"}${court ? " court" : ""}" style="animation-delay:${(i||0)*70}ms">
+    return `<div class="pcard fx-deal ${red ? "red" : "black"}${court ? " court" : ""}${G ? " crystal-card crystal-dom" : ""}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms">
       <span class="corner tl"><b class="r">${rank}</b><i class="s">${suit}</i></span>
       ${mid}
       <span class="corner br"><b class="r">${rank}</b><i class="s">${suit}</i></span>
@@ -256,9 +412,14 @@
     return String(n);
   }
 
+  // Chip colours for the V6 drawn chips (value + "COINS" on every chip).
+  const CHIP_COLOURS = { 100: "#e7e2d6", 500: "#1d4ed8", 1000: "#0b7a3b", 5000: "#c2410c", 10000: "#9b1622", 25000: "#6d28d9", 50000: "#b8860b" };
   function chipRack(extra) {
-    return `<div class="chip-rack" role="group" aria-label="Chip denominations">
+    const G = CG();
+    const A = ART(); // V12 chips have no number: the value and COINS are drawn over them
+    return `<div class="chip-rack${G || A ? " has-art" : ""}${A ? " art-flat" : ""}" role="group" aria-label="Chip denominations">
       ${CHIPS.map((n) => `<button type="button" class="chip c${n} ${n === chip ? "on" : ""}" data-chip="${n}" aria-label="${n.toLocaleString("en-US")} coins">
+        ${A && A.chip(n) ? `<img class="chip-art" src="${A.chip(n)}" alt="" draggable="false" />${A.chipFaceHTML(n)}` : G ? `<img class="chip-art" src="${G.chipGraphic(chipLabel(n), CHIP_COLOURS[n] || "#141414")}" alt="" draggable="false" />` : ""}
         <span class="chip-edge" aria-hidden="true"></span>
         <span class="chip-inlay">${chipLabel(n)}</span>
       </button>`).join("")}
@@ -269,8 +430,15 @@
     root.querySelectorAll("[data-chip]").forEach((b) => b.addEventListener("click", () => {
       chip = Number(b.dataset.chip);
       sfx("chip");
+      if (window.CrystalFX) CrystalFX.vibrate(CrystalFX.HAPTIC.chip);
       root.querySelectorAll("[data-chip]").forEach((x) => x.classList.toggle("on", Number(x.dataset.chip) === chip));
     }));
+  }
+
+  function tossFromChip(toEl) {
+    if (!toEl || !window.CrystalFX || !CrystalFX.tossChip) return;
+    const from = document.querySelector(".chip-rack .chip.on, .chip.on");
+    if (from) CrystalFX.tossChip(from, toEl);
   }
 
   function infoPanel(id, title, body) {
@@ -295,6 +463,35 @@
     root.querySelectorAll(".game-info").forEach((el) => el.addEventListener("click", (e) => {
       if (e.target === el) el.hidden = true;
     }));
+  }
+
+
+  function isTableNatural(st) {
+    if (!st) return false;
+    if (st.natural) return true;
+    if (Array.isArray(st.hands) && st.hands.some((h) => h && (h.result === "blackjack" || (h.blackjack && Number(h.payout) > Number(h.bet || 0))))) return true;
+    return false;
+  }
+
+  function maybeTableWinBeat(st, title) {
+    if (!st) return;
+    audioPlay("result"); // round finished and revealed: one neutral cue, win or lose
+    const payout = Number(st.payout || 0);
+    const spent = Number(st.bet != null ? st.bet : 0) + Number(st.ante || 0) + Number(st.play || 0) + Number(st.pair_plus || 0);
+    const net = st.net != null ? Number(st.net) : (payout - spent);
+    if (!(net > 0 && payout > 0)) return; // never celebrate a loss or a push
+    // V13: a small particle burst, only when the round paid more than the stake (CrystalMotion re-checks).
+    if (window.CrystalMotion) CrystalMotion.tableBurst(document.querySelector(".felt-table, #stage-body"), { payout, bet: spent });
+    if (window.CrystalCasino && typeof CrystalCasino.tableWinBeat === "function") {
+      CrystalCasino.tableWinBeat({
+        amountAud: payout,
+        net,
+        bet: spent,
+        title: title || "YOU WIN",
+        game: st.game || "",
+        natural: isTableNatural(st),
+      });
+    }
   }
 
   function resultBanner(text, kind, sub) {
@@ -344,7 +541,10 @@
   }
 
   // ---- Blackjack ----
+  let bjHoleHidden = false;
   function paintBJ(state) {
+    const holeWasHidden = bjHoleHidden;
+    bjHoleHidden = (state.dealer || []).some((c) => !c || c.hidden || c.suit === "back");
     const hands = (state.hands || []).map((h, i) => {
       const act = state.active === i && !state.done ? " active" : "";
       return `<div class="bj-hand${act}">
@@ -380,6 +580,11 @@
         </div>`)}
       </div>`);
     bindChips(root);
+    // V13: the server just revealed the dealer's hole card: turn it over (back -> face). Everything is already rendered.
+    if (holeWasHidden && !bjHoleHidden && window.CrystalMotion && (state.dealer || []).length >= 2) {
+      const hole = document.querySelector("#dealer-hand .pcard:nth-child(2)");
+      if (hole) CrystalMotion.revealFlip(hole, cardBackSrc()).catch(() => {});
+    }
     const deal = $("#bj-deal");
     if (deal) deal.addEventListener("click", () => bjAct("deal", chip));
     const rebet = $("#bj-rebet");
@@ -396,7 +601,10 @@
       const res = await api("/api/side/blackjack", body);
       applyCoins(res);
       if (action === "deal") lastBJ = betAmt || chip;
-      paintBJ(res.result || res.session || res);
+      const bjSt = res.result || res.session || res;
+      if (action === "deal") tossFromChip(document.getElementById("bj-circle") || document.querySelector(".bj-table"));
+      paintBJ(bjSt);
+      if (bjSt && bjSt.done) maybeTableWinBeat(bjSt, "BLACKJACK");
     } catch (err) { toast(err.message || "Failed", true); }
     finally { busy = false; }
   }
@@ -404,6 +612,188 @@
   // ---- Roulette: 3D wheel + responsive felt ----
   let wheelAngle = 0;
   let ballAngle = 0;
+
+  // Optional Three.js roulette wheel. If WebGL or the module fails to load, the SVG wheel stays visible.
+  let premiumWheel = null;
+  let premiumHost = null;
+  let premiumLoadId = 0;
+  let rlDealerTimer = 0;
+
+  // V4 dealer gestures. Presentation only: the server has already decided the outcome.
+  function dealerAction(name, loop = false) {
+      premiumWheel?.dealerAction?.(name, loop);
+  }
+
+  // V5 cinematic camera shots (no-ops with reduced motion or on the SVG wheel).
+  function cameraShot(name, duration) {
+      premiumWheel?.cameraShot?.(name, duration);
+  }
+
+  // V5 graphics preset from Settings (Auto picks Low/Medium on phones, High on desktop).
+  function graphicsQuality() {
+      const S = window.CrystalSettings;
+      if (!S || !S.resolveGraphics) return "medium";
+      return S.resolveGraphics(S.load().graphics);
+  }
+
+  // V7: Auto lets the performance engine step the preset (never above the device's Auto
+  // level); a preset picked in Settings switches that off. The last automatic level is kept
+  // for this browser session so a slow device does not restart on a preset it couldn't hold.
+  const AUTO_LEVEL_KEY = "crystal-graphics-auto-v7";
+  const LEVEL_ORDER = ["low", "medium", "high", "ultra"];
+  function graphicsMode() {
+      const S = window.CrystalSettings;
+      const pref = S && S.load ? S.load().graphics : "auto";
+      const automatic = S && S.graphicsAutomatic ? S.graphicsAutomatic(pref) : true;
+      const ceiling = graphicsQuality();
+      let quality = ceiling;
+      if (automatic) {
+          let saved = null;
+          try { saved = sessionStorage.getItem(AUTO_LEVEL_KEY); } catch (_) { /* private mode */ }
+          if (LEVEL_ORDER.indexOf(saved) >= 0 && LEVEL_ORDER.indexOf(saved) < LEVEL_ORDER.indexOf(ceiling)) quality = saved;
+      }
+      return { quality, automatic, ceiling };
+  }
+  function markGraphicsLevel(level) {
+      document.documentElement.dataset.graphics = level || "";
+  }
+  markGraphicsLevel(graphicsQuality());
+
+  // Settings changed the preset: rebuild the 3D wheel at the new quality (pose is preserved).
+  window.addEventListener("crystal:graphics", () => {
+      try { sessionStorage.removeItem(AUTO_LEVEL_KEY); } catch (_) { /* private mode */ }
+      markGraphicsLevel(graphicsQuality());
+      if (!premiumHost && !premiumWheel) return;
+      const mode = graphicsMode();
+      if (premiumWheel && premiumWheel.quality === mode.quality && premiumWheel.performance) {
+          // Same base preset (same antialias): switch automatic changes on/off (manual preset ->
+          // setAutomatic(false)) and, if Auto had stepped it, put the preset back live.
+          const perf = premiumWheel.performance;
+          perf.setAutomatic(mode.automatic);
+          perf.setCeiling(mode.ceiling);
+          if (premiumWheel.liveQuality !== mode.quality) perf.setQuality(mode.quality);
+          markGraphicsLevel(mode.quality);
+          return;
+      }
+      if (document.querySelector(".rl-table .wheel-box")) mountPremiumWheel();
+  });
+
+  function destroyPremiumWheel() {
+      premiumLoadId++;
+      clearTimeout(rlDealerTimer);
+      rlDealerTimer = 0;
+
+      if (premiumWheel) {
+          premiumWheel.dispose();
+          premiumWheel = null;
+      }
+
+      if (premiumHost) {
+          premiumHost.remove();
+          premiumHost = null;
+      }
+
+      document.querySelectorAll(".wheel-box")
+          .forEach(el => {
+              el.classList.remove("premium-active");
+          });
+  }
+
+  async function mountPremiumWheel(opts) {
+      const quiet = !!(opts && opts.quiet);
+
+      destroyPremiumWheel();
+
+      const box = document.querySelector(
+          ".rl-table .wheel-box"
+      );
+
+      if (!box) return;
+
+      const loadId = premiumLoadId;
+
+      let host = null;
+
+      try {
+
+          const module = await import(
+              "/assets/graphics/roulette3d.js"
+          );
+
+          if (
+              loadId !== premiumLoadId ||
+              !box.isConnected
+          ) return;
+
+          host = document.createElement("div");
+          host.className = "premium-wheel-host is-loading";
+
+          box.prepend(host);
+
+          const mode = graphicsMode();
+          const wheel = module.createRoulette3D(host, {
+              quality: mode.quality,
+              automatic: mode.automatic,
+              ceiling: mode.ceiling,
+              onQualityChange: (level) => {
+                  markGraphicsLevel(level);
+                  try { sessionStorage.setItem(AUTO_LEVEL_KEY, level); } catch (_) { /* private mode */ }
+              },
+              // GPU context lost: show the SVG wheel. setWheelPose keeps it on the server result.
+              onContextLost: () => {
+                  if (premiumWheel !== wheel) return;
+                  box.classList.remove("premium-active");
+                  host.hidden = true;
+              },
+              // Context back: rebuild a fresh 3D wheel at the current pose.
+              onContextRestored: () => {
+                  if (premiumWheel !== wheel || !box.isConnected) return;
+                  mountPremiumWheel({ quiet: true });
+              }
+          });
+          premiumWheel = wheel;
+          premiumHost = host;
+          markGraphicsLevel(mode.quality);
+
+          const radial = document.querySelector("#ball-rad");
+          const transform = radial?.getAttribute("transform") || "";
+          const match = transform.match(
+              /translate\(\s*220[,\s]+([-\d.]+)\s*\)/
+          );
+
+          premiumWheel.setPose(
+              wheelAngle,
+              ballAngle,
+              match ? Number(match[1]) : 40
+          );
+
+          // Keep the SVG wheel on screen until the 3D scene has its assets and compiled shaders.
+          const ok = await premiumWheel.ready;
+          if (!ok || loadId !== premiumLoadId || !box.isConnected || wheel.isContextLost?.()) return;
+          host.classList.remove("is-loading");
+          box.classList.add("premium-active");
+          if (quiet) return; // rebuilt after a GPU reset: no welcome shot
+          dealerAction("welcome"); // roulette page opened
+          cameraShot("dealer", 1.4);
+          clearTimeout(rlDealerTimer);
+          rlDealerTimer = setTimeout(() => { rlDealerTimer = 0; cameraShot("overview", 1.2); }, 2600);
+
+      } catch (error) {
+
+          console.warn(
+              "Premium graphics unavailable. Using SVG.",
+              error
+          );
+
+          if (premiumWheel) premiumWheel.dispose();
+          premiumWheel = null;
+
+          if (host) host.remove();
+          premiumHost = null;
+
+          box.classList.remove("premium-active");
+      }
+  }
   let wheelAnim = 0;
 
   const WHEEL_CX = 220, WHEEL_CY = 220;
@@ -484,30 +874,118 @@
         <div class="wheel-face">
           <svg viewBox="0 0 440 440" class="rl-wheel-svg" aria-hidden="true">
             <defs>
-              <radialGradient id="rlWood" cx="50%" cy="40%" r="60%">
-                <stop offset="0%" stop-color="#8a4e1a"/><stop offset="55%" stop-color="#5a2e0c"/><stop offset="100%" stop-color="#2a1406"/>
-              </radialGradient>
-              <linearGradient id="rlBrass" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#ffe9a8"/><stop offset="45%" stop-color="#d4a017"/><stop offset="100%" stop-color="#7a4e00"/>
-              </linearGradient>
-              <radialGradient id="rlTrack" cx="50%" cy="50%" r="50%">
-                <stop offset="70%" stop-color="#1a1208"/><stop offset="85%" stop-color="#3a2a14"/><stop offset="100%" stop-color="#0c0804"/>
-              </radialGradient>
-              <radialGradient id="rlRed" cx="35%" cy="30%" r="75%">
-                <stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#7f1d1d"/>
-              </radialGradient>
-              <radialGradient id="rlBlack" cx="35%" cy="30%" r="75%">
-                <stop offset="0%" stop-color="#3f3f46"/><stop offset="100%" stop-color="#09090b"/>
-              </radialGradient>
-              <radialGradient id="rlGreen" cx="35%" cy="30%" r="75%">
-                <stop offset="0%" stop-color="#22c55e"/><stop offset="100%" stop-color="#14532d"/>
-              </radialGradient>
-              <radialGradient id="rlTurret" cx="40%" cy="30%" r="70%">
-                <stop offset="0%" stop-color="#f6cf55"/><stop offset="40%" stop-color="#b9800f"/><stop offset="100%" stop-color="#3a2400"/>
-              </radialGradient>
-              <radialGradient id="rlBall" cx="32%" cy="28%" r="70%">
-                <stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#d4d4d8"/><stop offset="100%" stop-color="#52525b"/>
-              </radialGradient>
+
+                <!-- POLISHED MAHOGANY -->
+
+                <radialGradient id="rlWood"
+                    cx="34%" cy="24%" r="80%">
+
+                    <stop offset="0%" stop-color="#d19a5b"/>
+                    <stop offset="15%" stop-color="#92501e"/>
+                    <stop offset="35%" stop-color="#4d230d"/>
+                    <stop offset="50%" stop-color="#a0602d"/>
+                    <stop offset="68%" stop-color="#351507"/>
+                    <stop offset="85%" stop-color="#170904"/>
+                    <stop offset="100%" stop-color="#080301"/>
+
+                </radialGradient>
+
+                <!-- REFLECTIVE GOLD -->
+
+                <linearGradient id="rlBrass"
+                    x1="0%" y1="0%"
+                    x2="100%" y2="100%">
+
+                    <stop offset="0%" stop-color="#fffbe6"/>
+                    <stop offset="12%" stop-color="#f5db92"/>
+                    <stop offset="27%" stop-color="#a87724"/>
+                    <stop offset="40%" stop-color="#63400d"/>
+                    <stop offset="52%" stop-color="#e5bd68"/>
+                    <stop offset="63%" stop-color="#fff0b6"/>
+                    <stop offset="77%" stop-color="#b08331"/>
+                    <stop offset="90%" stop-color="#59390d"/>
+                    <stop offset="100%" stop-color="#d8ac54"/>
+
+                </linearGradient>
+
+                <!-- DARK POLISHED BALL TRACK -->
+
+                <radialGradient id="rlTrack"
+                    cx="48%" cy="38%" r="65%">
+
+                    <stop offset="0%" stop-color="#17100a"/>
+                    <stop offset="55%" stop-color="#352418"/>
+                    <stop offset="75%" stop-color="#6e4b2a"/>
+                    <stop offset="84%" stop-color="#ad8250"/>
+                    <stop offset="92%" stop-color="#382418"/>
+                    <stop offset="100%" stop-color="#080604"/>
+
+                </radialGradient>
+
+                <!-- RUBY RED POCKETS -->
+
+                <radialGradient id="rlRed"
+                    cx="30%" cy="20%" r="90%">
+
+                    <stop offset="0%" stop-color="#ed5358"/>
+                    <stop offset="25%" stop-color="#c72a34"/>
+                    <stop offset="65%" stop-color="#850e19"/>
+                    <stop offset="100%" stop-color="#39050b"/>
+
+                </radialGradient>
+
+                <!-- OBSIDIAN BLACK POCKETS -->
+
+                <radialGradient id="rlBlack"
+                    cx="30%" cy="20%" r="90%">
+
+                    <stop offset="0%" stop-color="#505054"/>
+                    <stop offset="25%" stop-color="#303034"/>
+                    <stop offset="65%" stop-color="#121214"/>
+                    <stop offset="100%" stop-color="#020203"/>
+
+                </radialGradient>
+
+                <!-- EMERALD ZERO -->
+
+                <radialGradient id="rlGreen"
+                    cx="30%" cy="20%" r="90%">
+
+                    <stop offset="0%" stop-color="#4dcc83"/>
+                    <stop offset="25%" stop-color="#199858"/>
+                    <stop offset="65%" stop-color="#086036"/>
+                    <stop offset="100%" stop-color="#032719"/>
+
+                </radialGradient>
+
+                <!-- GOLD TURRET -->
+
+                <radialGradient id="rlTurret"
+                    cx="30%" cy="20%" r="90%">
+
+                    <stop offset="0%" stop-color="#fff9dc"/>
+                    <stop offset="20%" stop-color="#f7d68b"/>
+                    <stop offset="40%" stop-color="#c4963e"/>
+                    <stop offset="60%" stop-color="#77501b"/>
+                    <stop offset="80%" stop-color="#d4a64f"/>
+                    <stop offset="100%" stop-color="#362005"/>
+
+                </radialGradient>
+
+                <!-- IVORY ROULETTE BALL -->
+
+                <radialGradient id="rlBall"
+                    cx="28%" cy="22%" r="78%">
+
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="15%" stop-color="#fffdf6"/>
+                    <stop offset="40%" stop-color="#eee7d6"/>
+                    <stop offset="65%" stop-color="#c4bcae"/>
+                    <stop offset="85%" stop-color="#80786c"/>
+                    <stop offset="100%" stop-color="#49443d"/>
+
+                </radialGradient>
+
             </defs>
             <circle cx="220" cy="220" r="214" fill="url(#rlWood)"/>
             <circle cx="220" cy="220" r="202" fill="none" stroke="url(#rlBrass)" stroke-width="10"/>
@@ -555,6 +1033,7 @@
     if (turret) turret.style.transform = `rotateZ(${normDeg(wDeg)}deg)`;
     wheelAngle = wDeg;
     ballAngle = bDeg;
+    if (premiumWheel) premiumWheel.setPose(wDeg, bDeg, radius); // keep the 3D wheel in lockstep
   }
 
   function pocketWorldAngle(idx, wheelDeg) {
@@ -567,7 +1046,9 @@
   function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
   function reduceMotion() {
-    return document.documentElement.classList.contains("reduce-motion")
+    const html = document.documentElement;
+    return html.classList.contains("reduce-motion")
+      || html.classList.contains("reduce-effects")
       || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
@@ -588,6 +1069,18 @@
     if (stage && !reduceMotion()) stage.classList.add("settled");
   }
 
+  function dealerSettle() {
+    dealerAction("result");
+    cameraShot("result", 0.8);
+    clearTimeout(rlDealerTimer);
+    // Round resets a few seconds after the result is announced.
+    rlDealerTimer = setTimeout(() => {
+      rlDealerTimer = 0;
+      dealerAction("idle", true);
+      cameraShot("overview", 1.2);
+    }, 3200);
+  }
+
   function landRouletteImmediate(result) {
     setWheelPose(winningWheelAngle(result), LAND_DEG, POCKET_Y);
     showResultBadge(result);
@@ -601,6 +1094,8 @@
       if (reduceMotion()) {
         setWheelPose(finalLocal, LAND_DEG, POCKET_Y);
         showResultBadge(result);
+        dealerSettle();
+        if (window.CrystalFX && result && result.number != null) CrystalFX.highlightRoulette(result.number);
         resolve();
         return;
       }
@@ -616,6 +1111,9 @@
       const t0 = performance.now();
       if (wheelAnim) cancelAnimationFrame(wheelAnim);
       sfx("roulette");
+      dealerAction("spin"); // wheel animation starts
+      cameraShot("wheel", 1.0);
+      let observed = false, framed = false;
       const tick = (now) => {
         const t = Math.min(1, (now - t0) / dur);
         const we = easeOutCubic(t);
@@ -629,10 +1127,16 @@
           y = TRACK_Y + (POCKET_Y - TRACK_Y) * easeInOut(u) + bounce;
         }
         setWheelPose(w, b, y);
+        if (!observed && t > 0.3) { observed = true; dealerAction("observe"); cameraShot("closeup", 1.2); }
+        // Frame the landing pocket (always the front, LAND_DEG) before the ball drops in.
+        if (!framed && t > 0.66) { framed = true; cameraShot("result", 1.3); }
         if (t < 1) wheelAnim = requestAnimationFrame(tick);
         else {
           setWheelPose(endW, endB, POCKET_Y);
+          audioPlay("ball"); // the ball has dropped into its pocket
           showResultBadge(result);
+          dealerSettle(); // wheel settles
+          if (window.CrystalFX && result && result.number != null) CrystalFX.highlightRoulette(result.number);
           resolve();
         }
       };
@@ -649,10 +1153,10 @@
       const colM = ((n - 1) % 3) + 1;
       const rowM = 1 + Math.ceil(n / 3);
       const cls = REDS.has(n) ? "nr" : "nb";
-      nums.push(`<button type="button" class="${cls} felt-num" style="--dc:${colD};--dr:${rowD};--mc:${colM};--mr:${rowM}" data-kind="straight" data-n="${n}">${n}</button>`);
+      nums.push(`<button type="button" class="${cls} felt-num" style="--dc:${colD};--dr:${rowD};--mc:${colM};--mr:${rowM}" data-kind="straight" data-n="${n}" aria-label="Bet on ${n}">${n}</button>`);
     }
     return `<div class="felt-eu" id="felt">
-      <button type="button" class="n0" style="--dc:1;--dr:1;--mc:1;--mr:1" data-kind="straight" data-n="0">0</button>
+      <button type="button" class="n0" style="--dc:1;--dr:1;--mc:1;--mr:1" data-kind="straight" data-n="0" aria-label="Bet on 0">0</button>
       ${nums.join("")}
       <button type="button" class="ncol c3" style="--dc:14;--dr:1;--mc:1;--mr:14" data-kind="column" data-n="3" data-label="col3">2:1<span class="col-hint">3–36</span></button>
       <button type="button" class="ncol c2" style="--dc:14;--dr:2;--mc:2;--mr:14" data-kind="column" data-n="2">2:1<span class="col-hint">2–35</span></button>
@@ -675,6 +1179,67 @@
       `<span class="${h.colour === "red" ? "nr" : h.colour === "black" ? "nb" : "ng"}">${h.number}</span>`
     ).join("")}</div>`;
   }
+
+  // ---- V6 roulette chrome (all values are real: history from this session's server results,
+  // limits from the server's roulette stake list, balance from the ledger) ----
+  const colourClass = (c) => (c === "red" ? "nr" : c === "black" ? "nb" : "ng");
+
+  // Ring with the last winning number; the arc is the share of recent spins (up to 16) that
+  // landed on the same colour.
+  function lastNumberHTML() {
+    const last = rouletteHistory[0];
+    const R = 26, C = 2 * Math.PI * R;
+    if (!last) {
+      return `<div class="rl-last empty" role="img" aria-label="No spins yet">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rl-last-track" cx="32" cy="32" r="${R}"/></svg>
+        <span class="rl-last-num">–</span><small>LAST</small></div>`;
+    }
+    const same = rouletteHistory.filter((h) => h.colour === last.colour).length;
+    const share = same / rouletteHistory.length;
+    return `<div class="rl-last ${colourClass(last.colour)}" role="img"
+        aria-label="Last number ${last.number} ${last.colour}; ${same} of the last ${rouletteHistory.length} spins were ${last.colour}"
+        title="${same} of the last ${rouletteHistory.length} spins: ${last.colour}">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="rl-last-track" cx="32" cy="32" r="${R}"/>
+        <circle class="rl-last-arc" cx="32" cy="32" r="${R}" stroke-dasharray="${(C * share).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>
+      </svg>
+      <span class="rl-last-num">${last.number}</span><small>LAST</small></div>`;
+  }
+
+  function statsHTML() {
+    const h = rouletteHistory;
+    if (!h.length) return `<p class="rl-stats-empty">Stats appear after your first spin.</p>`;
+    const count = (f) => h.filter(f).length;
+    const n = (x) => x.number;
+    const rows = [
+      ["Red", count((x) => x.colour === "red"), "nr"],
+      ["Black", count((x) => x.colour === "black"), "nb"],
+      ["Zero", count((x) => n(x) === 0), "ng"],
+      ["Odd", count((x) => n(x) > 0 && n(x) % 2 === 1), ""],
+      ["Even", count((x) => n(x) > 0 && n(x) % 2 === 0), ""],
+      ["1–18", count((x) => n(x) >= 1 && n(x) <= 18), ""],
+      ["19–36", count((x) => n(x) >= 19), ""]
+    ];
+    return `<p class="rl-stats-title">Last ${h.length} spin${h.length === 1 ? "" : "s"} this session</p>
+      <ul>${rows.map(([label, c, cls]) => `<li><span class="${cls}">${label}</span>
+        <i style="--w:${Math.round((c / h.length) * 100)}%"></i><b>${c}</b></li>`).join("")}</ul>`;
+  }
+
+  // Server stake list (side.BETS via /api/config). The server checks each bet is a positive
+  // amount and the balance covers the spin; it has no separate table maximum, so MAX shows the
+  // largest single stake the table offers.
+  function rouletteLimits() {
+    const side = (CC() && CC().config && CC().config.side) || {};
+    const bets = Array.isArray(side.bets) && side.bets.length ? side.bets.map(Number).filter((x) => x > 0) : CHIPS;
+    return { min: Math.min(...bets), max: Math.max(...bets) };
+  }
+
+  const coinIcon = `<img class="rl-coin-ico" src="/assets/symbols/coin.webp" width="22" height="22" alt="" />`;
+  const ICON_X = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+  const ICON_UNDO = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -6)"/></svg>`;
+  const ICON_REBET = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>`;
+  const ICON_BARS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></svg>`;
+  const CROWN = `<svg class="rl-crown" viewBox="0 0 64 34" aria-hidden="true"><defs><linearGradient id="rl-crown-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".55" stop-color="#d4af37"/><stop offset="1" stop-color="#8a6320"/></linearGradient></defs><path fill="url(#rl-crown-g)" d="M6 30h52l3-21-13 9-16-16-16 16-13-9z"/><circle cx="32" cy="3.5" r="3" fill="#fff0b8"/><circle cx="3" cy="8" r="2.4" fill="#fff0b8"/><circle cx="61" cy="8" r="2.4" fill="#fff0b8"/><path fill="#9b1622" d="M32 14l4 6-4 6-4-6z"/></svg>`;
 
   function dozenNumbers(d) {
     const lo = (d - 1) * 12 + 1;
@@ -725,26 +1290,57 @@
       if (result && result.number != null && !opts.animating) showResultBadge(result);
       return $("#stage-body");
     }
+    const limits = rouletteLimits();
+    const balance = CC() && CC().coins != null ? Math.round(CC().coins).toLocaleString("en-US") : "0";
     const root = stage("European Roulette", `
-      <div class="felt-table rl-table">
-        ${historyHTML()}
+      <div class="felt-table rl-table rl-v6" data-rl-view="split">
+        <header class="rl-head">
+          ${lastNumberHTML()}
+          <div class="rl-title">${CROWN}<h3>European Roulette</h3><span class="rl-title-rule" aria-hidden="true"></span></div>
+        </header>
+        <div class="rl-view-toggle" role="tablist" aria-label="Roulette views">
+          <button type="button" class="on" data-rl-view="split" role="tab" aria-selected="true">Both</button>
+          <button type="button" data-rl-view="wheel" role="tab" aria-selected="false">Wheel</button>
+          <button type="button" data-rl-view="table" role="tab" aria-selected="false">Table</button>
+        </div>
         <div class="roulette-wrap">
-          <div class="wheel-box">${wheelHTML()}
-            <div class="rl-result" id="rl-result" hidden></div>
+          <div class="wheel-box" id="rl-wheel-box">${wheelHTML()}
+            <div class="rl-result" id="rl-result" role="status" aria-live="polite" hidden></div>
           </div>
-          <div class="felt-col">
-            ${feltHTML()}
-            <div class="table-msg" id="side-msg">${msg}</div>
+          <div class="rl-board">
+            <aside class="rl-side rl-side-left" aria-label="Balance and table limits">
+              <div class="rl-panel rl-coins">${coinIcon}<small>COINS</small><strong data-bind="coins">${balance}</strong></div>
+              <div class="rl-panel"><small>MIN BET</small><strong>${coinIcon}${limits.min.toLocaleString("en-US")}</strong></div>
+              <div class="rl-panel" title="Largest single stake on this table"><small>MAX BET</small><strong>${coinIcon}${limits.max.toLocaleString("en-US")}</strong></div>
+              <button type="button" class="rl-panel rl-stats-btn" id="rl-stats-btn" aria-expanded="false" aria-controls="rl-stats" aria-label="Session statistics">${ICON_BARS}<small>STATS</small></button>
+            </aside>
+            <div class="felt-col">
+              ${feltHTML()}
+              <div class="table-msg" id="side-msg">${msg}</div>
+              <div class="rl-stats" id="rl-stats" hidden>${statsHTML()}</div>
+            </div>
+            <aside class="rl-side rl-side-right" aria-label="Last numbers">
+              <small class="rl-side-title">LAST NUMBERS</small>
+              ${historyHTML()}
+            </aside>
           </div>
         </div>
-        ${chipRack(`<div class="actions-row">
-          <button type="button" class="btn btn-gold" id="rl-spin">Spin</button>
-          <button type="button" class="btn btn-outline" id="rl-undo">Undo</button>
-          <button type="button" class="btn btn-outline" id="rl-clear">Clear</button>
-          <button type="button" class="btn btn-outline" id="rl-rebet">Rebet</button>
-        </div>`)}
+        <div class="rl-bottom">
+          <button type="button" class="rl-act" id="rl-clear">${ICON_X}<span>Clear</span></button>
+          <button type="button" class="rl-act" id="rl-undo">${ICON_UNDO}<span>Undo</span></button>
+          <div class="rl-chips">
+            <button type="button" class="rl-chip-step" data-step="-1" aria-label="Smaller chip">‹</button>
+            ${chipRack()}
+            <button type="button" class="rl-chip-step" data-step="1" aria-label="Larger chip">›</button>
+          </div>
+          <button type="button" class="rl-act" id="rl-rebet">${ICON_REBET}<span>Rebet</span></button>
+          <button type="button" class="rl-spin-btn" id="rl-spin"><span>Spin</span></button>
+        </div>
       </div>`);
     bindChips(root);
+    bindRlChrome(root);
+    mountPremiumWheel();
+    bindRlViews(root);
     bindFelt(root);
     markFelt(root);
     if (result && result.number != null) landRouletteImmediate(result);
@@ -753,17 +1349,67 @@
   }
 
   function historyMount() {
-    const old = document.querySelector(".rl-history");
-    if (!old) return;
-    const wrap = document.createElement("div");
-    wrap.innerHTML = historyHTML();
-    old.replaceWith(wrap.firstElementChild);
+    const swap = (selector, html) => {
+      const old = document.querySelector(selector);
+      if (!old) return;
+      const wrap = document.createElement("div");
+      wrap.innerHTML = html;
+      old.replaceWith(wrap.firstElementChild);
+    };
+    swap(".rl-history", historyHTML());
+    swap(".rl-last", lastNumberHTML());
+    const stats = $("#rl-stats"); if (stats) stats.innerHTML = statsHTML();
+  }
+
+  // Chip carousel arrows step through the denominations; the stats button toggles the panel.
+  function bindRlChrome(root) {
+    root.querySelectorAll(".rl-chip-step").forEach((btn) => btn.addEventListener("click", () => {
+      const i = Math.max(0, CHIPS.indexOf(chip));
+      const next = CHIPS[Math.min(CHIPS.length - 1, Math.max(0, i + Number(btn.dataset.step)))];
+      const target = root.querySelector(`[data-chip="${next}"]`);
+      if (!target) return;
+      target.click();
+      const rack = target.closest(".chip-rack");
+      if (rack) rack.scrollTo({ left: target.offsetLeft - (rack.clientWidth - target.offsetWidth) / 2, behavior: reduceMotion() ? "auto" : "smooth" });
+    }));
+    const statsBtn = root.querySelector("#rl-stats-btn");
+    const stats = root.querySelector("#rl-stats");
+    if (statsBtn && stats) statsBtn.addEventListener("click", () => {
+      stats.hidden = !stats.hidden;
+      statsBtn.setAttribute("aria-expanded", stats.hidden ? "false" : "true");
+    });
+  }
+
+  function setRlView(view) {
+    const table = document.querySelector(".rl-table");
+    if (!table || !view) return;
+    table.setAttribute("data-rl-view", view);
+    table.querySelectorAll(".rl-view-toggle [data-rl-view]").forEach((btn) => {
+      const on = btn.getAttribute("data-rl-view") === view;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+
+  function bindRlViews(root) {
+    root.querySelectorAll(".rl-view-toggle [data-rl-view]").forEach((btn) => {
+      btn.addEventListener("click", () => setRlView(btn.getAttribute("data-rl-view")));
+    });
   }
 
   function bindFelt(root) {
     root.querySelectorAll("#felt button").forEach((btn) => btn.addEventListener("click", () => {
+      if (!rouletteBets.length && !busy) {
+        // Betting opens for this round.
+        clearTimeout(rlDealerTimer);
+        rlDealerTimer = 0;
+        dealerAction("place_bets");
+        cameraShot("overview", 1.0); // keep the camera steady while betting
+      }
       rouletteBets.push(buildRouletteBet(btn));
       sfx("chip");
+      const chipBtn = root.querySelector(".chip.on") || document.querySelector(".chip.on");
+      if (window.CrystalFX && CrystalFX.tossChip && chipBtn) CrystalFX.tossChip(chipBtn, btn);
       markFelt(root);
       const msg = $("#side-msg");
       if (msg) msg.textContent = money(rouletteBets.reduce((s, b) => s + b.amount, 0)) + " on the table";
@@ -792,23 +1438,33 @@
     if (busy) return;
     if (!rouletteBets.length) { toast("Place a bet first", true); return; }
     busy = true;
+    clearTimeout(rlDealerTimer);
+    rlDealerTimer = 0;
+    dealerAction("no_more_bets"); // spin accepted: betting closes
     try {
       lastRoulette = rouletteBets.map((b) => ({ ...b }));
       const res = await api("/api/side/roulette", { bets: rouletteBets });
       applyCoins(res);
       const st = res.result;
-      rouletteHistory.unshift({ number: st.number, colour: st.colour || (st.number === 0 ? "green" : REDS.has(st.number) ? "red" : "black") });
-      rouletteHistory = rouletteHistory.slice(0, 16);
+      const entry = { number: st.number, colour: st.colour || (st.number === 0 ? "green" : REDS.has(st.number) ? "red" : "black") };
       rouletteBets = [];
       const badge = $("#rl-result"); if (badge) { badge.hidden = true; badge.classList.remove("show"); }
       const stg = $("#wheel-stage"); if (stg) stg.classList.remove("settled");
-      historyMount();
+      if (window.innerHeight < 760) setRlView("wheel");
       markFelt(document);
       const msg = $("#side-msg");
       if (msg) msg.textContent = "Spinning…";
-      await animateRoulette(st);
+      // V6: the last-number ring and LAST NUMBERS list only update once the ball has landed,
+      // so they never give the result away mid-spin. (The entry is recorded either way.)
+      try { await animateRoulette(st); }
+      finally {
+        rouletteHistory.unshift(entry);
+        rouletteHistory = rouletteHistory.slice(0, 16);
+        historyMount();
+      }
       if (msg) msg.textContent = "Winning number " + st.number + " · payout " + money(st.payout || 0);
-    } catch (err) { toast(err.message || "Failed", true); }
+      maybeTableWinBeat(st, "ROULETTE");
+    } catch (err) { dealerAction("idle", true); cameraShot("overview", 1.0); toast(err.message || "Failed", true); }
     finally { busy = false; }
   }
 
@@ -882,6 +1538,7 @@
       const res = await api("/api/side/videopoker", { action: "deal", bet: chip });
       applyCoins(res);
       sfx("card");
+      tossFromChip(document.querySelector(".vp-table, .felt-table"));
       paintVP(res.result || res);
     } catch (err) { toast(err.message || "Failed", true); }
     finally { busy = false; }
@@ -893,7 +1550,14 @@
       const res = await api("/api/side/videopoker", { action: "draw", holds: vpHolds });
       applyCoins(res);
       sfx("card");
-      paintVP(res.result || res);
+      const vpSt = res.result || res;
+      paintVP(vpSt);
+      if (window.CrystalFX && CrystalFX.flipCard) {
+        document.querySelectorAll(".vp-table .pcard, .felt-table .pcard").forEach((el, i) => {
+          if (!vpHolds[i]) CrystalFX.flipCard(el);
+        });
+      }
+      maybeTableWinBeat(vpSt, "VIDEO POKER");
     } catch (err) { toast(err.message || "Failed", true); }
     finally { busy = false; }
   }
@@ -984,12 +1648,16 @@
       const res = await api("/api/side/threecard", body);
       applyCoins(res);
       const st = res.result || res;
+      if (action === "deal") tossFromChip(document.getElementById("tcp-ante") || document.querySelector(".tcp-table"));
       paintTCP(st);
       if (st.done) {
         document.querySelectorAll(".tcp-table .dealer-spot .pcard:not(.back)").forEach((el, i) => {
           el.classList.add("flip");
           el.style.animationDelay = (i * 90) + "ms";
+          sfx("cardFlip");
+          if (window.CrystalFX && CrystalFX.flipCard) CrystalFX.flipCard(el);
         });
+        maybeTableWinBeat(st, "THREE CARD");
       }
     } catch (err) { toast(err.message || "Failed", true); }
     finally { busy = false; }
@@ -1090,7 +1758,10 @@
       const body = action === "deal" ? { action: "deal", bet: chip } : { action };
       const res = await api("/api/side/war", body);
       applyCoins(res);
-      paintWar(res.result || res);
+      const warSt = res.result || res;
+      if (action === "deal") tossFromChip(document.querySelector(".war-table .bet-circle, .felt-table"));
+      paintWar(warSt);
+      maybeTableWinBeat(warSt, "CASINO WAR");
     } catch (err) { toast(err.message || "Failed", true); }
     finally { busy = false; }
   }
@@ -1125,6 +1796,7 @@
       const res = await api("/api/side/highcard", body);
       applyCoins(res);
       paintHigh(res.result);
+      maybeTableWinBeat(res.result, "HIGH CARD");
     } catch (err) { toast(err.message || "Failed", true); }
     finally { busy = false; }
   }
@@ -1148,6 +1820,7 @@
         const res = await api("/api/side/dice", { bet: chip });
         applyCoins(res);
         paintDice(res.result);
+        maybeTableWinBeat(res.result, "LUCKY DICE");
       } catch (err) { toast(err.message || "Failed", true); }
       finally { busy = false; }
     });
@@ -1159,7 +1832,11 @@
     const cells = Array.from({ length: 25 }, (_, i) => {
       const last = st && st.picks && st.picks[st.picks.length - 1];
       const cls = picks.has(i) ? (bombs.has(i) || (st && st.boom && i === last) ? "bomb" : "safe") : "";
-      const label = picks.has(i) ? (cls === "bomb" ? "💥" : "✦") : "";
+      const G = CG();
+      const gem = G ? G.GEM_TYPES[(i * 7) % G.GEM_TYPES.length] : null;
+      const label = picks.has(i)
+        ? (cls === "bomb" ? "💥" : (G ? `<img class="mine-gem" src="${G.gemstoneGraphic(gem)}" alt="Safe crystal" draggable="false" />` : "✦"))
+        : "";
       return `<button type="button" class="${cls}" data-tile="${i}" ${st && !st.done ? "" : "disabled"}>${label}</button>`;
     }).join("");
     const minePick = [1,2,3,4,5].map((n) => `<button type="button" data-mines="${n}" class="${n === minesCount ? "on" : ""}">${n} mines</button>`).join("");
@@ -1260,11 +1937,11 @@
         <div class="bac-seats">
           <div class="bac-seat ${winner === "player" ? "won" : winner === "tie" ? "push" : ""}">
             <div class="seat-label">Player ${st && st.player ? "· " + st.player_point : ""}</div>
-            <div class="hand">${(st && st.player ? st.player : []).map((c, i) => cardHTML(c, i)).join("")}</div>
+            <div class="hand">${(st && st.player ? st.player : []).map((c, i, arr) => cardHTML(c, i) /* squeeze last */.replace('class="pcard', i === arr.length-1 && st && st.done ? 'class="pcard fx-squeeze-pending' : 'class="pcard')).join("")}</div>
           </div>
           <div class="bac-seat ${winner === "banker" ? "won" : winner === "tie" ? "push" : ""}">
             <div class="seat-label">Banker ${st && st.banker ? "· " + st.banker_point : ""}</div>
-            <div class="hand">${(st && st.banker ? st.banker : []).map((c, i) => cardHTML(c, i)).join("")}</div>
+            <div class="hand">${(st && st.banker ? st.banker : []).map((c, i, arr) => cardHTML(c, i).replace('class="pcard', i === arr.length-1 && st && st.done ? 'class="pcard fx-squeeze-pending' : 'class="pcard')).join("")}</div>
           </div>
         </div>
         ${st && st.why ? resultBanner(st.why, winner === "tie" ? "push" : ((st.payout || 0) > (st.bet || 0) ? "win" : (st.payout || 0) === (st.bet || 0) && (st.bet || 0) > 0 ? "push" : "lose")) : ""}
@@ -1287,10 +1964,19 @@
       </div>`);
     bindChips(root);
     bindInfo(root);
+    root.querySelectorAll(".fx-squeeze-pending").forEach((el) => {
+      const reveal = () => {
+        el.classList.remove("fx-squeeze-pending");
+        sfx("cardFlip");
+        if (window.CrystalFX) CrystalFX.squeezeCard(el);
+      };
+      el.addEventListener("click", reveal, { once: true });
+    });
     root.querySelectorAll("[data-bac]").forEach((b) => b.addEventListener("click", () => {
       const spot = b.dataset.bac;
       baccaratBets[spot] = (baccaratBets[spot] || 0) + chip;
       sfx("chip");
+      tossFromChip(b);
       paintBaccarat(st && st.done ? null : st);
     }));
     const clear = $("#bac-clear");
@@ -1309,11 +1995,9 @@
         applyCoins(res);
         const r = res.result || res;
         if (Array.isArray(r.road)) baccaratRoad = r.road;
+        tossFromChip(document.querySelector(".bac-spot.on, .bac-spots"));
         paintBaccarat(r);
-        const net = (r.payout || 0) - (r.bet || 0);
-        if (net > 0) sfx("win");
-        else if (net === 0) sfx("chip");
-        else sfx("lose");
+        maybeTableWinBeat(r, "BACCARAT");
       } catch (err) { toast(err.message || "Failed", true); }
       finally { busy = false; }
     });
@@ -1351,11 +2035,14 @@
           const picked = kenoPicks.includes(n);
           const isDrawn = drawn.has(n);
           const isHit = hits.has(n);
-          return `<button type="button" class="keno-ball${picked ? " picked" : ""}${isDrawn ? " drawn" : ""}${isHit ? " hit" : ""}" data-n="${n}">${n}</button>`;
+          const drawIdx = (st && Array.isArray(st.drawn)) ? st.drawn.indexOf(n) : -1;
+          const kenoStyle = drawIdx >= 0 ? ` style="--keno-i:${drawIdx}"` : "";
+          return `<button type="button" class="keno-ball${picked ? " picked" : ""}${isDrawn ? " drawn fx-keno-ball" : ""}${isHit ? " hit" : ""}" data-n="${n}" aria-label="Keno number ${n}${picked ? ", selected" : ""}${isDrawn ? ", drawn" : ""}${isHit ? ", hit" : ""}"${kenoStyle}>${n}</button>`;
         }).join("")}</div>
         <div class="keno-side">
           ${kenoPayRows(kenoPicks.length || kenoCount)}
         </div>
+        ${st && Array.isArray(st.drawn) && st.drawn.length && CG() ? `<div class="crystal-keno-balls" id="keno-drawn" aria-label="Drawn numbers"></div>` : ""}
         ${st && st.done ? resultBanner(
           `Caught ${st.caught} of ${st.pick_count} · ${Number(st.multiplier)}× · ${st.payout ? "Paid " + money(st.payout) : "No win"}`,
           st.payout > st.bet ? "win" : (st.payout === st.bet ? "push" : "lose")
@@ -1370,6 +2057,8 @@
       </div>`);
     bindChips(root);
     bindInfo(root);
+    const drawnStrip = $("#keno-drawn");
+    if (drawnStrip && CG()) CG().revealKenoBalls(drawnStrip, st.drawn, { hits: st.drawn.filter((n) => kenoPicks.includes(n)) });
     const syncCount = () => {
       const sel = $("#keno-count");
       kenoCount = Number(sel && sel.value) || kenoCount;
@@ -1390,6 +2079,7 @@
         if (kenoPicks.length >= kenoCount) { toast("Clear a number, or raise the pick count", true); return; }
         kenoPicks.push(n);
         kenoPicks.sort((a, c) => a - c);
+        tossFromChip(b);
       }
       paintKeno(null);
     }));
@@ -1436,16 +2126,14 @@
             if (el) {
               el.classList.add("drawn");
               if ((r.hits || []).includes(n)) el.classList.add("hit");
+              if (window.CrystalFX && CrystalFX.kenoBall) CrystalFX.kenoBall(el, shown.length - 1);
             }
-            sfx("tick");
+            audioPlay("kenoBall"); // one cue per drawn ball as it is revealed
             await sleep(70);
           }
         }
         paintKeno(r);
-        const net = (r.payout || 0) - (r.bet || 0);
-        if (net > 0) sfx("win");
-        else if (net === 0) sfx("chip");
-        else sfx("lose");
+        maybeTableWinBeat(r, "KENO");
       } catch (err) { toast(err.message || "Failed", true); }
       finally { busy = false; }
     });
@@ -1489,7 +2177,21 @@
     });
   }
 
-  window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet };
+  // premiumPocket: QA read-out of the number under the 3D ball (null when the SVG wheel is in use).
+  const premiumPocket = () => (premiumWheel && premiumWheel.pocketUnderBall ? premiumWheel.pocketUnderBall() : null);
+  // premiumBallScreen: QA read-out of the 3D ball's position on screen (CSS px), to check the result plaque never covers it.
+  const premiumBallScreen = () => (premiumWheel && premiumWheel.ballScreen ? premiumWheel.ballScreen() : null);
+  const graphicsStats = () => (premiumWheel && premiumWheel.getStats ? premiumWheel.getStats() : null);
+  // svgPocket: QA read-out of the number under the 2D (SVG) ball, from the same pose that drives
+  // the 3D wheel. Used to check the fallback stays on the server result after a GPU reset.
+  const svgPocket = () => {
+      const step = 360 / WHEEL.length;
+      const local = normDeg(ballAngle - wheelAngle);
+      return WHEEL[Math.floor(local / step) % WHEEL.length];
+  };
+  // graphicsPerf: QA handle on the V7 performance engine of the live 3D wheel (or null).
+  const graphicsPerf = () => (premiumWheel && premiumWheel.performance) || null;
+  window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet, premiumPocket, premiumBallScreen, graphicsStats, svgPocket, graphicsPerf };
   wireShell();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { /* start() is called from app.js after ledger load */ });
 })();

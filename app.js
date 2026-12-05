@@ -24,7 +24,14 @@
     return Gems.url("greentea", big ? 512 : undefined);
   }
   const HI_SYMBOLS = new Set(["ruby", "greentea", "wild", "sapphire", "emerald"]);
-  const REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const OS_REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let REDUCE = OS_REDUCE;
+  function refreshReduce() {
+    REDUCE = window.CrystalSettings ? !window.CrystalSettings.effectsOn() : OS_REDUCE;
+    document.documentElement.classList.toggle("reduce-motion", REDUCE);
+    document.documentElement.classList.toggle("reduce-effects", REDUCE);
+  }
+  try { refreshReduce(); } catch (e) { /* settings may load later */ }
   const ENGAGE_KEY = "crystal-reels-engage-v5";
   const AGE_KEY = "crystal-casino-age-ok-v1";
   const LEGAL_DEFAULT = "Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes.";
@@ -49,6 +56,12 @@
   let MINIS = { pick_tiles: 12, pick_prizes: [], wheel_wedges: [], wheel_min_scatters: { classic: 2, megaways: 3 } };
   let PACKS = [];
   let LEGAL = LEGAL_DEFAULT;
+  let SIMULATED = "Practice or success at social casino gaming does not imply future success at real money gambling.";
+  let DISCLOSURE = "";
+  const TUT_KEY = "crystal-casino-tutorial-v1";
+  let tutorialState = { status: "pending", slots: false, table: false };
+  let tutorialStep = -1;
+  const TUTORIAL_STEPS = [];
   let RESPONSIBLE = "Play for fun. This is a social casino, not real-money gambling. If you need a break, step away. 18+ only.";
   const lineColor = (n) => `hsl(${((n - 1) * 137.5) % 360}, 95%, 62%)`;
   const SYM_COLORS = { quartz: ["#ffc2e6", "#ff7fc8"], citrine: ["#fff1a6", "#f3c441"], topaz: ["#ffd0a0", "#ff9a3d"], amethyst: ["#e0c2ff", "#a855f7"],
@@ -200,9 +213,7 @@
     if (s.bonuses) bonuses = { ...bonuses, ...s.bonuses };
     if (s.account) {
       account = { ...account, ...s.account };
-      if (s.account.privacy) {
-        const el = $("#privacy-copy"); if (el) el.textContent = s.account.privacy;
-      }
+      if (s.account.privacy) setPrivacyCopy(s.account.privacy);
     }
     if (s.profile) {
       profile = { ...profile, ...s.profile };
@@ -235,12 +246,141 @@
       renderAccount();
     } catch (e) { /* ignore */ }
   }
+
+  function setPrivacyCopy(text) {
+    const el = $("#privacy-copy");
+    if (!el) return;
+    el.textContent = text || "";
+    el.append(" ");
+    const a1 = document.createElement("a"); a1.href = "/privacy"; a1.textContent = "Privacy Policy";
+    const a2 = document.createElement("a"); a2.href = "/terms"; a2.textContent = "Terms of Use";
+    el.append(a1, document.createTextNode(" and "), a2, document.createTextNode("."));
+  }
+  async function loadTutorialState() {
+    try {
+      const raw = localStorage.getItem(TUT_KEY);
+      if (raw) tutorialState = { ...tutorialState, ...JSON.parse(raw) };
+    } catch (e) { /* ignore */ }
+    try {
+      const data = await api("/api/prefs");
+      if (data && data.tutorial) tutorialState = { ...tutorialState, ...data.tutorial };
+    } catch (e) { /* prefs are optional */ }
+  }
+  function persistTutorial() {
+    try { localStorage.setItem(TUT_KEY, JSON.stringify(tutorialState)); } catch (e) { /* ignore */ }
+    api("/api/prefs", { method: "POST", body: JSON.stringify({ tutorial: tutorialState }) }).catch(() => {});
+  }
+  function hideTutorial() {
+    const root = $("#tutorial");
+    if (root) root.hidden = true;
+    document.body.classList.remove("tutorial-on");
+    tutorialStep = -1;
+  }
+  function placeTutorialSpot(sel) {
+    const spot = $("#tut-spot");
+    if (!spot) return;
+    const el = sel ? document.querySelector(sel) : null;
+    if (!el) { spot.style.display = "none"; return; }
+    const r = el.getBoundingClientRect();
+    const pad = 8;
+    spot.style.display = "block";
+    spot.style.top = Math.max(0, r.top - pad) + "px";
+    spot.style.left = Math.max(0, r.left - pad) + "px";
+    spot.style.width = (r.width + pad * 2) + "px";
+    spot.style.height = (r.height + pad * 2) + "px";
+  }
+  function slotsTutorialSteps() {
+    return [
+      { title: "Welcome to Crystal Casino", body: "This is a social casino for entertainment. Coins have no real-world value and cannot be redeemed. " + SIMULATED + " You can skip this tour at any time.", target: null, route: "/home" },
+      { title: "Your first spin", body: "Every spin is decided on the server. Tap Spin when you are ready — buying coins is never required to play.", target: "#btn-spin", route: "/slots" },
+      { title: "Your bet and balance", body: "Set your bet here. Free daily and hourly coins are on the home screen so you can keep playing without a purchase.", target: ".console .meters", route: "/slots" },
+      { title: "Try a table game", body: "When you are ready, open Games and pick a table such as Baccarat or Keno. We will show a short tip the first time you sit down.", target: "#bnav-games", route: "/slots" },
+    ];
+  }
+  function tableTutorialSteps() {
+    return [
+      { title: "Your first table", body: "Table games use the same virtual coins. Place a listed stake, then deal or draw. Outcomes come from the server. Coins cannot be cashed out.", target: ".felt-table", route: null },
+      { title: "Chips and actions", body: "Choose a coin chip, then Deal or Draw. Rules are behind the ? button. You can leave any time with the Games back button.", target: ".chip-rack", route: null },
+    ];
+  }
+  function paintTutorial() {
+    const root = $("#tutorial");
+    if (!root) return;
+    const steps = (tutorialState._kind === "table") ? tableTutorialSteps() : slotsTutorialSteps();
+    const step = steps[tutorialStep];
+    if (!step) { finishTutorial("done"); return; }
+    if (step.route && window.CrystalShell && window.CrystalShell.go) {
+      const path = (location.hash || "").replace(/^#/, "") || "/home";
+      if (path !== step.route) window.CrystalShell.go(step.route);
+    }
+    root.hidden = false;
+    document.body.classList.add("tutorial-on");
+    $("#tut-title").textContent = step.title;
+    $("#tut-body").textContent = step.body;
+    $("#tut-next").textContent = tutorialStep >= steps.length - 1 ? "Done" : "Next";
+    requestAnimationFrame(() => placeTutorialSpot(step.target));
+  }
+  function startTutorial(kind) {
+    if (!ageAccepted()) return;
+    if (tutorialState.status === "done" || tutorialState.status === "skipped") return;
+    if (kind === "slots" && tutorialState.slots) return;
+    if (kind === "table" && tutorialState.table) return;
+    tutorialState._kind = kind || "slots";
+    tutorialStep = 0;
+    paintTutorial();
+  }
+  function advanceTutorial() {
+    const steps = (tutorialState._kind === "table") ? tableTutorialSteps() : slotsTutorialSteps();
+    if (tutorialStep >= steps.length - 1) { finishTutorial("done"); return; }
+    tutorialStep += 1;
+    paintTutorial();
+  }
+  function finishTutorial(status) {
+    const kind = tutorialState._kind;
+    hideTutorial();
+    if (kind === "table") tutorialState.table = true;
+    else tutorialState.slots = true;
+    if (status === "skipped") {
+      tutorialState.status = "skipped";
+      tutorialState.slots = true;
+      tutorialState.table = true;
+    } else if (tutorialState.slots && tutorialState.table) {
+      tutorialState.status = "done";
+    }
+    delete tutorialState._kind;
+    persistTutorial();
+  }
+  function maybeStartTutorial() {
+    if (!ageAccepted()) return;
+    if (tutorialState.status === "done" || tutorialState.status === "skipped") return;
+    if (!tutorialState.slots) startTutorial("slots");
+  }
+  function maybeTableTutorial() {
+    if (!ageAccepted()) return;
+    if (tutorialState.status === "done" || tutorialState.status === "skipped") return;
+    if (tutorialState.table) return;
+    startTutorial("table");
+  }
+
+  function applyDisclosure(cfg) {
+    if (cfg && cfg.legal) LEGAL = cfg.legal;
+    if (cfg && cfg.simulated_gambling) SIMULATED = cfg.simulated_gambling;
+    if (cfg && cfg.disclosure) DISCLOSURE = cfg.disclosure;
+    const shopText = DISCLOSURE || (LEGAL + " " + SIMULATED + " Coins have no real-world value and cannot be redeemed. 18+ only.");
+    const shop = $("#shop-legal"); if (shop) shop.textContent = shopText;
+    const foot = $("#footer-legal"); if (foot) foot.textContent = LEGAL + " Coins have no real-world value and cannot be redeemed. 18+ only.";
+    const sim = $("#footer-simulated"); if (sim) sim.textContent = SIMULATED;
+    const ageSim = $("#age-simulated"); if (ageSim) ageSim.textContent = SIMULATED;
+    const resp = $("#footer-responsible");
+    if (resp && cfg && cfg.responsible_play) resp.textContent = cfg.responsible_play + " DEMO · TEST MODE.";
+  }
   function applyConfig(cfg) {
     stripeEnabled = !!cfg.stripe_enabled;
-    $("#stripe-key-banner").hidden = stripeEnabled;
+    updateSiteNotice({ stripe: stripeEnabled });
     if (Array.isArray(cfg.line_options)) LINE_OPTIONS = cfg.line_options;
     if (Array.isArray(cfg.bet_per_line) || Array.isArray(cfg.bet_per_line_aud)) BPL = cfg.bet_per_line || cfg.bet_per_line_aud;
     if (Array.isArray(cfg.packs)) PACKS = cfg.packs;
+    applyDisclosure(cfg);
     if (cfg.legal) LEGAL = cfg.legal;
     if (cfg.responsible_play) RESPONSIBLE = cfg.responsible_play;
     if (cfg.jackpot_mult) JACKPOT_MULT = cfg.jackpot_mult;
@@ -260,9 +400,7 @@
     if (cfg.side) SIDE = cfg.side;
     if (cfg.google_client_id) googleClientId = cfg.google_client_id;
     if (typeof cfg.google_enabled === "boolean") account.google_enabled = cfg.google_enabled;
-    if (cfg.privacy) {
-      const el = $("#privacy-copy"); if (el) el.textContent = cfg.privacy;
-    }
+    if (cfg.privacy) setPrivacyCopy(cfg.privacy);
     setupGoogleSignIn();
     renderAccount();
     if (Array.isArray(cfg.symbols)) SYMBOLS = cfg.symbols.map((s) => ({ ...s, pays: Object.fromEntries(Object.entries(s.pays || {}).map(([k, v]) => [Number(k), v])) }));
@@ -288,8 +426,7 @@
         coins: credit, profile, bonuses, progressive: progressiveCoins, weekend, account,
       });
     }
-    const legalEl = $("#shop-legal"); if (legalEl) legalEl.textContent = LEGAL;
-    const foot = $("#footer-legal"); if (foot) foot.textContent = LEGAL;
+    applyDisclosure();
     const resp = $("#footer-responsible"); if (resp) resp.textContent = RESPONSIBLE + " DEMO · TEST MODE.";
     cabinetEl.classList.toggle("mw", mode === "megaways");
     cabinetEl.classList.toggle("classic", mode === "classic");
@@ -384,7 +521,7 @@
   }
   function cellEl(col, row) { const cells = reelsEl.children[col].querySelectorAll(".symbol"); return cells[cells.length - ROWS + row]; }
   function highlightWin(w) {
-    w.cells.forEach(([c, r]) => { const el = cellEl(c, r); if (el) { el.classList.add("win"); el.style.setProperty("--lc", lineColor(w.line)); } });
+    w.cells.forEach(([c, r]) => { const el = cellEl(c, r); if (el) { el.classList.add("win"); el.style.setProperty("--lc", lineColor(w.line)); if (window.CrystalFX) CrystalFX.shine(el); } });
   }
 
   function makeCell(id) {
@@ -392,7 +529,7 @@
     d.className = "symbol" + (HI_SYMBOLS.has(id) ? " hi" : "") + (id === "wild" ? " wild" : "");
     d.dataset.id = id;
     const img = document.createElement("img");
-    img.src = Gems.url(id); img.alt = ""; img.draggable = false; img.decoding = "async";
+    img.src = Gems.url(id, 256); if (Gems.srcset) { img.srcset = Gems.srcset(id); img.sizes = "96px"; } img.width = 128; img.height = 128; img.alt = ""; img.draggable = false; img.decoding = "async";
     d.appendChild(img);
     return d;
   }
@@ -414,8 +551,9 @@
     cabinetEl.classList.remove("anticipate-any");
     reels.forEach((reel) => reel.querySelector(".reel-strip")?.classList.remove("land"));
     sfx.spin();
+    if (window.CrystalFX) CrystalFX.vibrate(CrystalFX.HAPTIC.spin);
     let scatters = 0, extra = 0, landedScat = 0;
-    const base = speed(800), gap = speed(220);
+    const base = speed(800), gap = speed(280);
     await Promise.all(reels.map((reel, col) => {
       const strip = reel.querySelector(".reel-strip");
       const pad = turbo ? 8 : 18 + col * 4;
@@ -429,9 +567,11 @@
       const finals = grid[col].map(makeCell);
       finals.reverse().forEach((f) => strip.insertBefore(f, strip.firstChild));
       strip.style.transform = `translateY(${-(strip.children.length - ROWS) * h}px)`;
-      if (scatters >= 2 && !turbo && !REDUCE) { extra += 950; reel.classList.add("anticipate"); cabinetEl.classList.add("anticipate-any"); sfx.anticipate(scatters); }
+      const colScats = grid.map((g) => g.filter((id) => id === "scatter").length);
+      const colScat = colScats[col];
+      const later = colScats.slice(col);
+      if (window.CrystalFX && CrystalFX.shouldAnticipate(scatters, later, 3) && !turbo && !REDUCE) { extra += 950; reel.classList.add("anticipate"); cabinetEl.classList.add("anticipate-any"); sfx.anticipate(scatters); if (CrystalFX.vibrate) CrystalFX.vibrate(CrystalFX.HAPTIC.scatter); }
       const dur = base + col * gap + extra;
-      const colScat = grid[col].filter((id) => id === "scatter").length;
       scatters += colScat;
       void strip.offsetHeight;
       reel.classList.add("spinning");
@@ -572,7 +712,7 @@
     sfx.spin();
     scrambleWays();
     let scat = 0, extra = 0, landed = 0;
-    const base = speed(700), gap = speed(190);
+    const base = speed(700), gap = speed(250);
     // top reel: whole strip slides right-to-left during the spin
     mwTopEl.classList.add("spinning");
     await Promise.all(cols.map((col, c) => {
@@ -587,8 +727,10 @@
       for (let i = 0; i < pad; i++) { const el = mwCell(randomMwId(false, c)); el.style.height = `${ch}px`; strip.appendChild(el); }
       strip.style.transform = `translateY(${-pad * ch}px)`;
       reel.dataset.rows = String(main.length);
-      if (scat >= 3 && !turbo && !REDUCE) { extra += 1000; reel.classList.add("anticipate"); cabinetEl.classList.add("anticipate-any"); sfx.anticipate(scat); }
-      scat += col.filter((x) => x === "scatter").length;
+      const colScats = cols.map((c) => c.filter((x) => x === "scatter").length);
+      const later = colScats.slice(c);
+      if (window.CrystalFX && CrystalFX.shouldAnticipate(scat, later, 3) && !turbo && !REDUCE) { extra += 1000; reel.classList.add("anticipate"); cabinetEl.classList.add("anticipate-any"); sfx.anticipate(scat); if (CrystalFX.vibrate) CrystalFX.vibrate(CrystalFX.HAPTIC.scatter); }
+      scat += colScats[c];
       const dur = base + c * gap + extra;
       void strip.offsetHeight;
       reel.classList.add("spinning");
@@ -652,6 +794,7 @@
     const k = rawWinOf(step) > 0 ? Math.min(1, winOf(step) / rawWinOf(step)) : 1; // table-limit scale
     await animateMw(stages[0]);
     let shown = ctx.shown;
+    const spinBase = shown; // this spin's payout = shown - spinBase (V13 net-win gate)
     if (ctx.free) setMult(stages[0].multiplier, false);
     for (let i = 0; i < stages.length; i++) {
       const st = stages[i];
@@ -665,6 +808,8 @@
       const tumble = i > 0 ? `TUMBLE ${i} · ` : "";
       setMsg(st.wins.length === 1 ? `${tumble}${mwDescribe(st.wins[0], k)}` : `${tumble}${st.wins.length} WINS · ${money(amt)}${st.multiplier > 1 ? ` · ×${st.multiplier}` : ""}`);
       document.querySelectorAll("#mw-reels .symbol.win").forEach((el, j) => { if (j % 3 === 0) burstAt(el, 6); });
+      if (window.CrystalMotion) CrystalMotion.gemSpin(document.querySelectorAll("#mw-reels .symbol.win"), { payout: shown + amt - spinBase, bet: ctx.bet }); // V13: net wins only
+      if (window.CrystalPreview) CrystalPreview.showWin(document.querySelectorAll("#mw-reels .symbol.win"), { payout: shown + amt - spinBase, bet: ctx.bet });
       await rollUp(shown, shown + amt, speed(Math.min(1500, rollMs(amt, ctx.bet))));
       shown += amt;
       ctx.onShown(shown);
@@ -762,6 +907,18 @@
     const meter = winMeter.parentElement;
     meter.classList.remove("punch"); void meter.offsetWidth; meter.classList.add("punch");
   }
+  function payoutCoins(n) { return Math.round(Number(n) || 0); }
+  function setCreditDisplay(credit) {
+    const v = moneyShort(Math.max(0, credit));
+    const el = $("#credit"); if (el) el.textContent = v;
+    const prim = $("#primary-balance"); if (prim) prim.textContent = v;
+    document.querySelectorAll("[data-bind=coins]").forEach((node) => { node.textContent = v; });
+    if (window.CrystalShell && window.CrystalShell.refreshHud) {
+      window.CrystalShell.refreshHud({
+        coins: Math.max(0, credit), profile, bonuses, progressive: progressiveCoins, weekend, account,
+      });
+    }
+  }
   function flyWin(el, amount) {
     if (REDUCE || !el || !(amount > 0)) return;
     const r = el.getBoundingClientRect();
@@ -798,17 +955,28 @@
   }
   function applyVolume() {
     if (!master || !audioCtx) return;
-    master.gain.setTargetAtTime(1, audioCtx.currentTime, 0.03);
+    const st = window.CrystalSettings ? CrystalSettings.load() : { master: 100, sfx: true, music: true };
+    const masterV = Math.max(0, Math.min(1, (Number(st.master) || 0) / 100));
+    master.gain.setTargetAtTime(masterV, audioCtx.currentTime, 0.03);
     if (sfxBus) {
-      const v = muted ? 0 : Math.pow(volume / 100, 1.6) * 1.1;
+      const v = (muted || st.sfx === false) ? 0 : Math.pow(volume / 100, 1.6) * 1.1;
       sfxBus.gain.setTargetAtTime(v, audioCtx.currentTime, 0.03);
     }
     if (musicBus) {
-      const v = (musicMuted || musicVolume === 0) ? 0 : Math.pow(musicVolume / 100, 1.6) * 0.7;
+      const v = (musicMuted || st.music === false || musicVolume === 0) ? 0 : Math.pow(musicVolume / 100, 1.6) * 0.7;
       musicBus.gain.setTargetAtTime(v, audioCtx.currentTime, 0.05);
     }
   }
-  const silent = () => muted || volume === 0 || !audioCtx;
+  // V8: the shared audio context is paused while the tab is hidden, so nothing is scheduled
+  // (and nothing piles up) until the player is back.
+  let tabHidden = typeof document !== "undefined" && document.hidden;
+  document.addEventListener("visibilitychange", () => {
+    tabHidden = document.hidden;
+    if (!audioCtx) return;
+    if (tabHidden) { if (audioCtx.state === "running") audioCtx.suspend().catch(() => {}); }
+    else if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  });
+  const silent = () => muted || volume === 0 || !audioCtx || tabHidden;
   function tone(freq, dur, { type = "sine", gain = 0.05, delay = 0, slideTo = null, bus = null, attack = 0.01 } = {}) {
     if (silent()) return;
     const t0 = audioCtx.currentTime + delay, o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -884,66 +1052,148 @@
   function startBgMusic() {
     ensureAudio();
     if (!audioCtx || bgMusic || musicMuted || musicVolume === 0) return;
-    const pad = [57, 60, 64, 67];
-    const bass = [33, 33, 36, 38, 33, 31, 29, 33];
-    let step = 0;
-    const tick = () => {
-      if (silentMusic() || music) return;
-      const t = step++;
-      tone(NOTE(bass[t % 8]), 0.55, { type: "sine", gain: 0.045, bus: musicBus });
-      if (t % 2 === 0) tone(NOTE(pad[(t >> 1) % 4]), 0.8, { type: "triangle", gain: 0.02, bus: musicBus });
-      if (t % 4 === 0) chime(NOTE(72 + (t % 3)), 0.35, 0.012, 0, musicBus);
+    const t0 = audioCtx.currentTime;
+    const nodes = [];
+    const pad = (freq, type, gain, detune, lfoHz) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+      o.type = type; o.frequency.value = freq; o.detune.value = detune || 0;
+      f.type = "lowpass"; f.frequency.value = 820; f.Q.value = 0.6;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain, t0 + 1.8);
+      o.connect(f); f.connect(g); g.connect(musicBus);
+      const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
+      lfo.type = "sine"; lfo.frequency.value = lfoHz;
+      lg.gain.value = gain * 0.32;
+      lfo.connect(lg); lg.connect(g.gain);
+      o.start(t0); lfo.start(t0);
+      nodes.push(o, g, f, lfo, lg);
     };
-    tick();
-    bgMusic = setInterval(tick, 480);
+    pad(110, "sine", 0.028, 0, 0.06);
+    pad(164.81, "sine", 0.016, 5, 0.08);
+    pad(196, "triangle", 0.01, -4, 0.05);
+    let sparkle = setInterval(() => {
+      if (silentMusic() || music) return;
+      chime(NOTE(74 + ((Math.random() * 3) | 0) * 2), 1.4, 0.009, 0, musicBus);
+    }, 5200);
+    bgMusic = {
+      sparkle,
+      stop() {
+        const now = audioCtx ? audioCtx.currentTime : 0;
+        nodes.forEach((n) => {
+          try { if (n.gain) { n.gain.cancelScheduledValues(now); n.gain.exponentialRampToValueAtTime(0.0001, now + 0.5); } } catch (e) {}
+          try { if (n.stop) n.stop(now + 0.55); } catch (e) {}
+        });
+        clearInterval(sparkle);
+      },
+    };
   }
-  function stopBgMusic() { if (bgMusic) clearInterval(bgMusic); bgMusic = null; }
-  function silentMusic() { return !audioCtx || musicMuted || musicVolume === 0; }
+  function stopBgMusic() {
+    if (!bgMusic) return;
+    if (bgMusic.stop) bgMusic.stop();
+    else clearInterval(bgMusic);
+    bgMusic = null;
+  }
+  function silentMusic() { return !audioCtx || musicMuted || musicVolume === 0 || tabHidden; }
 
   const sfx = {
-    spin() { ensureAudio(); noise(0.2, 0.04, 2400, { type: "highpass" }); tone(180, 0.25, { type: "triangle", gain: 0.03, slideTo: 520 }); startSpinLoop(); },
-    spinEnd() { stopSpinLoop(); },
-    stop(col) { ensureAudio(); tone(85, 0.14, { type: "sine", gain: 0.14, slideTo: 55 }); noise(0.07, 0.07, 500); chime(980 + col * 110, 0.2, 0.02); },
-    anticipate(n) { ensureAudio(); tone(NOTE(60 + n * 4), 0.9, { type: "sawtooth", gain: 0.018, slideTo: NOTE(72 + n * 4), attack: 0.3 }); tone(NOTE(48 + n * 4), 0.9, { type: "sine", gain: 0.04, attack: 0.3 }); },
-    scatter(n) { ensureAudio(); const f = NOTE(76 + n * 3); chime(f, 0.7, 0.07); chime(f * 1.5, 0.5, 0.03, 0.08); },
-    tease() { ensureAudio(); tone(330, 0.8, { type: "sawtooth", gain: 0.015, slideTo: 1320 }); },
-    nearMiss() { ensureAudio(); tone(NOTE(76), 0.25, { type: "triangle", gain: 0.04 }); tone(NOTE(73), 0.4, { type: "triangle", gain: 0.04, delay: 0.18, slideTo: NOTE(68) }); },
-    shatter(n = 6) {
-      ensureAudio(); noise(0.35, 0.09, 4200, { type: "highpass" }); noise(0.12, 0.08, 1200, { type: "bandpass", q: 2 });
-      for (let i = 0; i < Math.min(10, 3 + n); i++) tone(2000 + Math.random() * 4200, 0.12 + Math.random() * 0.25, { type: "sine", gain: 0.015 + Math.random() * 0.015, delay: Math.random() * 0.18 });
+    spin() {
+      ensureAudio();
+      noise(0.22, 0.035, 2200, { type: "highpass" });
+      tone(140, 0.28, { type: "sine", gain: 0.04, slideTo: 420 });
+      tone(320, 0.18, { type: "triangle", gain: 0.018, slideTo: 680, delay: 0.04 });
+      startSpinLoop();
     },
-    drop() { ensureAudio(); tone(140, 0.12, { type: "sine", gain: 0.08, slideTo: 70, delay: 0.1 }); noise(0.05, 0.04, 700, { delay: 0.1 }); },
+    spinEnd() { stopSpinLoop(); },
+    stop(col) {
+      ensureAudio();
+      const n = Number(col) || 0;
+      tone(92, 0.11, { type: "sine", gain: 0.1, slideTo: 58 });
+      noise(0.05, 0.045, 480, { type: "lowpass" });
+      chime(880 + n * 90, 0.14, 0.016);
+    },
+    anticipate(n) { ensureAudio(); tone(NOTE(60 + n * 4), 0.9, { type: "sawtooth", gain: 0.016, slideTo: NOTE(72 + n * 4), attack: 0.3 }); tone(NOTE(48 + n * 4), 0.9, { type: "sine", gain: 0.036, attack: 0.3 }); },
+    scatter(n) { ensureAudio(); const f = NOTE(76 + n * 3); chime(f, 0.7, 0.06); chime(f * 1.5, 0.5, 0.025, 0.08); },
+    tease() { ensureAudio(); tone(330, 0.8, { type: "sawtooth", gain: 0.014, slideTo: 1320 }); },
+    nearMiss() { /* unused — no staged near-miss presentation */ },
+    shatter(n = 6) {
+      ensureAudio(); noise(0.28, 0.07, 4000, { type: "highpass" }); noise(0.1, 0.06, 1200, { type: "bandpass", q: 2 });
+      for (let i = 0; i < Math.min(10, 3 + n); i++) tone(2000 + Math.random() * 4200, 0.1 + Math.random() * 0.2, { type: "sine", gain: 0.012 + Math.random() * 0.012, delay: Math.random() * 0.18 });
+    },
+    drop() { ensureAudio(); tone(140, 0.12, { type: "sine", gain: 0.07, slideTo: 70, delay: 0.1 }); noise(0.05, 0.035, 700, { delay: 0.1 }); },
+    fanfare(notes, { gain = 0.05, stagger = 0.09, hold = 0.7, bass = true } = {}) {
+      ensureAudio();
+      notes.forEach((n, i) => {
+        chime(NOTE(n), hold, gain, i * stagger);
+        if (bass) tone(NOTE(n - 24), hold * 0.45, { type: "triangle", gain: gain * 0.8, delay: i * stagger });
+      });
+    },
     winScaled(x, cascade = 0) {
       ensureAudio(); const up = cascade * 2;
-      if (x < 1) [72, 79].forEach((n, i) => chime(NOTE(n + up), 0.35, 0.045, i * 0.07));
-      else if (x < 5) [72, 76, 79].forEach((n, i) => chime(NOTE(n + up), 0.45, 0.05, i * 0.08));
-      else if (x < BIG_WIN_X) [72, 76, 79, 84, 88].forEach((n, i) => chime(NOTE(n + up), 0.55, 0.055, i * 0.08));
+      if (x < 1) [72, 79].forEach((n, i) => chime(NOTE(n + up), 0.32, 0.04, i * 0.07));
+      else if (x < 5) [72, 76, 79].forEach((n, i) => chime(NOTE(n + up), 0.42, 0.045, i * 0.08));
+      else if (x < BIG_WIN_X) [72, 76, 79, 84].forEach((n, i) => chime(NOTE(n + up), 0.5, 0.05, i * 0.08));
       else this.big();
     },
     win() { this.winScaled(2); },
-    big() { ensureAudio(); [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => { chime(NOTE(n), 0.8, 0.06, i * 0.1); tone(NOTE(n - 24), 0.3, { type: "triangle", gain: 0.05, delay: i * 0.1 }); }); },
-    bonus() { ensureAudio(); for (let i = 0; i < 12; i++) chime(600 * Math.pow(2, i / 6), 0.5, 0.04, i * 0.06); },
-    bonusSting() { ensureAudio(); [67, 71, 74, 79].forEach((n, i) => chime(NOTE(n), 0.6, 0.05, i * 0.07)); },
-    jackpot() { ensureAudio(); for (let r = 0; r < 3; r++) [60, 67, 72, 79].forEach((n, i) => chime(NOTE(n), 0.9, 0.06, r * 0.5 + i * 0.09)); },
-    multUp(n) { ensureAudio(); tone(NOTE(67 + Math.min(n, 24)), 0.3, { type: "square", gain: 0.03, slideTo: NOTE(79 + Math.min(n, 24)) }); },
-    lose() { ensureAudio(); tone(196, 0.16, { type: "triangle", gain: 0.02 }); },
-    tick() { ensureAudio(); chime(1760, 0.05, 0.016); },
-    waysTick(k) { ensureAudio(); tone(600 + k * 900, 0.04, { type: "square", gain: 0.012 }); },
-    wheelTick() { ensureAudio(); noise(0.03, 0.08, 3000, { type: "bandpass", q: 3 }); tone(1400, 0.03, { type: "square", gain: 0.015 }); },
-    reveal(i) { ensureAudio(); chime(NOTE(72 + i * 2), 0.5, 0.06); noise(0.15, 0.05, 5000, { type: "highpass" }); },
-    collect() { ensureAudio(); [79, 76, 72, 79, 84].forEach((n, i) => chime(NOTE(n), 0.4, 0.05, i * 0.09)); },
-    click() { ensureAudio(); tone(880, 0.04, { type: "square", gain: 0.018 }); tone(1320, 0.03, { type: "sine", gain: 0.02, delay: 0.02 }); },
-    card() { ensureAudio(); noise(0.12, 0.06, 3000); },
-    levelUp() { ensureAudio(); [60, 64, 67, 72, 76, 79, 84, 88].forEach((n, i) => chime(NOTE(n), 0.5, 0.05, i * 0.06)); },
-    chest() { ensureAudio(); noise(0.2, 0.06, 600, { type: "bandpass" }); [67, 74, 79, 86].forEach((n, i) => chime(NOTE(n), 0.45, 0.05, 0.08 + i * 0.07)); },
-    streak() { ensureAudio(); [72, 76, 79, 84].forEach((n, i) => chime(NOTE(n), 0.35, 0.05, i * 0.06)); },
-    trophy() { ensureAudio(); [67, 71, 74, 79, 86, 91].forEach((n, i) => chime(NOTE(n), 0.7, 0.06, i * 0.08)); tone(NOTE(43), 0.8, { type: "triangle", gain: 0.05 }); },
-    coins() { ensureAudio(); for (let i = 0; i < 8; i++) tone(900 + Math.random() * 800, 0.08, { type: "square", gain: 0.02, delay: i * 0.05 }); },
-    chip() { ensureAudio(); tone(1400, 0.05, { type: "square", gain: 0.03 }); tone(900, 0.06, { type: "triangle", gain: 0.025, delay: 0.03 }); },
-    roulette() { ensureAudio(); for (let i = 0; i < 28; i++) tone(700 + i * 18, 0.05, { type: "square", gain: 0.02, delay: i * 0.09 }); noise(0.3, 0.05, 1800, { delay: 2.4 }); },
-    dice() { ensureAudio(); noise(0.18, 0.08, 1400, { type: "bandpass", q: 1.2 }); tone(180, 0.12, { type: "triangle", gain: 0.06, slideTo: 90 }); },
-    scratch() { ensureAudio(); noise(0.16, 0.07, 3500, { type: "highpass" }); },
-    progressive() { ensureAudio(); [60, 67, 72, 79, 84, 91].forEach((n, i) => chime(NOTE(n), 1.0, 0.07, i * 0.1)); },
+    big() { this.fanfare([60, 64, 67, 72, 76], { gain: 0.05, stagger: 0.1, hold: 0.75 }); },
+    mega() { this.fanfare([60, 64, 67, 72, 76, 79, 84], { gain: 0.055, stagger: 0.09, hold: 0.9 }); noise(0.35, 0.03, 2400, { type: "bandpass", q: 0.8 }); },
+    epic() {
+      this.fanfare([48, 55, 60, 64, 67, 72, 76, 79, 84, 88], { gain: 0.06, stagger: 0.08, hold: 1.05 });
+      tone(NOTE(36), 1.4, { type: "sine", gain: 0.05, attack: 0.08 });
+      noise(0.45, 0.035, 1800, { type: "bandpass", q: 0.7 });
+    },
+    bonus() { ensureAudio(); for (let i = 0; i < 12; i++) chime(600 * Math.pow(2, i / 6), 0.5, 0.035, i * 0.06); },
+    bonusSting() { this.fanfare([67, 71, 74, 79], { gain: 0.05, stagger: 0.07, hold: 0.6, bass: false }); },
+    jackpot() { ensureAudio(); for (let r = 0; r < 3; r++) [60, 67, 72, 79].forEach((n, i) => chime(NOTE(n), 0.9, 0.055, r * 0.5 + i * 0.09)); tone(NOTE(36), 1.6, { type: "sine", gain: 0.05, attack: 0.1 }); },
+    multUp(n) { ensureAudio(); tone(NOTE(67 + Math.min(n, 24)), 0.3, { type: "triangle", gain: 0.03, slideTo: NOTE(79 + Math.min(n, 24)) }); },
+    lose() { ensureAudio(); tone(196, 0.16, { type: "triangle", gain: 0.018 }); },
+    tick() {
+      ensureAudio();
+      tone(1860, 0.04, { type: "sine", gain: 0.014 });
+      tone(2480, 0.03, { type: "triangle", gain: 0.008, delay: 0.01 });
+    },
+    waysTick(k) { ensureAudio(); tone(600 + k * 900, 0.04, { type: "triangle", gain: 0.012 }); },
+    wheelTick() { ensureAudio(); noise(0.03, 0.06, 3000, { type: "bandpass", q: 3 }); tone(1400, 0.03, { type: "triangle", gain: 0.014 }); },
+    reveal(i) { ensureAudio(); chime(NOTE(72 + i * 2), 0.5, 0.05); noise(0.12, 0.04, 5000, { type: "highpass" }); },
+    collect() { ensureAudio(); [79, 76, 72, 79, 84].forEach((n, i) => chime(NOTE(n), 0.4, 0.045, i * 0.09)); },
+    click() { ensureAudio(); tone(1020, 0.035, { type: "sine", gain: 0.016 }); tone(1480, 0.03, { type: "triangle", gain: 0.012, delay: 0.015 }); },
+    card() { this.cardDeal(); },
+    cardDeal() {
+      ensureAudio();
+      noise(0.1, 0.05, 2600, { type: "highpass" });
+      tone(420, 0.09, { type: "triangle", gain: 0.03, slideTo: 180 });
+    },
+    cardFlip() {
+      ensureAudio();
+      noise(0.08, 0.045, 4200, { type: "highpass" });
+      tone(1320, 0.07, { type: "triangle", gain: 0.03, slideTo: 880 });
+      chime(1760, 0.12, 0.012, 0.02);
+    },
+    levelUp() { this.fanfare([60, 64, 67, 72, 76, 79, 84, 88], { gain: 0.045, stagger: 0.06, hold: 0.5 }); },
+    chest() { ensureAudio(); noise(0.18, 0.05, 600, { type: "bandpass" }); [67, 74, 79, 86].forEach((n, i) => chime(NOTE(n), 0.45, 0.045, 0.08 + i * 0.07)); },
+    streak() { ensureAudio(); [72, 76, 79, 84].forEach((n, i) => chime(NOTE(n), 0.35, 0.045, i * 0.06)); },
+    trophy() { this.fanfare([67, 71, 74, 79, 86, 91], { gain: 0.055, stagger: 0.08, hold: 0.7 }); tone(NOTE(43), 0.8, { type: "triangle", gain: 0.045 }); },
+    coins() { ensureAudio(); for (let i = 0; i < 8; i++) tone(980 + Math.random() * 700, 0.07, { type: "triangle", gain: 0.016, delay: i * 0.05 }); },
+    chip() {
+      ensureAudio();
+      noise(0.04, 0.04, 1800, { type: "bandpass", q: 2.4 });
+      tone(1240, 0.045, { type: "triangle", gain: 0.028 });
+      tone(780, 0.06, { type: "sine", gain: 0.02, delay: 0.025 });
+    },
+    roulette() {
+      ensureAudio();
+      let t = 0;
+      for (let i = 0; i < 22; i++) {
+        const gap = 0.055 + i * 0.012;
+        tone(980 - i * 16, 0.035, { type: "triangle", gain: 0.016, delay: t });
+        t += gap;
+      }
+      noise(0.22, 0.05, 1400, { type: "bandpass", q: 1.4, delay: t });
+      tone(180, 0.2, { type: "sine", gain: 0.05, slideTo: 90, delay: t });
+    },
+    dice() { ensureAudio(); noise(0.16, 0.07, 1400, { type: "bandpass", q: 1.2 }); tone(180, 0.12, { type: "triangle", gain: 0.05, slideTo: 90 }); },
+    scratch() { ensureAudio(); noise(0.16, 0.06, 3500, { type: "highpass" }); },
+    progressive() { this.fanfare([60, 67, 72, 79, 84, 91], { gain: 0.06, stagger: 0.1, hold: 1.0 }); },
   };
 
   // ---- Sparkles ----
@@ -968,14 +1218,44 @@
   }
   function coinBurst(n = 80, origin = null) {
     n = pcount(n);
+    const around = origin && origin.getBoundingClientRect ? origin : null;
+    const r = around ? around.getBoundingClientRect() : null;
     let ox = 0, oy = 0;
-    if (origin) { const r = origin.getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2; }
+    if (r && around.dataset && around.dataset.burst === "center") {
+      ox = r.left + r.width / 2; oy = r.top + r.height / 2;
+    }
     for (let i = 0; i < n; i++) {
+      let x, y, vx, vy;
+      if (r && !(around.dataset && around.dataset.burst === "center")) {
+        const slot = Math.random();
+        if (slot < 0.3) {
+          x = r.left + Math.random() * r.width;
+          y = r.top + Math.random() * 20;
+          vx = (Math.random() - 0.5) * 3.2;
+          vy = -2.2 - Math.random() * 5;
+        } else if (slot < 0.65) {
+          x = r.left + (Math.random() - 0.35) * 22;
+          y = r.top + Math.random() * r.height;
+          vx = -1.6 - Math.random() * 4.2;
+          vy = -1.2 - Math.random() * 3.8;
+        } else {
+          x = r.right + (Math.random() - 0.65) * 22;
+          y = r.top + Math.random() * r.height;
+          vx = 1.6 + Math.random() * 4.2;
+          vy = -1.2 - Math.random() * 3.8;
+        }
+      } else if (around && around.dataset && around.dataset.burst === "center") {
+        x = ox; y = oy;
+        vx = (Math.random() - 0.5) * 8;
+        vy = -3 - Math.random() * 6;
+      } else {
+        x = Math.random() * innerWidth;
+        y = -20 - Math.random() * innerHeight * 0.35;
+        vx = (Math.random() - 0.5) * 1.6;
+        vy = 2.2 + Math.random() * 3.5;
+      }
       addP({
-        x: origin ? ox : Math.random() * innerWidth,
-        y: origin ? oy : -20 - Math.random() * innerHeight * 0.35,
-        vx: (Math.random() - 0.5) * (origin ? 8 : 1.6),
-        vy: origin ? -3 - Math.random() * 6 : 2.2 + Math.random() * 3.5,
+        x, y, vx, vy,
         life: 1, decay: 0.006 + Math.random() * 0.006,
         size: 5 + Math.random() * 5,
         color: ["#fff3b0", "#f3c441", "#fbe08a", "#ffd37a"][(Math.random() * 4) | 0],
@@ -1018,44 +1298,109 @@
 
   // ---- Celebrations ----
   let celebrateResolve = null;
-  function celebrate({ kind = "big", title, amountAud = null, sub = "", hold = 3400, tier = null }) {
+  function celebrate({ kind = "big", title, amountAud = null, sub = "", hold = 3400, tier = null, kicker = "", syncMeters = true, game = "" }) {
     return new Promise((resolve) => {
+      const payout = amountAud == null ? null : payoutCoins(amountAud);
       const inner = celebrateEl.querySelector(".celebrate-inner");
       inner.querySelector(".celebrate-art")?.remove();
       const art = document.createElement("div");
       art.className = "celebrate-art";
-      art.innerHTML = kind === "bonus" ? `<img class="prism" src="${Gems.url("scatter")}" alt="" />` : kind === "pick" ? `<img class="prism" src="${Gems.url("amethyst")}" alt="" />` : `<div class="celebrate-tea"><img src="${teaImg(true)}" alt="Green Tea 1kg packet" /></div>`;
+      art.innerHTML = kind === "chest" ? `<div class="celebrate-tea celebrate-chest" aria-hidden="true"><span class="chest-icon">🍵</span></div>` : kind === "table" && window.CrystalFX && CrystalFX.tableMedallion ? CrystalFX.tableMedallion(game, title) : kind === "bonus" ? `<img class="prism" src="${Gems.url("scatter")}" alt="" />` : kind === "pick" ? `<img class="prism" src="${Gems.url("amethyst")}" alt="" />` : `<div class="celebrate-tea"><img src="${teaImg(true)}" alt="" /></div>`;
       inner.prepend(art);
       const cls = ["celebrate"];
       if (kind === "bonus" || kind === "pick") cls.push("bonus");
       if (kind === "jackpot") cls.push("jackpot", "cinematic");
       if (tier) cls.push(`tier-${tier}`);
       celebrateEl.className = cls.join(" ");
+      const kickEl = $("#celebrate-kicker");
+      if (kickEl) {
+        const kick = kicker || (kind === "jackpot" ? "JACKPOT" : (kind === "bonus" || kind === "pick") ? "FEATURE" : kind === "table" ? "TABLE" : kind === "chest" ? "FREE COINS" : "GREEN TEA");
+        kickEl.textContent = kick;
+        kickEl.hidden = !kick;
+      }
       $("#celebrate-title").textContent = title;
-      $("#celebrate-sub").textContent = sub;
+      const subEl = $("#celebrate-sub");
+      const setSub = (current) => {
+        const label = (window.CrystalFX && CrystalFX.formatCelebrateSub)
+          ? CrystalFX.formatCelebrateSub(sub, current, payout)
+          : ((payout == null || current >= payout) ? sub : "");
+        subEl.textContent = label;
+        subEl.hidden = !label;
+      };
+      setSub(0);
       const amtEl = $("#celebrate-amount");
-      amtEl.textContent = amountAud == null ? "" : money(0);
+      amtEl.textContent = payout == null ? "" : money(0);
+      const coinsTotal = totalCoins();
+      const sync = syncMeters && payout != null;
+      if (sync) {
+        pendingWinAud = payout;
+        winMeter.textContent = moneyShort(0);
+        setCreditDisplay(coinsTotal - payout);
+      }
       celebrateEl.hidden = false;
+      document.body.classList.add("celebrate-open");
       const tea = ["#8ff06b", "#eaffd0", "#fff3b0", "#f3c441", "#ffffff"];
       const heavy = kind === "jackpot" || tier === "mega" || tier === "epic";
       shakeCabinet(heavy);
-      if (kind === "bonus" || kind === "pick") { sfx.bonus(); rain(90); }
-      else if (kind === "jackpot") { sfx.jackpot(); rain(240, tea); coinBurst(140); burst(innerWidth / 2, innerHeight * 0.42, 50, tea, 8); }
-      else if (tier === "epic") { sfx.big(); rain(200, tea); coinBurst(150); }
-      else if (tier === "mega") { sfx.big(); rain(160, tea); coinBurst(100); }
-      else { sfx.big(); rain(140, tea); coinBurst(70); }
+      const burstN = kind === "jackpot" ? 48 : tier === "epic" ? 44 : tier === "mega" ? 36 : (kind === "bonus" || kind === "pick") ? 24 : 28;
+      const rainN = kind === "jackpot" ? 240 : tier === "epic" ? 200 : tier === "mega" ? 160 : (kind === "bonus" || kind === "pick") ? 90 : 140;
+      if (kind === "chest") sfx.chest();
+      else if (kind === "bonus" || kind === "pick") sfx.bonus();
+      else if (kind === "jackpot") sfx.jackpot();
+      else if (tier === "epic") sfx.epic();
+      else if (tier === "mega") sfx.mega();
+      else sfx.big();
+      rain(rainN, tea);
+      const panel = celebrateEl.querySelector(".celebrate-panel") || celebrateEl;
+      if (kind === "jackpot") { coinBurst(140, panel); burst(innerWidth / 2, innerHeight * 0.42, 50, tea, 8); }
+      else if (tier === "epic") coinBurst(150, panel);
+      else if (tier === "mega") coinBurst(100, panel);
+      else if (kind !== "bonus" && kind !== "pick") coinBurst(70, panel);
+      if (window.CrystalFX) {
+        const hap = CrystalFX.HAPTIC || {};
+        CrystalFX.vibrate(kind === "jackpot" ? hap.jackpot : tier === "epic" ? hap.epic : tier === "mega" ? hap.mega : hap.big || hap.win);
+        if (CrystalFX.fountain) {
+          CrystalFX.fountain(burstN);
+          if (!REDUCE && (tier === "epic" || kind === "jackpot")) {
+            setTimeout(() => CrystalFX.fountain(Math.round(burstN * 0.7)), 450);
+            setTimeout(() => CrystalFX.fountain(Math.round(burstN * 0.5)), 900);
+          }
+        }
+      }
       let r = null;
-      if (amountAud != null) {
-        const t0 = performance.now(), dur = Math.min(hold * 0.7, 2400); let last = 0;
-        const step = (t) => { const k = Math.min(1, (t - t0) / dur); amtEl.textContent = money(amountAud * (1 - Math.pow(1 - k, 3))); if (t - last > 90 && k < 1) { sfx.tick(); last = t; } if (k < 1) r = requestAnimationFrame(step); };
+      const settle = () => {
+        if (payout != null) amtEl.textContent = money(payout);
+        setSub(payout == null ? 0 : payout);
+        if (sync) {
+          pendingWinAud = 0;
+          winMeter.textContent = moneyShort(payout);
+          setCreditDisplay(coinsTotal);
+        }
+      };
+      if (payout != null) {
+        const t0 = performance.now(), dur = REDUCE ? 0 : Math.min(hold * 0.7, 2400); let last = 0;
+        const step = (t) => {
+          const k = Math.min(1, dur <= 0 ? 1 : (t - t0) / dur);
+          const v = payoutCoins(payout * (1 - Math.pow(1 - k, 3)));
+          amtEl.textContent = money(v);
+          setSub(v);
+          if (sync) {
+            winMeter.textContent = moneyShort(v);
+            pendingWinAud = Math.max(0, payout - v);
+            setCreditDisplay(coinsTotal - (payout - v));
+          }
+          if (t - last > 90 && k < 1) { sfx.tick(); last = t; }
+          if (k < 1) r = requestAnimationFrame(step);
+          else settle();
+        };
         r = requestAnimationFrame(step);
       }
-      const done = () => { if (r) cancelAnimationFrame(r); if (amountAud != null) amtEl.textContent = money(amountAud); celebrateEl.hidden = true; clearTimeout(timer); celebrateResolve = null; resolve(); };
+      const done = () => { if (r) cancelAnimationFrame(r); settle(); celebrateEl.hidden = true; document.body.classList.remove("celebrate-open"); clearTimeout(timer); celebrateResolve = null; resolve(); };
       const timer = setTimeout(done, auto.running || turbo || REDUCE ? Math.min(hold, 1800) : hold);
       celebrateResolve = done;
     });
   }
-  const bigTitle = (x) => (x >= EPIC_WIN_X ? "GREEN TEA EPIC WIN!" : x >= MEGA_WIN_X ? "GREEN TEA MEGA WIN!" : "GREEN TEA BIG WIN!");
+  const bigTitle = (x) => (x >= EPIC_WIN_X ? "EPIC WIN" : x >= MEGA_WIN_X ? "MEGA WIN" : "BIG WIN");
   const winTier = (x) => (x >= EPIC_WIN_X ? "epic" : x >= MEGA_WIN_X ? "mega" : "big");
 
   let stingResolve = null;
@@ -1076,13 +1421,96 @@
       stingResolve = done;
     });
   }
+  let levelUpResolve = null;
   function showLevelUp(lv) {
-    const el = $("#level-up");
-    $("#level-up-val").textContent = String(lv);
+    return new Promise((resolve) => {
+      const el = $("#level-up");
+      if (!el) { resolve(); return; }
+      const val = $("#level-up-val");
+      if (val) val.textContent = String(lv);
+      el.hidden = false;
+      document.body.classList.add("celebrate-open");
+      sfx.levelUp();
+      if (!REDUCE) {
+        rain(80, ["#c792ff", "#fff3b0", "#ffffff", "#f3c441"]);
+        burst(innerWidth / 2, innerHeight * 0.42, 40);
+        if (window.CrystalFX && CrystalFX.fountain) CrystalFX.fountain(28);
+      }
+      const done = () => {
+        el.hidden = true;
+        document.body.classList.remove("celebrate-open");
+        clearTimeout(timer);
+        el.onclick = null;
+        levelUpResolve = null;
+        resolve();
+      };
+      const timer = setTimeout(done, REDUCE || turbo ? 900 : 2800);
+      el.onclick = done;
+      levelUpResolve = done;
+    });
+  }
+
+  function tableWinToast({ title, amountAud, game }) {
+    let el = document.getElementById("table-win-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "table-win-toast";
+      el.className = "table-win-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
+    }
+    const pay = payoutCoins(amountAud);
+    el.innerHTML = `<img class="twt-chip" src="/assets/chips/chip-1000.webp" alt="" /><div class="twt-copy"><strong class="twt-title">${title || "YOU WIN"}</strong><b class="twt-amt">${money(pay)}</b><small>Coins have no cash value</small></div>`;
     el.hidden = false;
-    sfx.levelUp();
-    if (!REDUCE) { rain(80, ["#c792ff", "#fff3b0", "#ffffff", "#f3c441"]); burst(innerWidth / 2, innerHeight * 0.45, 40); }
-    setTimeout(() => { el.hidden = true; }, REDUCE || turbo ? 900 : 1800);
+    el.classList.add("is-on");
+    el.dataset.game = game || "";
+    clearTimeout(tableWinToast._t);
+    const ms = REDUCE || turbo ? 900 : 1600;
+    tableWinToast._t = setTimeout(() => {
+      el.classList.remove("is-on");
+      el.hidden = true;
+    }, ms);
+  }
+
+  function tableWinBeat({ amountAud, net = 0, title = "YOU WIN", hold = 2200, bet = 0, natural = false, game = "" } = {}) {
+    const payout = payoutCoins(amountAud);
+    if (!(payout > 0) || !(net > 0)) return Promise.resolve();
+    const from = document.querySelector(".felt-table, .wheel-box, .game-stage, #stage-body");
+    const to = document.querySelector(".hdr-chip, #hdr-credit");
+    if (!REDUCE && window.CrystalFX && CrystalFX.payoutSlide && from && to) CrystalFX.payoutSlide(from, to, 4);
+    const pres = (window.CrystalFX && CrystalFX.tableWinPresentation)
+      ? CrystalFX.tableWinPresentation({ payout, net, bet, natural, game, title })
+      : { mode: "overlay", game, title, kicker: "TABLE" };
+    if (pres.mode !== "overlay") {
+      tableWinToast({ title: pres.title || title, amountAud: payout, game: pres.game || game });
+      return Promise.resolve();
+    }
+    return celebrate({
+      kind: "table",
+      tier: (pres.natural || (pres.multiple && pres.multiple >= 15)) ? "big" : null,
+      title: pres.title || title,
+      amountAud: payout,
+      kicker: pres.kicker || "TABLE",
+      game: pres.game || game,
+      sub: "A social-casino win — coins have no cash value",
+      hold: REDUCE || turbo ? Math.min(hold, 900) : hold,
+      syncMeters: true,
+    });
+  }
+
+  function celebrateChest({ amountAud, title = "DAILY CHEST", kicker = "FREE COINS", sub = "Daily bonus credited" } = {}) {
+    const payout = payoutCoins(amountAud);
+    if (!(payout > 0)) return Promise.resolve();
+    return celebrate({
+      kind: "chest",
+      title,
+      amountAud: payout,
+      kicker,
+      sub,
+      hold: REDUCE || turbo ? 900 : 3200,
+      syncMeters: true,
+    });
   }
 
   function renderEngage() {
@@ -1162,11 +1590,13 @@
     const btn = $("#btn-daily");
     if (btn) { btn.classList.add("opening"); btn.disabled = true; }
     sfx.chest();
+    if (window.CrystalFX) CrystalFX.openChest(btn);
     try {
       applySnapshot(await api("/api/bonus/daily", { method: "POST", body: "{}" }));
       render();
+      const dailyAmt = bonuses.daily_coins || 0;
       if (!REDUCE && btn) { burstAt(btn, 36); coinBurst(40, btn); }
-      toast(`Daily bonus: ${money(bonuses.daily_coins || 0)} credited`);
+      await celebrateChest({ amountAud: dailyAmt, title: "DAILY CHEST", kicker: "FREE COINS", sub: "Daily coins for entertainment only — coins have no cash value" });
       addXp(20);
     } catch (e) {
       toast((e && e.message) || "Daily bonus unavailable", true);
@@ -1184,8 +1614,9 @@
     try {
       applySnapshot(await api("/api/bonus/hourly", { method: "POST", body: "{}" }));
       render();
+      const hourlyAmt = bonuses.hourly_coins || 0;
       if (!REDUCE && btn) { burstAt(btn, 28); coinBurst(24, btn); }
-      toast(`Hourly bonus: ${money(bonuses.hourly_coins || 0)} credited`);
+      await celebrateChest({ amountAud: hourlyAmt, title: "HOURLY CHEST", kicker: "FREE COINS", sub: "Hourly coins for entertainment only — coins have no cash value" });
       addXp(8);
     } catch (e) {
       toast((e && e.message) || "Hourly bonus not ready yet", true);
@@ -1401,6 +1832,8 @@
     let shown = ctx.shown;
     if (showAllWins(step) || w > 0) {
       flyWin(frameEl, w);
+      if (window.CrystalMotion) CrystalMotion.gemSpin(reelsEl.querySelectorAll(".symbol.win"), { payout: w, bet: ctx.bet }); // V13: net wins only
+      if (window.CrystalPreview) CrystalPreview.showWin(reelsEl.querySelectorAll(".symbol.win"), { payout: w, bet: ctx.bet }); // V14: after the server result, net wins only
       sfx.winScaled(w / ctx.bet);
       const n = (step.line_wins || []).length;
       setMsg(`${label}${n ? `${n} WINNING LINE${n > 1 ? "S" : ""}` : "PRISM SCATTER"} · ${money(w)}${step.limited ? " · TABLE LIMIT" : ""}`);
@@ -1418,6 +1851,7 @@
     closeModal("gamble");
     gambleAud = 0;
     setBusy(true);
+    if (window.CrystalPreview) CrystalPreview.idle(); // V14: never keep a previous win, never show a guess mid-spin
     clearLines(); clearHighlights(); mwMultEl.hidden = true;
     winMeter.textContent = money(0);
     setMsg("GOOD LUCK!");
@@ -1532,14 +1966,17 @@
       toast(`Crystal Collection complete — ${money(res.collection.paid)} (${res.collection.completed})`);
       sfx.collect();
     }
-    pendingWinAud = 0;
-    winMeter.textContent = money(totalWin);
     const x = bet ? totalWin / bet : 0;
     const netWin = totalWin > bet + 1e-9;
     // Wins at or below the total bet are not celebrated (no disguised-loss fanfare).
-    if (netWin && x >= BIG_WIN_X && !field(res, "jackpot_paid", "jackpot_paid_aud") && !res.progressive_hit) {
+    const willCelebrate = netWin && x >= BIG_WIN_X && !field(res, "jackpot_paid", "jackpot_paid_aud") && !res.progressive_hit;
+    if (willCelebrate) {
       const tier = winTier(x);
-      await celebrate({ kind: "big", tier, title: bigTitle(x), amountAud: totalWin, sub: `${Math.round(x)}× your total bet`, hold: tier === "epic" ? 4400 : tier === "mega" ? 4000 : 3400 });
+      await celebrate({ kind: "big", tier, title: bigTitle(x), amountAud: totalWin, sub: `${Math.round(x)}× your total bet`, hold: tier === "epic" ? 4400 : tier === "mega" ? 4000 : 3400, syncMeters: true });
+    } else {
+      pendingWinAud = 0;
+      winMeter.textContent = moneyShort(totalWin);
+      render();
     }
     if (totalWin > 0) setMsg(`${netWin ? "TOTAL WIN" : "RETURN"} ${money(totalWin)}${fs.length ? ` · ${fs.length} FREE SPINS` : ""}${games.length ? ` · ${games.map((g) => (g.kind === "pick" ? "PICK" : g.kind === "hold_spin" ? "HOLD" : "WHEEL")).join(" + ")}` : ""}${field(res, "jackpot_paid", "jackpot_paid_aud") ? " · JACKPOT" : ""}${res.progressive_hit ? " · CROWN" : ""}${!auto.running && netWin ? " · GAMBLE OR SPIN" : ""}`);
 
@@ -1694,11 +2131,11 @@
       badge.className = "vip-badge " + (profile.vip.id || "bronze");
     }
     const nick = $("#profile-nick"); if (nick && profile.nickname) nick.textContent = profile.nickname;
-    const wb = $("#weekend-banner");
-    if (wb) {
-      wb.hidden = !weekend.active;
-      if (weekend.active) wb.textContent = "Weekend tournament is on — biggest slot wins this weekend win a coin prize. Coins have no cash value.";
-    }
+    updateSiteNotice({
+      weekend: weekend && weekend.active
+        ? "Weekend tournament is on — biggest slot wins can earn a coin prize."
+        : "",
+    });
     const tracks = $("#coll-tracks");
     if (tracks) {
       const types = collection.types || ["ruby", "emerald", "sapphire"];
@@ -1719,7 +2156,11 @@
     if (cabinetEl) cabinetEl.setAttribute("data-slot-theme", slotTheme);
     const wrap = document.querySelector(".cabinet-wrap");
     if (wrap) {
-      if (t.background) wrap.style.setProperty("--slot-bg", "url(\"" + t.background + "\")");
+      if (t.background) {
+        var bg = t.background;
+        if (window.innerWidth <= 800) bg = t.background.replace(/\/bg\.webp$/, "/bg-sm.webp");
+        wrap.style.setProperty("--slot-bg", "url(\"" + bg + "\")");
+      }
       else wrap.style.removeProperty("--slot-bg");
       if (t.frame) wrap.style.setProperty("--slot-frame", "url(\"" + t.frame + "\")");
       else wrap.style.removeProperty("--slot-frame");
@@ -1756,7 +2197,7 @@
     const startLocked = first.map((v) => v != null);
     const paint = (cells, added = []) => {
       stage.innerHTML = `<div class="hold-grid">${(cells || []).map((v, i) =>
-        `<div class="hold-cell${v != null ? " locked" : ""}${added.includes(i) ? " new" : ""}">${v != null ? (v + "×") : ""}</div>`
+        `<div class="hold-cell${v != null ? " locked" : ""}${added.includes(i) ? " new fx-lock" : ""}">${v != null ? (v + "×") : ""}</div>`
       ).join("")}</div>`;
     };
     paint(first);
@@ -1965,7 +2406,7 @@
   function renderShop() {
     const grid = $("#pack-grid");
     if (!grid) return;
-    const legalEl = $("#shop-legal"); if (legalEl) legalEl.textContent = LEGAL;
+    applyDisclosure();
     const note = $("#shop-note");
     if (note) {
       note.textContent = stripeEnabled
@@ -2009,7 +2450,7 @@
     closeModal("age");
     const blocked = $("#age-blocked"); if (blocked) blocked.hidden = true;
     document.body.classList.remove("age-blocked-on");
-    startGame();
+    Promise.resolve(startGame()).then(async () => { await loadTutorialState(); maybeStartTutorial(); });
   }
   function declineAge() {
     closeModal("age");
@@ -2028,6 +2469,11 @@
   }
   function wire() {
     btnSpin.addEventListener("click", spin);
+    const tutSkip = $("#tut-skip");
+    if (tutSkip) tutSkip.addEventListener("click", () => finishTutorial("skipped"));
+    const tutNext = $("#tut-next");
+    if (tutNext) tutNext.addEventListener("click", () => advanceTutorial());
+    window.addEventListener("resize", () => { if (tutorialStep >= 0) placeTutorialSpot((tutorialState._kind === "table" ? tableTutorialSteps() : slotsTutorialSteps())[tutorialStep] && (tutorialState._kind === "table" ? tableTutorialSteps() : slotsTutorialSteps())[tutorialStep].target); });
     btnAuto.addEventListener("click", () => { if (auto.running) return stopAuto("Auto spin stopped"); if (!busy) openModal("auto"); });
     btnTurbo.addEventListener("click", () => { turbo = !turbo; savePrefs(); render(); updateAutoUI(); });
     btnGamble.addEventListener("click", openGamble);
@@ -2148,7 +2594,7 @@
         if (["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(tag) || document.querySelector(".modal:not([hidden])") || !ageAccepted()) return;
         e.preventDefault(); spin();
       }
-      if (e.key === "Escape") { ["shop", "auto", "info", "prizes", "signin", "merge", "delete"].forEach(closeModal); if (celebrateResolve) celebrateResolve(); if (stingResolve) stingResolve(); }
+      if (e.key === "Escape") { ["shop", "auto", "info", "prizes", "signin", "merge", "delete", "settings"].forEach(closeModal); if (celebrateResolve) celebrateResolve(); if (stingResolve) stingResolve(); }
     });
     let rt = null;
     window.addEventListener("resize", () => { resizeCanvas(); clearTimeout(rt); rt = setTimeout(() => { layoutBadges(); clearLines(); if (!busy && mwCols) setMwBoard(mwCols); }, 120); });
@@ -2169,6 +2615,93 @@
     // unlock audio on first interaction (browsers block autoplay)
     const unlock = () => { ensureAudio(); startBgMusic(); window.removeEventListener("pointerdown", unlock); };
     window.addEventListener("pointerdown", unlock);
+    bindSettings();
+  }
+  function bindSettings() {
+    if (!window.CrystalSettings) return;
+    const $id = (id) => document.getElementById(id);
+    const paint = () => {
+      const s = CrystalSettings.load();
+      if ($id("set-master")) $id("set-master").value = String(s.master);
+      if ($id("set-sfx")) $id("set-sfx").checked = s.sfx !== false;
+      if ($id("set-music")) $id("set-music").checked = s.music !== false;
+      if ($id("set-haptics")) $id("set-haptics").checked = s.haptics !== false;
+      if ($id("set-reduce")) $id("set-reduce").checked = !!s.reduceEffects;
+      if ($id("set-graphics")) $id("set-graphics").value = s.graphics || "auto";
+      if ($id("set-art")) $id("set-art").value = s.artStyle || "auto";
+      if ($id("set-showcase")) $id("set-showcase").checked = s.gemShowcase !== false;
+      paintGraphics();
+      const hint = $id("settings-reduce-hint");
+      if (hint && CrystalSettings.osReduce()) {
+        hint.textContent = "Your device requested reduced motion. Extra effects stay off while that setting is on.";
+      }
+    };
+    const commit = () => {
+      const next = CrystalSettings.load();
+      if ($id("set-master")) next.master = Number($id("set-master").value);
+      if ($id("set-sfx")) next.sfx = $id("set-sfx").checked;
+      if ($id("set-music")) next.music = $id("set-music").checked;
+      if ($id("set-haptics")) next.haptics = $id("set-haptics").checked;
+      if ($id("set-reduce")) next.reduceEffects = $id("set-reduce").checked;
+      const prevGraphics = CrystalSettings.load().graphics;
+      if ($id("set-graphics")) next.graphics = $id("set-graphics").value;
+      const prevArt = CrystalSettings.load().artStyle;
+      if ($id("set-art")) next.artStyle = $id("set-art").value;
+      const prevShowcase = CrystalSettings.load().gemShowcase;
+      if ($id("set-showcase")) next.gemShowcase = $id("set-showcase").checked;
+      CrystalSettings.save(next);
+      if (next.artStyle !== prevArt && window.CrystalArt) window.CrystalArt.refresh(); // V12: Premium / Crystal flat
+      if (next.gemShowcase !== prevShowcase && window.CrystalPreview) window.CrystalPreview.sync();
+      if (next.graphics !== prevGraphics) {
+        window.dispatchEvent(new CustomEvent("crystal:graphics", {
+          detail: { pref: next.graphics, quality: CrystalSettings.resolveGraphics(next.graphics) }
+        }));
+      }
+      paintGraphics();
+      musicMuted = !next.music;
+      if (!next.sfx) muted = true;
+      else if (muted && volume > 0) muted = false;
+      refreshReduce();
+      applyVolume();
+      if (typeof render === "function") render();
+    };
+    // Graphics: show what Auto resolved to, plus live FPS while the 3D wheel is running.
+    const LABEL = { low: "Low", medium: "Medium", high: "High", ultra: "Ultra" };
+    let statsTimer = 0;
+    function paintGraphics() {
+      const out = $id("graphics-stats");
+      if (!out) return;
+      const pref = $id("set-graphics") ? $id("set-graphics").value : "auto";
+      const level = CrystalSettings.resolveGraphics ? CrystalSettings.resolveGraphics(pref) : pref;
+      let text = pref === "auto" ? "Auto is using " + (LABEL[level] || level) + " on this device." : "";
+      const shell = window.CrystalShell;
+      const st = shell && shell.graphicsStats ? shell.graphicsStats() : null;
+      if (st) {
+        text += (text ? " " : "") + "3D wheel: " + (LABEL[st.quality] || st.quality) + " · " +
+          (st.fps ? st.fps + " FPS · " : "") + Math.round(st.resolutionScale * 100) + "% adaptive scale";
+      }
+      out.textContent = text;
+    }
+    const startStats = () => {
+      clearInterval(statsTimer);
+      statsTimer = setInterval(() => {
+        const modal = $id("modal-settings");
+        if (!modal || modal.hidden) { clearInterval(statsTimer); statsTimer = 0; return; }
+        if (!document.hidden) paintGraphics();
+      }, 1000);
+    };
+    const btn = $id("btn-settings");
+    if (btn) btn.addEventListener("click", () => { paint(); openModal("settings"); startStats(); });
+    const done = $id("btn-settings-done");
+    if (done) done.addEventListener("click", () => { commit(); closeModal("settings"); });
+    ["set-master", "set-sfx", "set-music", "set-haptics", "set-reduce", "set-graphics", "set-art", "set-showcase"].forEach((id) => {
+      const el = $id(id);
+      if (!el) return;
+      el.addEventListener("change", commit);
+      if (el.type === "range") el.addEventListener("input", commit);
+    });
+    paint();
+    refreshReduce();
   }
   async function previewLines() {
     const tok = presentToken, n = lines();
@@ -2391,7 +2924,17 @@
 
   window.CrystalCasino = {
     api, money, toast, ensureAudio, applySnapshot,
-    sfx, startBgMusic, stopBgMusic, setView, applySlotTheme, presentHoldSpin: playHoldSpin,
+    sfx, startBgMusic, stopBgMusic,
+    // V8: the one app-wide audio engine. assets/audio/casinoAudio.js adds its voices on these.
+    audioHost: {
+      ensure: ensureAudio,
+      context: () => audioCtx,
+      sfxBus: () => sfxBus,
+      musicBus: () => musicBus,
+      silent: () => silent(),
+    },
+    setView, applySlotTheme, presentHoldSpin: playHoldSpin,
+    maybeTableTutorial, celebrate, tableWinBeat, celebrateChest, showLevelUp,
     get config() { return { side: typeof SIDE !== "undefined" ? SIDE : {}, slot_themes: SLOT_THEMES }; },
     claimDaily, claimHourly,
     openShop: () => openModal("shop"),
@@ -2420,20 +2963,53 @@
     setMsg(mode === "megaways" ? `MEGAWAYS · UP TO ${fmtWays(MW.max_ways)} WAYS` : "PLACE YOUR BET");
     ready = true;
   }
+
+  const NOTICE_KEY = "crystal-casino-notice-v12";
+  const noticeState = { stripe: true, weekend: "" };
+  function updateSiteNotice(partial) {
+    if (partial) Object.assign(noticeState, partial);
+    const extra = $("#notice-extra");
+    const bits = [];
+    if (noticeState.stripe === false) bits.push("Add a Stripe test key to enable the coin shop.");
+    if (noticeState.weekend) bits.push(noticeState.weekend);
+    if (extra) extra.textContent = bits.length ? " " + bits.join(" ") : "";
+    const bar = $("#site-notice");
+    if (!bar) return;
+    try { if (localStorage.getItem(NOTICE_KEY) === "1") bar.hidden = true; } catch (e) {}
+  }
+  function bindSiteNotice() {
+    const bar = $("#site-notice");
+    const btn = $("#site-notice-dismiss");
+    if (!bar) return;
+    try { if (localStorage.getItem(NOTICE_KEY) === "1") bar.hidden = true; } catch (e) {}
+    if (!btn || btn.dataset.bound) return;
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", () => {
+      bar.hidden = true;
+      try { localStorage.setItem(NOTICE_KEY, "1"); } catch (e) {}
+    });
+  }
+
   async function boot() {
-    const splashWait = REDUCE ? 200 : 1200;
+    let returning = false;
+    try { returning = !!localStorage.getItem(AGE_KEY); } catch (e) {}
+    const splashWait = REDUCE || returning ? 180 : 1200;
     setTimeout(dismissSplash, 4000); // safety: never leave the splash stuck
+    bindSiteNotice();
     resizeCanvas(); decorate(); initReels(); renderBadges(); render(); initMw(); renderHistory(); wire(); updateAutoUI();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layoutBadges(); if (mwCols && !busy) setMwBoard(mwCols); });
-    if (REDUCE) document.documentElement.classList.add("reduce-motion");
+    refreshReduce();
     if (!REDUCE) setInterval(ambient, 420);
     if (!ageAccepted()) {
       ready = false;
       setTimeout(() => { dismissSplash(); openModal("age"); }, splashWait);
       return;
     }
-    await startGame();
+    // Reveal the first view without waiting on the ledger — LCP should not sit behind /api/balance.
     setTimeout(dismissSplash, splashWait);
+    await startGame();
+    await loadTutorialState();
+    setTimeout(maybeStartTutorial, splashWait + 200);
   }
   boot();
 })();

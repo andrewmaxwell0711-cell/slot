@@ -2474,7 +2474,71 @@ body[data-slot-theme="neon"] .marquee-title { color: #7af0ff; text-shadow: 0 0 1
   .lobby-tile, .feature-tile { transition: none; }
 }
 
-1
+/* ========== v11 legal pages, disclosure, tutorial ========== */
+.legal-page {
+  min-height: 100vh;
+  background: radial-gradient(120% 80% at 50% 0%, #3a1468, #120422 55%);
+  color: #f4e8ff;
+  font-family: Inter, system-ui, sans-serif;
+}
+.legal-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; padding: .8rem 1.1rem; border-bottom: 1px solid rgba(243,196,65,.25);
+}
+.legal-nav { display: flex; gap: .9rem; }
+.legal-nav a { color: #f3c441; text-decoration: none; font-weight: 700; }
+.legal-body {
+  max-width: 760px; margin: 0 auto; padding: 1.4rem 1.1rem 3rem;
+  line-height: 1.55;
+}
+.legal-body h1 { font-family: Cinzel, serif; color: #fff4c8; font-size: 2rem; margin: 0 0 .4rem; }
+.legal-body h2 { font-family: Cinzel, serif; color: #ffe08a; font-size: 1.2rem; margin: 1.4rem 0 .4rem; }
+.legal-body h3 { color: #f3c441; font-size: 1rem; margin: 1rem 0 .3rem; }
+.legal-body a { color: #f3c441; }
+.legal-updated { color: #cbb8e0; font-size: .85rem; }
+.legal-notice {
+  margin-top: 2rem; padding: 1rem 1.1rem;
+  border: 1px solid rgba(243,196,65,.45);
+  border-radius: 12px;
+  background: rgba(20, 4, 40, .55);
+}
+.legal-notice p { margin: .3rem 0; }
+#age-simulated, #footer-simulated {
+  font-weight: 600; color: #ffe08a;
+}
+.age-card .legal-links { font-size: .85rem; }
+.age-card .legal-links a { color: #f3c441; }
+
+.tutorial { position: fixed; inset: 0; z-index: 80; }
+.tut-dim {
+  position: absolute; inset: 0;
+  background: rgba(6, 0, 16, .62);
+  pointer-events: auto;
+}
+.tut-spot {
+  position: absolute; z-index: 81; display: none;
+  border: 2px solid #f3c441; border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(6, 0, 16, .62), 0 0 24px rgba(243,196,65,.45);
+  pointer-events: none;
+}
+.tut-card {
+  position: absolute; z-index: 82;
+  left: 50%; bottom: 96px; transform: translateX(-50%);
+  width: min(340px, calc(100vw - 24px));
+  background: linear-gradient(180deg, #3a1468, #160428);
+  border: 1px solid #f3c441; border-radius: 16px;
+  padding: 1rem 1.05rem 1.05rem;
+  box-shadow: 0 16px 40px rgba(0,0,0,.5);
+  color: #fff;
+}
+.tut-kicker { margin: 0 0 .2rem; font-size: .68rem; letter-spacing: .16em; color: #f3c441; font-weight: 800; }
+.tut-card h2 { margin: 0 0 .4rem; font-family: Cinzel, serif; font-size: 1.2rem; color: #fff4c8; }
+.tut-card p { margin: 0 0 .9rem; font-size: .92rem; line-height: 1.45; }
+.tut-actions { display: flex; justify-content: space-between; gap: .5rem; }
+body.tutorial-on { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .tut-spot, .tut-card { transition: none; }
+}
 /* ==================================================
    CRYSTAL CASINO — ROYAL ROULETTE GRAPHICS V2
    Premium gold, mahogany, marble and emerald theme
@@ -3054,3 +3118,304 @@ html.reduce-motion .rl-table .wheel-stage.settled {
     }
 }
 
+/* CRYSTAL CASINO — ULTRA GRAPHICS V3 */
+
+.rl-table {
+    background:
+        radial-gradient(
+            ellipse at 15% 0%,
+            #c18c3426,
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 85% 10%,
+            #a2712520,
+            transparent 35%
+        ),
+        linear-gradient(
+            135deg,
+            #1b1814,
+            #080808 40%,
+            #14110e
+        );
+
+    border: 1px solid #d1ad68;
+
+    box-shadow:
+        inset 0 0 0 4px #0a0908,
+        inset 0 0 0 5px #806137,
+        0 25px 70px #000a;
+}
+
+/* Real-time 3D viewport */
+
+.premium-wheel-host {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1.15;
+    overflow: hidden;
+    border-radius: 18px;
+
+    background:
+        radial-gradient(
+            ellipse at center,
+            #75502022,
+            transparent 65%
+        ),
+        linear-gradient(
+            180deg,
+            #100e0b,
+            #050505
+        );
+}
+
+.premium-wheel-host canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+}
+
+.premium-active .wheel-scene {
+    display: none;
+}
+
+.premium-active {
+    padding-bottom: 78px !important;
+}
+
+/* Gold decorative frame */
+
+.premium-wheel-host::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+
+    box-shadow:
+        inset 0 0 0 1px #c5a15a66,
+        inset 0 0 45px #0009;
+}
+
+/* Fabric microtexture */
+
+.rl-table .felt-col {
+    background:
+        repeating-linear-gradient(
+            45deg,
+            #ffffff06 0px,
+            transparent 1px,
+            transparent 3px
+        ),
+        repeating-linear-gradient(
+            -45deg,
+            #00000012 0px,
+            transparent 1px,
+            transparent 3px
+        ),
+        radial-gradient(
+            ellipse at top,
+            #126f43,
+            #063823 70%
+        );
+
+    border: 3px double #c6a35c;
+    border-radius: 18px;
+
+    box-shadow:
+        inset 0 0 35px #0007,
+        0 8px 0 #35210d,
+        0 15px 35px #0008;
+}
+
+/* Premium denomination chips */
+
+.rl-table .chip-badge {
+    border: 0;
+
+    background:
+        radial-gradient(
+            circle,
+            #171717 0%,
+            #171717 40%,
+            #d6b46c 42%,
+            #a27a32 46%,
+            transparent 48%
+        ),
+        repeating-conic-gradient(
+            #e8d8b2 0deg 15deg,
+            #191919 15deg 45deg
+        );
+
+    box-shadow:
+        inset 0 0 0 1px #c5a05a,
+        0 2px 0 #191919,
+        0 4px 0 #080808,
+        0 6px 10px #0009;
+}
+
+/* Cinematic result display */
+
+.rl-table .rl-result.show {
+    animation: result-reveal 350ms ease-out both;
+}
+
+@keyframes result-reveal {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 8px) scale(.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+    }
+}
+
+/* Mobile rendering */
+
+@media (max-width: 800px) {
+
+    .premium-wheel-host {
+        aspect-ratio: 1.25;
+        border-radius: 12px;
+    }
+
+    .premium-active {
+        padding-bottom: 70px !important;
+    }
+
+    .rl-table .felt-col {
+        border-width: 2px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rl-table .rl-result.show {
+        animation: none;
+    }
+}
+
+/* CRYSTAL CASINO V4 — CINEMATIC EDITION */
+
+.premium-wheel-host {
+    aspect-ratio: 1.15;
+    isolation: isolate;
+    border: 1px solid #a17b3b;
+    border-radius: 18px;
+
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            #75532955,
+            transparent 55%
+        ),
+        #080706;
+
+    box-shadow:
+        0 20px 50px #0009,
+        inset 0 0 40px #0008;
+}
+
+.premium-wheel-host::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background: radial-gradient(
+        ellipse at center,
+        transparent 45%,
+        rgba(0, 0, 0, 0.5) 100%
+    );
+
+    pointer-events: none;
+}
+
+.rl-table .felt-col {
+    border: 4px double #c6a35c;
+
+    box-shadow:
+        0 5px 0 #67401c,
+        0 9px 0 #251407,
+        0 20px 45px #0009,
+        inset 0 0 30px #0005;
+}
+
+.rl-table .rl-result {
+    background:
+        linear-gradient(
+            145deg,
+            #34291a,
+            #090909 55%
+        );
+
+    border: 3px double #dfbc75;
+
+    box-shadow:
+        0 8px 24px #000b,
+        inset 0 0 15px #b28b4222;
+}
+
+@media (max-width: 800px) {
+
+    .premium-wheel-host {
+        aspect-ratio: 1.2;
+        border-radius: 12px;
+    }
+
+    .rl-table .felt-col {
+        border-width: 2px;
+    }
+}
+
+/* CRYSTAL CASINO V5 — GRAPHICS QUALITY SETTINGS */
+
+.casino-graphics-settings {
+    padding: 18px;
+    margin-top: 15px;
+    background: linear-gradient(
+        145deg, #211d16, #080808
+    );
+    border: 1px solid #a78649;
+    border-radius: 12px;
+    color: #ead5a2;
+}
+
+.casino-graphics-settings h3 {
+    font-family: Georgia, serif;
+    letter-spacing: .1em;
+    margin: 0 0 12px;
+}
+
+.casino-graphics-settings select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px;
+    color: #f3dba0;
+    background: #151310;
+    border: 1px solid #b99855;
+    border-radius: 7px;
+}
+
+.graphics-stats {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #b7ac94;
+    font-variant-numeric: tabular-nums;
+}
+
+.casino-graphics-settings .graphics-hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #b7ac94;
+}
+
+/* V5: the 3D wheel loads (textures, HDR, shaders) invisibly while the SVG wheel stays playable. */
+.wheel-box .premium-wheel-host.is-loading {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    pointer-events: none;
+}

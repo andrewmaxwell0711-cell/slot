@@ -1,0 +1,59 @@
+# Release checklist
+
+Nothing is ticked unless it was actually verified. The pack's manual gates stay open until a person performs them on real
+devices / production-like infrastructure. Automated notes below are evidence only for the stated scope.
+
+## Manual release gates (not yet performed)
+- [ ] Verify all V2–V13 integrations and asset licences; no missing resources or duplicate render loops.
+- [ ] Test all 37 roulette outcomes against server results, including zero and correct colour.
+- [ ] Verify slots, cards and Keno match server outcomes; hidden cards are not exposed early.
+- [ ] Test concurrent requests, retries, duplicate submissions, insufficient funds, ledger reconciliation and interrupted sessions using isolated test accounts.
+- [ ] Verify authentication, authorisation, CSRF protection where applicable, input validation, rate limiting, secure cookies and secret handling.
+- [ ] Test Android Chrome, iOS Safari, desktop browsers, portrait/landscape, keyboard navigation and reduced motion.
+- [ ] Test WebGL loss, SVG fallback, slow network, offline and audio mute. Never allow offline wagering.
+- [ ] Measure FPS, memory and load times on real devices; confirm asset cache excludes private responses.
+- [ ] Confirm backup restoration, HTTPS, production logs and rollback procedure.
+- [ ] Review applicable legal, age, licensing and distribution requirements before public release.
+- [ ] Andrew's sign-off before any production change or deploy.
+
+## Automated checks completed (notes, not sign-off)
+Run on branch `graphics/roulette-premium`, 2026-12-05 (AWST), local gunicorn on 127.0.0.1:8765 with a throw-away SQLite DB. Headless Chrome
+used software GL (SwiftShader), so frame rates are a floor and are not a substitute for real-device measurements.
+
+- `python3 tools/check_release.py` — required files, Python AST, `node --check` on root scripts and ES modules, index.html local
+  references, banned labels, manifest/maskable icon, sw.js guards (never `/api/`, never Authorization, GET only), no bare `three`
+  imports, no committed secrets: passed.
+- `python3 tools/smoke_release.py http://127.0.0.1:8765 --pwa` — GET-only, local server, not production: all paths passed
+  (including `/sw.js` no-cache + scope header, manifest and the three icons).
+- Roulette (headless, Low preset, one spin): server number 20 = result badge 20 = 3D pocket 20 = SVG pocket 20. This is one spin,
+  **not** the 37-outcome gate above.
+- Audio: context unlocks on a user gesture, mute silences all voices, a hidden tab suspends the context and visibility resumes it,
+  ambience defaults to off, none of the 8 cue names throws, and no page errors during the run.
+- Lobby 3D: mounts on desktop and 390×844 with the 14 static tiles still present; no canvas and the host stays hidden on
+  Low preset, reduced motion, save-data and with WebGL disabled; the canvas is removed on leaving the lobby.
+  Software-GL frame rate on the lobby page: ~14 fps desktop (~17 fps with the 3D off), 53 fps at 390×844. Real-device fps is still open.
+
+## V12 art pack (automated notes)
+- Crystal flat (V12) is selectable in Settings (Automatic / Premium / Crystal flat). Automatic = Premium, except Save-Data and the Low
+  preset use Crystal flat. Verified headless: normal -> premium, Low -> flat, Save-Data -> flat, explicit Premium beats both.
+- Blackjack: the hidden dealer card renders as the shared back in both styles (checked in the DOM); no face URL is present for it.
+- Premium image failures fall back to the V12 equivalent once per image (verified by blocking ruby/emerald/chip/back requests).
+- Not verified: real-device look, a 37-outcome/paytable sweep in flat mode (art only; server ids and paytables untouched).
+
+## V13 animation pack (automated notes)
+- Wired only where fx.js had no equivalent: gem spin on winning gem symbols (slots, only when that spin paid more than the total bet),
+  a small particle burst on a table round that paid more than the stake, and a back->face flip for the blackjack hole card once the server
+  has revealed it. Reel spin, card deal arc, chip toss and view fade stay with fx.js (not doubled).
+- Headless: 8 blackjack hands (hole card hidden before stand in all 8; flip fired 8/8; server cards == DOM; 1 net win -> 1 burst, 7 losses -> 0);
+  gates (loss, push, below-stake, NaN, no bet) all refuse; slots classic + megaways, desktop + mobile: gem spin only when payout > bet,
+  sub-stake wins never spin; mid-animation navigation leaves 0 canvases and 0 host classes; reduced effects = no burst, face untouched;
+  rejected API call (6 taps) = no animation, error toast, deal button usable again; 8 rapid taps after recovery = one hand; hidden tab = nothing starts.
+- Not verified: real-device smoothness, long auto-play sessions.
+
+## V14 3D gem showcase (automated notes)
+- Decorative 3-drum preview under Crystal Slots only (Crystal theme). aria-hidden; the reels, meters and message strip stay the accessible result UI.
+- Shared three@0.170.0 +esm URL (not a second Three copy). Unknown symbol names use neutral charcoal, never the pack's "default to diamond".
+- setSymbols only after the server result is on the reels, and only when that spin paid more than the total bet (headless: mid-spin last=[] always; a 3× Rose Quartz line of 360 coins on a 500-coin spin did not keep colours unless the spin's total win exceeded the stake — desktop win meter 3,940; mobile 1,120).
+- Skipped (no canvas, host hidden, controls remain) on Low, reduced motion, Save-Data, Settings off, Dragon/Pharaoh/Neon themes, and no WebGL. Disposed on leaving to the lobby or roulette (0 V14 canvases; the lobby or wheel may then mount, never together).
+- Phone Auto/Medium cap: 390×844 mounted at quality medium. Rejected /api/spin: no colours, "Failed to fetch" toast, Spin still present.
+- Not verified: real-device fps or a long auto-play session.

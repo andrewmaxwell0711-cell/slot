@@ -9,6 +9,7 @@ withdrawn, redeemed or exchanged for money or prizes. Live Stripe keys
 
 from __future__ import annotations
 
+import gzip
 import os
 import secrets
 import sys
@@ -37,9 +38,16 @@ import db as dbmod  # noqa: E402
 import game  # noqa: E402
 import ledger  # noqa: E402
 import prizes  # noqa: E402
+import errors  # noqa: E402
+import legal  # noqa: E402
+import prefs  # noqa: E402
+import clubs  # noqa: E402
+import season  # noqa: E402
+import live_events  # noqa: E402
+import events  # noqa: E402
 
 PLAYER_COOKIE = "fr_player"
-ALLOWED_STATIC = {"index.html", "styles.css", "app.js", "gems.js", "lobby.js", "casino.js"}
+ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "sw.js"}
 PORT = int(os.environ.get("PORT", "8765"))
 
 
@@ -88,6 +96,7 @@ app = Flask(
     static_folder=None,
 )
 app.secret_key = _load_flask_secret()
+errors.init_sentry(app)
 ledger.init_db()
 print(f"Crystal Casino ledger: {dbmod.backend_name(ledger.DB_PATH)}", file=sys.stderr)
 
@@ -154,6 +163,49 @@ def ensure_player() -> None:
         # already ensured above
 
 
+_GZIP_TYPES = (
+    "text/",
+    "javascript",
+    "json",
+    "xml",
+    "svg+xml",
+    "manifest",
+    "x-javascript",
+)
+
+
+@app.after_request
+def gzip_response(response):
+    """Compress text responses when the client accepts gzip."""
+    if response.status_code < 200 or response.status_code >= 300:
+        return response
+    if "gzip" not in (request.headers.get("Accept-Encoding") or "").lower():
+        return response
+    if response.headers.get("Content-Encoding"):
+        return response
+    mime = (response.mimetype or "").lower()
+    if not any(token in mime for token in _GZIP_TYPES):
+        return response
+    try:
+        if response.direct_passthrough:
+            response.direct_passthrough = False
+        data = response.get_data()
+    except Exception:
+        return response
+    if not data or len(data) < 400:
+        return response
+    compressed = gzip.compress(data, compresslevel=5)
+    if len(compressed) >= len(data):
+        return response
+    response.set_data(compressed)
+    response.headers["Content-Encoding"] = "gzip"
+    response.headers["Content-Length"] = str(len(compressed))
+    vary = response.headers.get("Vary", "")
+    if "Accept-Encoding" not in vary:
+        response.headers["Vary"] = (vary + ", Accept-Encoding").lstrip(", ").strip()
+    return response
+
+
 @app.after_request
 def set_player_cookie(response):
     if getattr(g, "set_player_cookie", False) and getattr(g, "guest_id", None):
@@ -216,6 +268,8 @@ def _config_payload() -> dict:
         "jackpot_mult": game.JACKPOT_MULT,
         "prizes": prizes.catalogue(),
         "prize_legal": prizes.PRIZE_LEGAL,
+        "clubs": clubs.catalogue(),
+        "season": season.catalogue(),
         "google_client_id": auth.google_client_id() or None,
         "google_enabled": auth.google_enabled(),
         "privacy": auth.PRIVACY_NOTE,
@@ -290,6 +344,12 @@ def _config_payload() -> dict:
         "progressive": ledger.progressive_public(),
         "side": __import__("side").catalogue(),
         "slot_themes": __import__("themes").catalogue(),
+        "simulated_gambling": game.SIMULATED_GAMBLING,
+        "age_limit": game.AGE_LIMIT,
+        "disclosure": legal.disclosure_block(),
+        "privacy_url": legal.PRIVACY_URL,
+        "terms_url": legal.TERMS_URL,
+        "sentry_dsn": errors.sentry_public_dsn() or None,
     }
 
     try:
@@ -308,9 +368,56 @@ def index():
     return send_from_directory(ROOT, "index.html")
 
 
+SPA_PAGES = {
+    "home", "lobby", "games", "slots", "dragon", "pharaoh", "neon", "profile",
+    "baccarat", "keno", "roulette", "blackjack", "poker", "war", "highcard",
+    "mines", "scratch", "dice", "videopoker", "threecard", "clubs", "season", "events",
+}
+
+
+@app.get("/<page>")
+def spa_page(page: str):
+    if page not in SPA_PAGES:
+        return ("Not found", 404)
+    return send_from_directory(ROOT, "index.html")
+
+
+@app.get("/privacy")
+def privacy_page():
+    return render_template(
+        "legal.html",
+        title="Privacy Policy",
+        description="Crystal Casino privacy policy. Social casino, 18+, coins have no cash value.",
+        body=legal.privacy_html(),
+        notice=game.SIMULATED_GAMBLING,
+    )
+
+
+@app.get("/terms")
+def terms_page():
+    return render_template(
+        "legal.html",
+        title="Terms of Use",
+        description="Crystal Casino terms of use. Social casino, 18+, coins have no cash value.",
+        body=legal.terms_html(),
+        notice=game.SIMULATED_GAMBLING,
+    )
+
+
 @app.get("/styles.css")
 def styles():
     return send_from_directory(ROOT, "styles.css")
+
+
+CSS_DIR = ROOT / "css"
+
+
+@app.get("/css/<path:filename>")
+def css_file(filename: str):
+    if not filename.endswith(".css") or "/" in filename or "\\" in filename:
+        return ("Not found", 404)
+    return send_from_directory(CSS_DIR, filename, max_age=7 * 24 * 3600)
+
 
 
 @app.get("/gems.js")
@@ -323,6 +430,11 @@ def app_js():
     return send_from_directory(ROOT, "app.js")
 
 
+@app.get("/errors.js")
+def errors_js():
+    return send_from_directory(ROOT, "errors.js")
+
+
 @app.get("/lobby.js")
 def lobby_js():
     return send_from_directory(ROOT, "lobby.js")
@@ -333,9 +445,47 @@ def casino_js():
     return send_from_directory(ROOT, "casino.js")
 
 
+@app.get("/settings.js")
+def settings_js():
+    return send_from_directory(ROOT, "settings.js")
+
+
+@app.get("/fx.js")
+def fx_js():
+    return send_from_directory(ROOT, "fx.js")
+
+@app.get("/clubs.js")
+def clubs_js():
+    return send_from_directory(ROOT, "clubs.js")
+
+@app.get("/season.js")
+def season_js():
+    return send_from_directory(ROOT, "season.js")
+
+@app.get("/events.js")
+def events_js():
+    return send_from_directory(ROOT, "events.js")
+
+
+
+
+@app.get("/fx.css")
+def fx_css():
+    return send_from_directory(ROOT, "fx.css")
+
+
 @app.get("/manifest.webmanifest")
 def manifest():
     return send_from_directory(ROOT, "manifest.webmanifest", max_age=24 * 3600, mimetype="application/manifest+json")
+
+
+@app.get("/sw.js")
+def service_worker():
+    """V7 PWA service worker: always revalidated so updates roll out; scope is the whole app."""
+    resp = send_from_directory(ROOT, "sw.js", mimetype="application/javascript", max_age=0)
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["Service-Worker-Allowed"] = "/"
+    return resp
 
 
 ASSETS_DIR = ROOT / "assets"
@@ -444,6 +594,39 @@ def api_auth_delete():
     g.clear_session_cookie = True
     _become_fresh_guest()
     return jsonify(_public_snap(ledger.snapshot(g.player_id), include_config=True))
+
+
+@app.get("/api/prefs")
+def api_prefs_get():
+    with ledger.transaction() as conn:
+        prefs.ensure_schema(conn)
+        state = prefs.get_tutorial(conn, g.player_id)
+    return jsonify({"tutorial": state})
+
+
+@app.post("/api/prefs")
+def api_prefs_set():
+    data = request.get_json(silent=True) or {}
+    tut = data.get("tutorial") if isinstance(data.get("tutorial"), dict) else data
+    with ledger.transaction() as conn:
+        ledger.lock_player(conn, g.player_id)
+        prefs.ensure_schema(conn)
+        state = prefs.set_tutorial(conn, g.player_id, tut or {})
+    return jsonify({"tutorial": state})
+
+
+@app.post("/api/errors")
+def api_client_errors():
+    raw = request.get_data(cache=True) or b""
+    if len(raw) > errors.MAX_BODY:
+        return _json_error("Report too large", 413)
+    data = request.get_json(silent=True) or {}
+    ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "unknown").split(",")[0].strip()
+    player = getattr(g, "player_id", "") or "anon"
+    if not errors.allow_report(f"ip:{ip}") or not errors.allow_report(f"p:{player}", limit=20):
+        return _json_error("Too many reports", 429)
+    errors.record_client_error(data if isinstance(data, dict) else {}, source=ip)
+    return jsonify({"ok": True})
 
 
 @app.get("/api/config")
@@ -682,6 +865,211 @@ def api_missions_claim():
     return jsonify(_public_snap(snap))
 
 
+def _club_payload(extra: dict | None = None) -> dict:
+    player = g.player_id
+    data = clubs.club_state(player)
+    data["open"] = clubs.list_open_clubs()
+    data["board"] = clubs.leaderboard()
+    if extra:
+        data.update(extra)
+    if data.get("snapshot"):
+        data["snapshot"] = _public_snap(data["snapshot"])
+        # Flatten common wallet fields for applySnapshot.
+        data.setdefault("coins", data["snapshot"].get("coins"))
+    return data
+
+
+@app.get("/api/clubs")
+def api_clubs_get():
+    return jsonify(_club_payload())
+
+
+@app.post("/api/clubs")
+def api_clubs_create():
+    data = request.get_json(silent=True) or {}
+    try:
+        clubs.create_club(
+            g.player_id,
+            str(data.get("name") or ""),
+            str(data.get("emblem") or ""),
+            str(data.get("visibility") or "open"),
+        )
+    except clubs.ClubError as exc:
+        return _json_error(str(exc))
+    return jsonify(_club_payload())
+
+
+@app.post("/api/clubs/join")
+def api_clubs_join():
+    data = request.get_json(silent=True) or {}
+    try:
+        clubs.join_club(
+            g.player_id,
+            club_id=str(data.get("club_id") or "") or None,
+            invite_code=str(data.get("invite_code") or "") or None,
+        )
+    except clubs.ClubError as exc:
+        return _json_error(str(exc))
+    return jsonify(_club_payload())
+
+
+@app.post("/api/clubs/leave")
+def api_clubs_leave():
+    try:
+        clubs.leave_club(g.player_id)
+    except clubs.ClubError as exc:
+        return _json_error(str(exc))
+    return jsonify(_club_payload())
+
+
+@app.get("/api/clubs/mine")
+def api_clubs_mine():
+    return jsonify(_club_payload())
+
+
+@app.get("/api/clubs/leaderboard")
+def api_clubs_leaderboard():
+    return jsonify(clubs.leaderboard())
+
+
+@app.post("/api/clubs/claim")
+def api_clubs_claim():
+    try:
+        out = clubs.claim_reward(g.player_id)
+    except clubs.ClubError as exc:
+        payload = _club_payload({"error": str(exc), "awarded": 0, "already_claimed": "already" in str(exc).lower()})
+        status = 429 if "already" in str(exc).lower() or "not reached" in str(exc).lower() else 400
+        return jsonify(payload), status
+    payload = _club_payload({
+        "awarded": int(out.get("awarded") or 0),
+        "already_claimed": bool(out.get("already_claimed")),
+        "bonus": "club",
+    })
+    if out.get("snapshot"):
+        payload["snapshot"] = _public_snap(out["snapshot"])
+        payload["coins"] = payload["snapshot"].get("coins")
+    if out.get("error"):
+        payload["error"] = out["error"]
+    return jsonify(payload)
+
+
+@app.get("/api/clubs/chat")
+def api_clubs_chat_get():
+    return jsonify(_club_payload())
+
+
+@app.post("/api/clubs/chat")
+def api_clubs_chat_post():
+    data = request.get_json(silent=True) or {}
+    try:
+        clubs.post_chat(g.player_id, str(data.get("phrase_id") or ""))
+    except clubs.ClubError as exc:
+        return _json_error(str(exc))
+    return jsonify(_club_payload())
+
+
+
+def _season_payload(extra: dict | None = None) -> dict:
+    data = season.season_state(g.player_id)
+    if extra:
+        data.update(extra)
+    if data.get("snapshot"):
+        data["snapshot"] = _public_snap(data["snapshot"])
+        data.setdefault("coins", data["snapshot"].get("coins"))
+    return data
+
+
+@app.get("/api/season")
+def api_season_get():
+    return jsonify(_season_payload())
+
+
+@app.post("/api/season/claim")
+def api_season_claim():
+    data = request.get_json(silent=True) or {}
+    try:
+        out = season.claim_tier(
+            g.player_id,
+            int(data.get("tier") or 0),
+            str(data.get("track") or "free"),
+        )
+    except season.SeasonError as exc:
+        payload = _season_payload({
+            "error": str(exc),
+            "awarded": 0,
+            "already_claimed": "already" in str(exc).lower(),
+            "celebrate": False,
+        })
+        status = 429 if "already" in str(exc).lower() else 400
+        return jsonify(payload), status
+    payload = _season_payload({
+        "awarded": int(out.get("awarded") or 0),
+        "already_claimed": bool(out.get("already_claimed")),
+        "reward": out.get("reward"),
+        "celebrate": bool(out.get("celebrate")),
+        "bonus": "season",
+    })
+    if out.get("snapshot"):
+        payload["snapshot"] = _public_snap(out["snapshot"])
+        payload["coins"] = payload["snapshot"].get("coins")
+    if out.get("error"):
+        payload["error"] = out["error"]
+    return jsonify(payload)
+
+
+def _events_payload(extra: dict | None = None) -> dict:
+    data = live_events.events_state(g.player_id)
+    if extra:
+        data.update(extra)
+    if data.get("snapshot"):
+        data["snapshot"] = _public_snap(data["snapshot"])
+        data.setdefault("coins", data["snapshot"].get("coins"))
+    return data
+
+
+@app.get("/api/events")
+def api_events_get():
+    return jsonify(_events_payload())
+
+
+@app.post("/api/events/claim")
+def api_events_claim():
+    data = request.get_json(silent=True) or {}
+    try:
+        out = live_events.claim_prize(g.player_id, str(data.get("event_id") or ""))
+    except live_events.EventError as exc:
+        payload = _events_payload({
+            "error": str(exc),
+            "awarded": 0,
+            "already_claimed": "already" in str(exc).lower(),
+            "celebrate": False,
+        })
+        status = 429 if "already" in str(exc).lower() else 400
+        return jsonify(payload), status
+    payload = _events_payload({
+        "awarded": int(out.get("awarded") or 0),
+        "already_claimed": bool(out.get("already_claimed")),
+        "celebrate": bool(out.get("celebrate")),
+        "bonus": "event",
+    })
+    if out.get("snapshot"):
+        payload["snapshot"] = _public_snap(out["snapshot"])
+        payload["coins"] = payload["snapshot"].get("coins")
+    # claim_prize already embeds snapshot via events_state + we re-fetch below if needed
+    snap = None
+    try:
+        import ledger as _ledger
+        snap = _ledger.snapshot(g.player_id)
+    except Exception:
+        snap = out.get("snapshot")
+    if snap:
+        payload["snapshot"] = _public_snap(snap)
+        payload["coins"] = payload["snapshot"].get("coins")
+    if out.get("error"):
+        payload["error"] = out["error"]
+    return jsonify(payload)
+
+
 @app.post("/api/stripe/webhook")
 def stripe_webhook():
     payload = request.get_data()
@@ -911,6 +1299,16 @@ def api_side(game: str):
         snap["coins"] = result["coins"]
     return jsonify(snap)
 
+
+
+@app.errorhandler(Exception)
+def on_uncaught(exc):
+    from werkzeug.exceptions import HTTPException
+
+    if isinstance(exc, HTTPException):
+        return exc
+    errors.capture(exc)
+    return _json_error("Something went wrong", 500)
 
 
 def main() -> None:
