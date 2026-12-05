@@ -311,7 +311,7 @@
     bindLobbyPreviewPress();
   }
 
-  // V9 3D lobby showcase above the tiles (skipped on reduced motion, Save-Data and Low; the tiles
+  // V9/V15 3D lobby above the tiles (skipped on reduced motion, Save-Data and Low; the tiles
   // remain the accessible navigation). All 14 games map to their real routes.
   let lobby3D = null, lobby3DLoad = 0;
   async function mountLobby3D() {
@@ -320,9 +320,14 @@
     if (!host) return;
     const load = ++lobby3DLoad;
     try {
-      const mod = await import("/assets/graphics/lobby.js");
+      // V15 cinematic hall (procedural marble hall, 14 rooms) upgrades the V9 lobby; if that module cannot load the
+      // V9 showcase is used instead. Both share the one Three.js instance and never run together.
+      let mount = null;
+      try { mount = (await import("/assets/graphics/cinematicLobby.js")).mountCinematicLobby; }
+      catch (error) { console.warn("Cinematic lobby unavailable; trying the V9 showcase.", error); }
+      if (!mount) mount = (await import("/assets/graphics/lobby.js")).mountCasinoLobby;
       if (load !== lobby3DLoad || parsePath() !== "/lobby" && parsePath() !== "/games") return;
-      lobby3D = mod.mountCasinoLobby(host, {
+      lobby3D = mount(host, {
         games: TILES.map((t) => ({ id: t.id, label: t.name })).filter((g, i, a) => a.findIndex((x) => x.id === g.id) === i),
         onSelect: (id) => go("/" + id),
       });
@@ -2191,7 +2196,9 @@
   };
   // graphicsPerf: QA handle on the V7 performance engine of the live 3D wheel (or null).
   const graphicsPerf = () => (premiumWheel && premiumWheel.performance) || null;
-  window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet, premiumPocket, premiumBallScreen, graphicsStats, svgPocket, graphicsPerf };
+  // lobby3D: QA read-out/handle for the V9/V15 lobby (null when it is skipped or not mounted).
+  const lobby3DHandle = () => lobby3D;
+  window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet, premiumPocket, premiumBallScreen, graphicsStats, svgPocket, graphicsPerf, lobby3D: lobby3DHandle };
   wireShell();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { /* start() is called from app.js after ledger load */ });
 })();
