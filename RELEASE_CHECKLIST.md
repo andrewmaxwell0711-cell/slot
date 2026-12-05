@@ -49,3 +49,11 @@ used software GL (SwiftShader), so frame rates are a floor and are not a substit
   sub-stake wins never spin; mid-animation navigation leaves 0 canvases and 0 host classes; reduced effects = no burst, face untouched;
   rejected API call (6 taps) = no animation, error toast, deal button usable again; 8 rapid taps after recovery = one hand; hidden tab = nothing starts.
 - Not verified: real-device smoothness, long auto-play sessions.
+
+## V14 3D gem showcase (automated notes)
+- Decorative 3-drum preview under Crystal Slots only (Crystal theme). aria-hidden; the reels, meters and message strip stay the accessible result UI.
+- Shared three@0.170.0 +esm URL (not a second Three copy). Unknown symbol names use neutral charcoal, never the pack's "default to diamond".
+- setSymbols only after the server result is on the reels, and only when that spin paid more than the total bet (headless: mid-spin last=[] always; a 3× Rose Quartz line of 360 coins on a 500-coin spin did not keep colours unless the spin's total win exceeded the stake — desktop win meter 3,940; mobile 1,120).
+- Skipped (no canvas, host hidden, controls remain) on Low, reduced motion, Save-Data, Settings off, Dragon/Pharaoh/Neon themes, and no WebGL. Disposed on leaving to the lobby or roulette (0 V14 canvases; the lobby or wheel may then mount, never together).
+- Phone Auto/Medium cap: 390×844 mounted at quality medium. Rejected /api/spin: no colours, "Failed to fetch" toast, Spin still present.
+- Not verified: real-device fps or a long auto-play session.

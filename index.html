@@ -80,6 +80,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <link rel="stylesheet" href="/assets/v12/loading.css" />
   <link rel="stylesheet" href="/assets/v12/art.css" />
   <link rel="stylesheet" href="/assets/v13/animation.css" />
+  <link rel="stylesheet" href="/assets/v14/render.css" />
   <link rel="stylesheet" href="fx.css" media="print" onload="this.media='all'" />
   <noscript>
     <link rel="stylesheet" href="css/core.css" />
@@ -326,6 +327,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
           </div>
           <div class="auto-status" id="auto-status" hidden></div>
         </div>
+        <div class="crystal-v14-stage" id="slot-gem-showcase" hidden aria-hidden="true"></div>
       </div>
     </section>
 
@@ -993,6 +995,11 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
           </select>
         </div>
         <p class="hint" id="art-hint">Cards, chips, slot gems and table felt. Automatic is Premium, and Crystal flat on the Low graphics preset or with Data Saver. Applies from the next round.</p>
+        <div class="settings-row">
+          <label for="set-showcase">3D gem showcase</label>
+          <input id="set-showcase" class="switch" type="checkbox" checked />
+        </div>
+        <p class="hint" id="showcase-hint">A small decorative 3D preview under Crystal Slots, only after a spin that paid more than the stake. It is not a result display. Off on the Low preset, Data Saver and reduced motion.</p>
         <section class="casino-graphics-settings" aria-labelledby="graphics-title">
           <h3 id="graphics-title">Graphics quality</h3>
           <select id="set-graphics" aria-label="Graphics quality">
@@ -1021,6 +1028,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <script type="module" src="/assets/graphics/crystalGraphics.js"></script>
   <script type="module" src="/assets/audio/crystalAudio.js"></script>
   <script type="module" src="/assets/v13/crystalMotion.js"></script>
+  <script type="module" src="/assets/v14/crystalPreview.js"></script>
   <script defer src="casino.js"></script>
   <script defer src="clubs.js"></script>
   <script defer src="season.js"></script>

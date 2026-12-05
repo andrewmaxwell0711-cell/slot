@@ -115,3 +115,9 @@ assert(settings.resolveArtStyle({ artStyle: "auto", graphics: "auto" }, { coarse
 assert(settings.resolveArtStyle({ artStyle: "premium", graphics: "low" }, { saveData: true }) === "premium", "explicit Premium wins over Low/Save-Data");
 assert(settings.resolveArtStyle({ artStyle: "flat", graphics: "ultra" }, {}) === "flat", "explicit flat wins");
 console.log("v12 art style tests ok");
+
+// V14: 3D gem showcase preference (on by default; explicit false persists)
+assert(settings.load("{}", { osReduce: false }).gemShowcase === true, "showcase on by default");
+assert(settings.load(JSON.stringify({ gemShowcase: false }), { osReduce: false }).gemShowcase === false, "explicit off persists");
+assert(settings.load(JSON.stringify({ gemShowcase: "no" }), { osReduce: false }).gemShowcase === true, "only literal false disables the showcase");
+console.log("v14 gem showcase settings tests ok");

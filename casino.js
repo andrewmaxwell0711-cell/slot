@@ -99,6 +99,7 @@
     const prev = currentPath;
     if (prev && prev !== path && window.CrystalFX) CrystalFX.viewTransition();
     if (prev && prev !== path && window.CrystalMotion) CrystalMotion.dispose(); // V13: stop this view's animations / particles
+    if (prev && prev !== path && window.CrystalPreview) CrystalPreview.dispose(); // V14: drop the slots showcase WebGL context
     const tablePaths = new Set(["/roulette","/blackjack","/war","/highcard","/mines","/scratch","/dice","/videopoker","/threecard","/poker/video","/poker/three","/baccarat","/keno"]);
     if (prev === "/roulette" && path !== "/roulette") destroyPremiumWheel(); // release GPU resources
     if (tablePaths.has(prev) && prev !== path) {
@@ -188,8 +189,10 @@
           requestAnimationFrame(() => { try { CC().relayout(); } catch (e) { /* layout only */ } });
         });
       }
-    } else if (CC() && CC().applySlotTheme) {
-      CC().applySlotTheme("crystal");
+      if (window.CrystalPreview) CrystalPreview.sync();
+    } else {
+      if (window.CrystalPreview) CrystalPreview.dispose();
+      if (CC() && CC().applySlotTheme) CC().applySlotTheme("crystal");
     }
   }
 

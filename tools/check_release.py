@@ -38,10 +38,10 @@ else:
         if r.returncode:
             errors.append(f"{p}: {r.stderr.strip()}")
     modules = []
-    for sub in ("assets/graphics", "assets/audio", "assets/v12", "assets/v13"):
+    for sub in ("assets/graphics", "assets/audio", "assets/v12", "assets/v13", "assets/v14"):
         d = root / sub
         if d.is_dir():
-            modules += sorted(d.rglob("*.js"))
+            modules += sorted(list(d.rglob("*.js"))+list(d.rglob("*.mjs")))
     for p in modules:
         r = subprocess.run([node, "--input-type=module", "--check"], input=text(p), text=True, capture_output=True)
         if r.returncode:

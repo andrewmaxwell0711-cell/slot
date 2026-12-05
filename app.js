@@ -809,6 +809,7 @@
       setMsg(st.wins.length === 1 ? `${tumble}${mwDescribe(st.wins[0], k)}` : `${tumble}${st.wins.length} WINS · ${money(amt)}${st.multiplier > 1 ? ` · ×${st.multiplier}` : ""}`);
       document.querySelectorAll("#mw-reels .symbol.win").forEach((el, j) => { if (j % 3 === 0) burstAt(el, 6); });
       if (window.CrystalMotion) CrystalMotion.gemSpin(document.querySelectorAll("#mw-reels .symbol.win"), { payout: shown + amt - spinBase, bet: ctx.bet }); // V13: net wins only
+      if (window.CrystalPreview) CrystalPreview.showWin(document.querySelectorAll("#mw-reels .symbol.win"), { payout: shown + amt - spinBase, bet: ctx.bet });
       await rollUp(shown, shown + amt, speed(Math.min(1500, rollMs(amt, ctx.bet))));
       shown += amt;
       ctx.onShown(shown);
@@ -1832,6 +1833,7 @@
     if (showAllWins(step) || w > 0) {
       flyWin(frameEl, w);
       if (window.CrystalMotion) CrystalMotion.gemSpin(reelsEl.querySelectorAll(".symbol.win"), { payout: w, bet: ctx.bet }); // V13: net wins only
+      if (window.CrystalPreview) CrystalPreview.showWin(reelsEl.querySelectorAll(".symbol.win"), { payout: w, bet: ctx.bet }); // V14: after the server result, net wins only
       sfx.winScaled(w / ctx.bet);
       const n = (step.line_wins || []).length;
       setMsg(`${label}${n ? `${n} WINNING LINE${n > 1 ? "S" : ""}` : "PRISM SCATTER"} · ${money(w)}${step.limited ? " · TABLE LIMIT" : ""}`);
@@ -1849,6 +1851,7 @@
     closeModal("gamble");
     gambleAud = 0;
     setBusy(true);
+    if (window.CrystalPreview) CrystalPreview.idle(); // V14: never keep a previous win, never show a guess mid-spin
     clearLines(); clearHighlights(); mwMultEl.hidden = true;
     winMeter.textContent = money(0);
     setMsg("GOOD LUCK!");
@@ -2626,6 +2629,7 @@
       if ($id("set-reduce")) $id("set-reduce").checked = !!s.reduceEffects;
       if ($id("set-graphics")) $id("set-graphics").value = s.graphics || "auto";
       if ($id("set-art")) $id("set-art").value = s.artStyle || "auto";
+      if ($id("set-showcase")) $id("set-showcase").checked = s.gemShowcase !== false;
       paintGraphics();
       const hint = $id("settings-reduce-hint");
       if (hint && CrystalSettings.osReduce()) {
@@ -2643,8 +2647,11 @@
       if ($id("set-graphics")) next.graphics = $id("set-graphics").value;
       const prevArt = CrystalSettings.load().artStyle;
       if ($id("set-art")) next.artStyle = $id("set-art").value;
+      const prevShowcase = CrystalSettings.load().gemShowcase;
+      if ($id("set-showcase")) next.gemShowcase = $id("set-showcase").checked;
       CrystalSettings.save(next);
       if (next.artStyle !== prevArt && window.CrystalArt) window.CrystalArt.refresh(); // V12: Premium / Crystal flat
+      if (next.gemShowcase !== prevShowcase && window.CrystalPreview) window.CrystalPreview.sync();
       if (next.graphics !== prevGraphics) {
         window.dispatchEvent(new CustomEvent("crystal:graphics", {
           detail: { pref: next.graphics, quality: CrystalSettings.resolveGraphics(next.graphics) }
@@ -2687,7 +2694,7 @@
     if (btn) btn.addEventListener("click", () => { paint(); openModal("settings"); startStats(); });
     const done = $id("btn-settings-done");
     if (done) done.addEventListener("click", () => { commit(); closeModal("settings"); });
-    ["set-master", "set-sfx", "set-music", "set-haptics", "set-reduce", "set-graphics", "set-art"].forEach((id) => {
+    ["set-master", "set-sfx", "set-music", "set-haptics", "set-reduce", "set-graphics", "set-art", "set-showcase"].forEach((id) => {
       const el = $id(id);
       if (!el) return;
       el.addEventListener("change", commit);

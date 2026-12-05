@@ -12,6 +12,7 @@
     reduceEffects: false,
     graphics: "auto",
     artStyle: "auto", // V12: "auto" (Premium; Crystal flat on Low / Save-Data), "premium" or "flat"
+    gemShowcase: true, // V14: decorative 3D preview under Crystal Slots; off skips it
   };
   // 3D graphics presets (roulette). "auto" resolves per device; see resolveGraphics().
   const GRAPHICS = ["auto", "low", "medium", "high", "ultra"];
@@ -52,6 +53,7 @@
     out.reduceEffects = !!out.reduceEffects;
     out.graphics = GRAPHICS.indexOf(out.graphics) >= 0 ? out.graphics : "auto";
     out.artStyle = ART_STYLES.indexOf(out.artStyle) >= 0 ? out.artStyle : "auto";
+    out.gemShowcase = out.gemShowcase !== false;
     const preferred = opts && Object.prototype.hasOwnProperty.call(opts, "osReduce")
       ? !!opts.osReduce
       : osReduce();
