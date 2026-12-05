@@ -680,10 +680,29 @@ def club_state(player_id: str) -> dict[str, Any]:
                 m["player_id"] == player_id and m["spins"] >= 1 for m in members
             )),
         }
+        _hide_player_ids(out["club"], player_id)
         return out
     except Exception:
         out["available"] = False
         return out
+
+
+def _hide_player_ids(club: dict[str, Any], viewer_id: str) -> None:
+    """Replace raw player ids in the club payload with opaque handles.
+
+    The guest cookie is the raw player id, so it must never be shown to other
+    players. Handles come from club_gifts.member_ref (HMAC, not reversible).
+    """
+    from club_gifts import member_ref
+    for m in club.get("members") or []:
+        pid = m.pop("player_id", None)
+        m["ref"] = member_ref(pid) if pid else None
+        m["is_me"] = pid == viewer_id
+    for c in club.get("chat") or []:
+        pid = c.pop("player_id", None)
+        c["ref"] = member_ref(pid) if pid else None
+    lid = club.pop("leader_id", None)
+    club["leader_ref"] = member_ref(lid) if lid else None
 
 
 def list_open_clubs(limit: int = 24) -> list[dict[str, Any]]:
