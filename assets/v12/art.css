@@ -1,0 +1,35 @@
+/* Crystal Casino V12 art integration (loaded after css/core.css). Scoped by html[data-art] / .art-flat. */
+
+/* Loading screen (loader.js) shown inside the app's own splash: replaces the logo/title/bar, keeps the 18+ / test-mode line. */
+.splash.splash-v12 .splash-logo,
+.splash.splash-v12 h1,
+.splash.splash-v12 .splash-bar { display: none; }
+.splash.splash-v12 .crystal-v12-loading { margin: 0 0 .9rem; min-width: min(300px, 86vw); }
+
+/* Chips: V12 artwork has no denomination, so the value + COINS are drawn over its centre disc. */
+.chip-rack.art-flat .chip-flat-value {
+  position: absolute; left: 50%; top: 50%; width: 56%; height: 56%; transform: translate(-50%, -50%);
+  border-radius: 50%; background: #16181b; color: #f0d58a;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  pointer-events: none; line-height: 1;
+}
+.chip-rack.art-flat .chip-flat-value b { font: 800 .62rem/1 "Inter", system-ui, sans-serif; letter-spacing: -.02em; }
+.chip-rack.art-flat .chip-flat-value i { font: 700 .24rem/1 "Inter", system-ui, sans-serif; font-style: normal; letter-spacing: .08em; opacity: .9; }
+@media (max-width: 720px) {
+  .chip-rack.art-flat .chip-flat-value b { font-size: .58rem; }
+}
+
+/* Cards: V12 faces are 384x540; show the whole card. */
+.pcard.art-flat > img.card-face-art,
+.pcard.art-flat > img.card-back-art { object-fit: contain; }
+.pcard.art-flat { background: transparent; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); border-radius: 8px; }
+
+/* Table felt as a colour map (V12 texture, no normal / roughness maps). */
+html[data-art="flat"] .felt-table {
+  background-color: #0a4a2a;
+  background-image:
+    radial-gradient(80% 60% at 50% 30%, rgba(255, 255, 255, .07), transparent 58%),
+    radial-gradient(120% 80% at 50% 110%, rgba(0, 0, 0, .3), transparent 50%),
+    url("/assets/v12/textures/felt.webp");
+  background-size: auto, auto, 512px 512px;
+}

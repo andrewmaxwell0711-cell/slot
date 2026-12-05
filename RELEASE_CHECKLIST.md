@@ -32,3 +32,10 @@ used software GL (SwiftShader), so frame rates are a floor and are not a substit
 - Lobby 3D: mounts on desktop and 390×844 with the 14 static tiles still present; no canvas and the host stays hidden on
   Low preset, reduced motion, save-data and with WebGL disabled; the canvas is removed on leaving the lobby.
   Software-GL frame rate on the lobby page: ~14 fps desktop (~17 fps with the 3D off), 53 fps at 390×844. Real-device fps is still open.
+
+## V12 art pack (automated notes)
+- Crystal flat (V12) is selectable in Settings (Automatic / Premium / Crystal flat). Automatic = Premium, except Save-Data and the Low
+  preset use Crystal flat. Verified headless: normal -> premium, Low -> flat, Save-Data -> flat, explicit Premium beats both.
+- Blackjack: the hidden dealer card renders as the shared back in both styles (checked in the DOM); no face URL is present for it.
+- Premium image failures fall back to the V12 equivalent once per image (verified by blocking ruby/emerald/chip/back requests).
+- Not verified: real-device look, a 37-outcome/paytable sweep in flat mode (art only; server ids and paytables untouched).

@@ -367,17 +367,24 @@
   // V6 unified graphics (assets/graphics/crystalGraphics.js): canvas-drawn Crystal card faces
   // and backs when available, the existing DOM cards otherwise. Court cards keep our royal art.
   const CG = () => window.CrystalGraphics || null;
+  const ART = () => (window.CrystalArt && window.CrystalArt.flat() ? window.CrystalArt : null);
   function cardHTML(c, i) {
     const G = CG();
+    const A = ART(); // V12 "Crystal flat" art set, or null for Premium
     if (!c || c.hidden || c.suit === "back") {
       // Face-down: the shared back only. Nothing about the hidden card reaches the DOM.
-      const back = G ? G.cardGraphic(null, null, true) : "/assets/cards/back.webp";
-      return `<div class="pcard back crystal-card fx-deal" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms"><img class="card-back-art" src="${back}" alt="Face-down card" draggable="false" /></div>`;
+      const back = A ? A.cardBack() : G ? G.cardGraphic(null, null, true) : "/assets/cards/back.webp";
+      return `<div class="pcard back crystal-card${A ? " art-flat" : ""} fx-deal" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms"><img class="card-back-art" src="${back}" alt="Face-down card" draggable="false" /></div>`;
     }
     const red = c.colour === "red" || c.suit === "hearts" || c.suit === "diamonds";
     const suit = SUIT[c.suit] || c.suit;
     const rank = String(c.rank);
     const court = ["J", "Q", "K", "A"].includes(rank);
+    const flatFace = A ? A.card(rank, c.suit) : null; // revealed cards only: hidden ones returned above
+    if (flatFace) {
+      return `<div class="pcard crystal-card art-flat fx-deal ${red ? "red" : "black"}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms" role="img" aria-label="${rank} of ${c.suit}">
+        <img class="card-face-art" src="${flatFace}" alt="" draggable="false" /></div>`;
+    }
     if (G && !court && G.suitKey(c.suit)) {
       return `<div class="pcard crystal-card fx-deal ${red ? "red" : "black"}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms" role="img" aria-label="${rank} of ${c.suit}">
         <img class="card-face-art" src="${G.cardGraphic(rank, c.suit)}" alt="" draggable="false" /></div>`;
@@ -401,9 +408,10 @@
   const CHIP_COLOURS = { 100: "#e7e2d6", 500: "#1d4ed8", 1000: "#0b7a3b", 5000: "#c2410c", 10000: "#9b1622", 25000: "#6d28d9", 50000: "#b8860b" };
   function chipRack(extra) {
     const G = CG();
-    return `<div class="chip-rack${G ? " has-art" : ""}" role="group" aria-label="Chip denominations">
+    const A = ART(); // V12 chips have no number: the value and COINS are drawn over them
+    return `<div class="chip-rack${G || A ? " has-art" : ""}${A ? " art-flat" : ""}" role="group" aria-label="Chip denominations">
       ${CHIPS.map((n) => `<button type="button" class="chip c${n} ${n === chip ? "on" : ""}" data-chip="${n}" aria-label="${n.toLocaleString("en-US")} coins">
-        ${G ? `<img class="chip-art" src="${G.chipGraphic(chipLabel(n), CHIP_COLOURS[n] || "#141414")}" alt="" draggable="false" />` : ""}
+        ${A && A.chip(n) ? `<img class="chip-art" src="${A.chip(n)}" alt="" draggable="false" />${A.chipFaceHTML(n)}` : G ? `<img class="chip-art" src="${G.chipGraphic(chipLabel(n), CHIP_COLOURS[n] || "#141414")}" alt="" draggable="false" />` : ""}
         <span class="chip-edge" aria-hidden="true"></span>
         <span class="chip-inlay">${chipLabel(n)}</span>
       </button>`).join("")}

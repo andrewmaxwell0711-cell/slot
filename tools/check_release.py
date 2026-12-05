@@ -67,6 +67,19 @@ if (root / "index.html").is_file():
         if banned.lower() in html.lower():
             errors.append("index.html contains a banned tab/label: " + banned)
 
+# --- V12 art pack: every path listed in assets/v12/manifest.json (and the derived files) exists ---
+v12 = root / "assets" / "v12"
+if v12.is_dir():
+    try:
+        for rel in json.loads(text(v12 / "manifest.json")):
+            if not (v12 / rel).is_file():
+                errors.append("assets/v12 manifest entry missing: " + rel)
+    except (OSError, ValueError) as e:
+        errors.append(f"assets/v12/manifest.json: {e}")
+    for rel in ("symbols/topaz.webp", "chips/gold.webp", "art.js", "art.css", "NOTICE.md"):
+        if not (v12 / rel).is_file():
+            errors.append("assets/v12 missing " + rel)
+
 # --- manifest: valid JSON, compliant description, icons exist ---
 if (root / "manifest.webmanifest").is_file():
     try:

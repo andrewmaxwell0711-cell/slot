@@ -2622,6 +2622,7 @@
       if ($id("set-haptics")) $id("set-haptics").checked = s.haptics !== false;
       if ($id("set-reduce")) $id("set-reduce").checked = !!s.reduceEffects;
       if ($id("set-graphics")) $id("set-graphics").value = s.graphics || "auto";
+      if ($id("set-art")) $id("set-art").value = s.artStyle || "auto";
       paintGraphics();
       const hint = $id("settings-reduce-hint");
       if (hint && CrystalSettings.osReduce()) {
@@ -2637,7 +2638,10 @@
       if ($id("set-reduce")) next.reduceEffects = $id("set-reduce").checked;
       const prevGraphics = CrystalSettings.load().graphics;
       if ($id("set-graphics")) next.graphics = $id("set-graphics").value;
+      const prevArt = CrystalSettings.load().artStyle;
+      if ($id("set-art")) next.artStyle = $id("set-art").value;
       CrystalSettings.save(next);
+      if (next.artStyle !== prevArt && window.CrystalArt) window.CrystalArt.refresh(); // V12: Premium / Crystal flat
       if (next.graphics !== prevGraphics) {
         window.dispatchEvent(new CustomEvent("crystal:graphics", {
           detail: { pref: next.graphics, quality: CrystalSettings.resolveGraphics(next.graphics) }
@@ -2680,7 +2684,7 @@
     if (btn) btn.addEventListener("click", () => { paint(); openModal("settings"); startStats(); });
     const done = $id("btn-settings-done");
     if (done) done.addEventListener("click", () => { commit(); closeModal("settings"); });
-    ["set-master", "set-sfx", "set-music", "set-haptics", "set-reduce", "set-graphics"].forEach((id) => {
+    ["set-master", "set-sfx", "set-music", "set-haptics", "set-reduce", "set-graphics", "set-art"].forEach((id) => {
       const el = $id(id);
       if (!el) return;
       el.addEventListener("change", commit);

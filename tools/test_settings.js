@@ -103,3 +103,15 @@ assert(settings.load("{}", { osReduce: false }).ambience === false, "ambience of
 assert(settings.load(JSON.stringify({ ambience: true }), { osReduce: false }).ambience === true, "ambience on when saved");
 assert(settings.load(JSON.stringify({ ambience: "yes" }), { osReduce: false }).ambience === false, "only literal true enables ambience");
 console.log("v8 audio settings tests ok");
+
+// V12: art style preference
+assert(settings.load("{}", { osReduce: false }).artStyle === "auto", "art style defaults to auto");
+assert(settings.load(JSON.stringify({ artStyle: "neon" }), { osReduce: false }).artStyle === "auto", "bad art style -> auto");
+assert(settings.load(JSON.stringify({ artStyle: "flat" }), { osReduce: false }).artStyle === "flat", "flat persists");
+assert(settings.resolveArtStyle({ artStyle: "auto", graphics: "auto" }, { cores: 8, memory: 8 }) === "premium", "auto art: Premium on a normal device");
+assert(settings.resolveArtStyle({ artStyle: "auto", graphics: "low" }, { cores: 8, memory: 8 }) === "flat", "auto art: Low preset -> Crystal flat");
+assert(settings.resolveArtStyle({ artStyle: "auto", graphics: "auto" }, { cores: 8, memory: 8, saveData: true }) === "flat", "auto art: Save-Data -> Crystal flat");
+assert(settings.resolveArtStyle({ artStyle: "auto", graphics: "auto" }, { coarse: true, minScreen: 390, cores: 4, memory: 3 }) === "flat", "auto art: weak phone (Auto -> Low) -> Crystal flat");
+assert(settings.resolveArtStyle({ artStyle: "premium", graphics: "low" }, { saveData: true }) === "premium", "explicit Premium wins over Low/Save-Data");
+assert(settings.resolveArtStyle({ artStyle: "flat", graphics: "ultra" }, {}) === "flat", "explicit flat wins");
+console.log("v12 art style tests ok");

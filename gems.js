@@ -284,6 +284,12 @@ ${sparkle(60, 22, 8)}${banner("BONUS", 90, 92)}</svg>`;
   function url(id, size) {
     if (RASTER.has(id)) {
       const theme = currentTheme();
+      // V12 "Crystal flat": explicit server-id -> artwork mapping (window.CrystalArt); special symbols and
+      // themed slots keep their own art. Presentation only.
+      if (theme === "crystal" && window.CrystalArt && window.CrystalArt.flat()) {
+        const flat = window.CrystalArt.gem(id);
+        if (flat) return flat;
+      }
       const dpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
       const want = size || (dpr >= 2 ? 512 : 256);
       const folder = (theme && theme !== "crystal") ? ("/assets/themes/" + theme + "/") : "/assets/symbols/";

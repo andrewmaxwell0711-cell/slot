@@ -11,9 +11,11 @@
     ambience: false, // V8: quiet table-room tone, off by default
     reduceEffects: false,
     graphics: "auto",
+    artStyle: "auto", // V12: "auto" (Premium; Crystal flat on Low / Save-Data), "premium" or "flat"
   };
   // 3D graphics presets (roulette). "auto" resolves per device; see resolveGraphics().
   const GRAPHICS = ["auto", "low", "medium", "high", "ultra"];
+  const ART_STYLES = ["auto", "premium", "flat"];
 
   function clamp(n, lo, hi) {
     n = Number(n);
@@ -49,6 +51,7 @@
     out.ambience = out.ambience === true;
     out.reduceEffects = !!out.reduceEffects;
     out.graphics = GRAPHICS.indexOf(out.graphics) >= 0 ? out.graphics : "auto";
+    out.artStyle = ART_STYLES.indexOf(out.artStyle) >= 0 ? out.artStyle : "auto";
     const preferred = opts && Object.prototype.hasOwnProperty.call(opts, "osReduce")
       ? !!opts.osReduce
       : osReduce();
@@ -125,7 +128,18 @@
     return !pref || pref === "auto" || GRAPHICS.indexOf(pref) <= 0;
   }
 
-  const api = { KEY, DEFAULTS, GRAPHICS, clamp, osReduce, load, save, effectsOn, deviceEnv, resolveGraphics, graphicsAutomatic };
+  // V12: which art set the player sees. An explicit choice always wins. Automatic is Premium, except
+  // that Save-Data and the Low graphics preset (chosen or resolved by Auto) use the light Crystal flat set.
+  function resolveArtStyle(state, env) {
+    const st = state && typeof state === "object" ? state : { artStyle: state };
+    const pref = ART_STYLES.indexOf(st.artStyle) >= 0 ? st.artStyle : "auto";
+    if (pref !== "auto") return pref;
+    const e = Object.assign({ coarse: false, minScreen: 9999, cores: 8, memory: 8, webgl2: true, maxTextureSize: 8192, saveData: false }, env || deviceEnv());
+    if (e.saveData) return "flat";
+    return resolveGraphics(st.graphics || "auto", e) === "low" ? "flat" : "premium";
+  }
+
+  const api = { KEY, DEFAULTS, GRAPHICS, ART_STYLES, resolveArtStyle, clamp, osReduce, load, save, effectsOn, deviceEnv, resolveGraphics, graphicsAutomatic };
   root.CrystalSettings = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
