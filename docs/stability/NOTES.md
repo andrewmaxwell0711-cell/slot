@@ -15,3 +15,11 @@
    0 console errors / page errors / failed requests; DOM nodes and listeners flat from loop 2 to 4 (4746/191 at home, 5296/251 roulette,
    4793/204 lobby); JS heap 5.7->6.1 MB at home over 3 loops (~+0.15 MB/loop, ~noise); at most 1 live WebGL canvas at any time.
 3. WebGL context loss on roulette => app logs "Graphics context lost; showing the 2D wheel" and falls back (by design).
+
+## Emulator (AOSP API 30 x86_64 under TCG, WebView 83, 2 GB, 1080x2340)
+- Release APK 1.0.0 (R8) installs and launches; age gate shows; home renders; no AndroidRuntime crash on launch.
+- BASELINE BUG reproduced: `adb root; kill -9 <WebView renderer pid>` => logcat
+  "aw_browser_terminator: Render process kill (OOM or update) wasn't handed by all associated webviews, killing application"
+  and the app process dies.
+- FIX VERIFIED (MainActivity.onRenderProcessGone -> recreate()): same kill => "CrystalCasino: WebView renderer gone
+  (didCrash=false, restart 1/3)", app pid unchanged, new renderer started, home screen back with same guest identity.

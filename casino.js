@@ -314,10 +314,11 @@
   // V9/V15 3D lobby above the tiles (skipped on reduced motion, Save-Data and Low; the tiles
   // remain the accessible navigation). All 14 games map to their real routes.
   let lobby3D = null, lobby3DLoad = 0;
+  let lobbyLowMemory = false; // set by the Android shell (onTrimMemory) so the 3D hall is not rebuilt this session
   async function mountLobby3D() {
     disposeLobby3D();
     const host = $("#lobby-3d");
-    if (!host) return;
+    if (!host || lobbyLowMemory) return;
     const load = ++lobby3DLoad;
     try {
       // V15 cinematic hall (procedural marble hall, 14 rooms) upgrades the V9 lobby; if that module cannot load the
@@ -347,6 +348,14 @@
     if (host) host.hidden = true;
   }
   window.addEventListener("crystal:graphics", () => { if (document.body.classList.contains("view-lobby")) mountLobby3D(); });
+  // Android sends TRIM_MEMORY_RUNNING_CRITICAL (15) when the whole device is nearly out of memory; the next step is the
+  // system killing the WebView renderer. Free the 3D hall's GPU memory and stay on the game tiles for this session.
+  window.addEventListener("cc-low-memory", (e) => {
+    const level = (e && e.detail && e.detail.level) | 0;
+    if (level < 15) return;
+    lobbyLowMemory = true;
+    disposeLobby3D();
+  });
 
   let lobbyPreviewBound = false;
   function bindLobbyPreviewPress() {
