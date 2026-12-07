@@ -80,3 +80,10 @@ used software GL (SwiftShader), so frame rates are a floor and are not a substit
 - Merged: only the phone lobby grid (2 columns between 341px and 600px, `css/lobby.css`; 1 column at 340px and below as before). Everything else in `remaster.css` is already matched or exceeded by the live css/*.css; its roulette rules are the V16 pack again and would break the wheel.
 - Not merged: v17 integrate.mjs, v15 environment.mjs, pack audio panel (duplicates Settings sound controls), releaseMonitor/master modules.
 - sw cache bumped to crystal-graphics-v10. Static test: server/test_v23_v17_remaster.py.
+
+## V19 Advanced Roulette (adapted, pack CSS/JS mounted)
+- Copied `assets/v19/roulette.css` and `assets/v19/roulette.mjs`; tagged in `index.html` after the last live stylesheet (there is no V17 remaster.css — V17 is the phone lobby grid in `css/lobby.css`). Script is after `casino.js`.
+- Pack selectors match the live V6 table and the SVG fallback (`.rl-table.felt-table`, `.wheel-stage`, `.bowl-ring`, `.felt-eu`, gradient ids `rlWood`/`rlBrass`/…). The pack CSS was written for an older two-column CSS-tilt wheel: `rotateX(40deg)`, new perspective/aspect-ratio, bowl-ring fills, hall-photo-covering `!important` table background, `#rl-spin` restyle, 34px felt rows. Those rules are omitted so the V6 3D wheel, SVG `rotateX(48deg)` fallback, circular spin button and compact felt stay intact.
+- The pack JS only recolours SVG stops when the stop count matches; live gradients have 4–9 stops vs the pack's 2–3, so it is a no-op on the live wheel (and never touches the 3D textures, rotor or payouts). MutationObserver is childList-only, once-per-SVG via WeakSet.
+- sw cache bumped to crystal-graphics-v11. `/assets/` is already network-first cached; no separate precache list.
+- Static test: server/test_v24_roulette_v19.py.

@@ -1,0 +1,27 @@
+/* V19 Advanced Roulette (adapted).
+   The pack's selectors (.rl-table.felt-table, .wheel-stage, .bowl-ring, .wheel-face, .felt-eu,
+   SVG ids rlWood/rlBrass/rlRed/…) match the live V6 table and the SVG fallback wheel.
+   The following pack rules are INTENTIONALLY OMITTED because they fight the live V6 UI:
+   - .wheel-stage { left:6%; width:88%; transform:rotateX(40deg) } (live SVG tilt is rotateX(48deg);
+     changing it would desync the CSS wheel from the JS/3D pocket pose)
+   - .wheel-scene { aspect-ratio:1/.88; perspective:1200px; perspective-origin:50% 12% }
+     (live is 1/0.78 and 1100px)
+   - .bowl-ring / .bowl-ring.lip filled backgrounds (live rings are border-only mahogany/gold)
+   - .wheel-face { filter:drop-shadow(...) }
+   - .roulette-wrap two-column grid (live V6 is wheel-on-top, board below; a side-by-side wrap
+     shrinks the 3D canvas on desktop)
+   - .wheel-box { max-width:560px } (would cap the 3D host)
+   - .rl-table.felt-table background/border/padding !important (would replace the hall photo
+     backdrop and V6 padding)
+   - #rl-spin linear-gradient restyle (would flatten the circular V6 spin button)
+   - felt button min-height:34px under 800px (live compact felt uses ~18px rows)
+   - felt-col / felt-eu colour washes (live .rl-v6 felt already uses stronger !important gradients)
+   Kept: keyboard focus rings on table controls, and reduced-motion transition cutoff.
+*/
+#stage-body .rl-table button:focus-visible {
+  outline: 2px solid #fff1b0;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage-body .rl-table button { transition: none; }
+}
