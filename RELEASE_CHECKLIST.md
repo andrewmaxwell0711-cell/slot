@@ -74,3 +74,10 @@ used software GL (SwiftShader), so frame rates are a floor and are not a substit
 - Headless (software GL, so fps are a floor, not a device figure): desktop full 7.9-8.5 fps (default protection steps down to lite at ~22 fps), desktop medium 18-19, 390x844 19 (page 41), 844x390 10. Route test: all 14 rooms reached by click (desktop) and tap (phone) with dolly 601-730 ms; skip by Esc/click lands in ~1-5 ms; failsafe fires at 0.8-0.9 s with frames frozen.
 - Not verified: real-device fps, real GPU reflections quality, long sessions, screen-reader pass of the Explore button.
 - sw.js cache name bumped to crystal-graphics-v8.
+
+## Weekly Club Leagues (feature/club-leagues) - before merging
+- [ ] Andrew has signed off the live schema change in `docs/migrations/2026-12-07-club-leagues.md` (6 tables + `ledger_league_reward_once`). Merging creates them on first boot because `ALLOW_SCHEMA_MIGRATE=1` is set.
+- [ ] Take a database backup first (Render export / PITR).
+- [ ] After deploy: open Clubs as a club member, play a round, confirm the League card shows tier and standings; confirm no console errors.
+- [ ] First Monday after launch: confirm a finished week settles (promotion/demotion shown under "Last week's result") and a claim pays once.
+- [ ] `sw.js` cache name conflicts with `graphics/v17` (both bump it); keep the higher number when merging.
