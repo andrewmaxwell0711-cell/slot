@@ -59,7 +59,7 @@ export function resolveQuality() {
 
 function otherWebGL() { return !!document.querySelector(".crystal-lobby-canvas, .premium-wheel-canvas"); }
 
-function hide(host) { if (host) { host.hidden = true; host.replaceChildren(); } }
+function hide(host) { if (host) { host.hidden = true; host.textContent = ""; } }
 
 async function mount() {
     dispose(true, true);

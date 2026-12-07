@@ -14,7 +14,7 @@ export function renderCard(rank, suit, hidden = false) {
 }
 
 export async function dealCards(container, cards, delay = 120) {
-    container.replaceChildren();
+    container.textContent = "";
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     for (const data of cards) {
         if (!container.isConnected) return;
