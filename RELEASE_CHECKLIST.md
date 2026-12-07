@@ -87,3 +87,10 @@ used software GL (SwiftShader), so frame rates are a floor and are not a substit
 - The pack JS only recolours SVG stops when the stop count matches; live gradients have 4–9 stops vs the pack's 2–3, so it is a no-op on the live wheel (and never touches the 3D textures, rotor or payouts). MutationObserver is childList-only, once-per-SVG via WeakSet.
 - sw cache bumped to crystal-graphics-v11. `/assets/` is already network-first cached; no separate precache list.
 - Static test: server/test_v24_roulette_v19.py.
+
+## V20 slot presentation pack (adapted)
+- Copied `assets/v20/slots.css` and tagged in `index.html` after the V19 stylesheet. CSS only; no JS, no spin/payout changes, no V17 remaster.css.
+- Selectors match live `.reels-frame` / `.mw-frame`. The pack does not target `.cabinet`, so Crystal / Dragon / Pharaoh / Neon cabinet identity is unchanged. The gold reel-window bezel is kept (it polishes the V6 gold double frame and looked better on every theme, including Neon).
+- `.reel::after` only restyles the existing vignette; it does not collide with `.symbol.hi::after` or `.symbol.win::before`.
+- Omitted: idle symbol drop-shadow (would override ruby/jade/sapphire hue-rotate skins) and `.mw-mult` (keeps the live 3D free-spin badge). Dim rule skips `.shatter` and does not use `!important`.
+- sw cache bumped to crystal-graphics-v12. Static test: server/test_v25_slots_v20.py.
