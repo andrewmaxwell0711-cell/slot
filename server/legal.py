@@ -42,7 +42,7 @@ def disclosure_block() -> str:
 def privacy_html() -> str:
     return f"""
 <h1>Privacy Policy</h1>
-<p class="legal-updated">Last updated: 28 November 2026. Applies to the Crystal Casino social casino (web and any future Android app).</p>
+<p class="legal-updated">Last updated: 7 December 2026. Applies to the Crystal Casino social casino (web and any future Android app).</p>
 <p>Crystal Casino is a <strong>social casino for entertainment only</strong>. {COINS_NO_VALUE} {SIMULATED_GAMBLING} You must be {AGE_LIMIT} or older to play.</p>
 
 <h2>Who we are</h2>
@@ -67,6 +67,9 @@ def privacy_html() -> str:
   <li>To meet legal obligations and prevent abuse.</li>
 </ul>
 <p>We do not use your data to offer real-money gambling, and we do not cash out or transfer coins between players.</p>
+
+<h3>Optional reminders (Android app only)</h3>
+<p>In the Android app you can turn on “Free coin reminders” in Settings. It is off by default. If you turn it on, Android asks whether Crystal Casino may show notifications. The app then schedules at most one reminder a day on your device, only when your free daily coins or a club gift are waiting, and not during a break. These are local notifications created on your phone: we do not send push messages, we do not collect a push token or notification identifier, and turning reminders on does not give us any extra personal information. Your reminder choice is kept on your device. You can turn reminders off in Settings or in your phone's notification settings at any time.</p>
 
 <h2>Cookies and sessions</h2>
 <p>We use a guest cookie (<code>fr_player</code>) so your device can keep its progress, and — after you sign in — HttpOnly session and readable CSRF cookies (<code>cc_session</code>, <code>cc_csrf</code>) to keep you signed in securely.</p>
