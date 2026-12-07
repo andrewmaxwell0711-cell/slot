@@ -167,6 +167,8 @@
   }
 
   function cancelPending() {
+    // A reminder whose time already passed was delivered: remember its day so the one-a-day cap holds.
+    saved = Object.assign(saved, settleFired(saved, Date.now()));
     saved.pending = null;
     store();
     return Promise.resolve(LN.cancel({ notifications: [{ id: NOTIFICATION_ID }] })).catch(function () {});
