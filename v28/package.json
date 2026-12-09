@@ -1,6 +1,6 @@
 {
   "name": "crystal-casino-social",
-  "version": "28.3.0",
+  "version": "28.4.0",
   "private": true,
   "scripts": {
     "prepare:web": "node scripts/prepare.mjs",
