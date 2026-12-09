@@ -1,12 +1,14 @@
 {
   "name": "crystal-casino-social",
-  "version": "28.0.0",
+  "version": "28.3.0",
   "private": true,
   "scripts": {
     "prepare:web": "node scripts/prepare.mjs",
     "android:add": "node scripts/sync-assets.mjs && cap add android",
     "android:sync": "node scripts/sync-assets.mjs && cap sync android",
-    "android:open": "cap open android"
+    "android:open": "cap open android",
+    "test:api": "node scripts/smoke-api.mjs",
+    "test:syntax": "node scripts/check-source.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^7.0.0",
