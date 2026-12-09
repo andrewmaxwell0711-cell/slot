@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const source=process.argv[2];
+if(!source) throw Error('Usage: npm run prepare:web -- /path/to/reviewed-social-frontend');
+const root=path.resolve(source), target=path.resolve('www');
+if(root===target || root.startsWith(target+path.sep) || target.startsWith(root+path.sep)) throw Error('Use separate source directory');
+for(const f of ['index.html','styles.css','app.js','casino.js','gems.js','lobby.js']) if(!fs.statSync(path.join(root,f)).isFile()) throw Error('Missing '+f);
+if(!fs.existsSync(path.join(root,'assets'))) throw Error('Missing assets');
+if(process.env.SOCIAL_FRONTEND_REVIEWED!=='yes') throw Error('Review social-only frontend, HTTPS API and remove all cash functionality first; set SOCIAL_FRONTEND_REVIEWED=yes');
+fs.rmSync(target,{recursive:true,force:true});fs.mkdirSync(target);
+for(const f of ['index.html','styles.css','app.js','casino.js','gems.js','lobby.js','assets','manifest.webmanifest']) if(fs.existsSync(path.join(root,f))) fs.cpSync(path.join(root,f),path.join(target,f),{recursive:true});
+console.log('Frontend staged. Review native navigation, API connectivity and billing before release.');
