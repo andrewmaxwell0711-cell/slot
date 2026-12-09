@@ -1,1 +1,1118 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'"><title>Crystal Casino</title><style>body{background:#10131d;color:#efcf83;font:18px system-ui;display:grid;place-items:center;min-height:90vh;text-align:center}img{width:120px}p{color:#ddd}</style></head><body><main><h1>Crystal Casino Social</h1><p>Development build — game frontend not installed.</p><p>Virtual coins only. No cash redemption.</p></main></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Crystal Casino — Social Casino (TEST MODE)</title>
+  <meta name="theme-color" content="#08090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Crystal Casino is a social casino for entertainment. Virtual coins only — no cash value, no cash-out. 18+." />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preload" as="image" href="/assets/ui/gem-interior-sm.webp" />
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/cinzel-900.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/cinzel-700.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/bebas-neue-400.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin.woff2" crossorigin />
+  <link rel="preload" as="style" href="css/core.css" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
+  <script>
+    (function () {
+      try { if (localStorage.getItem("crystal-casino-age-ok-v1")) document.documentElement.classList.add("returning"); } catch (e) {}
+      var h = (location.hash || "").replace(/^#/, ""); if (!h || h === "/" || h === "/home") { var pn = (location.pathname || "/").replace(/\/$/, "") || "/"; if (pn && pn !== "/") h = pn; } if (!h || h === "/") h = "/home";
+      var view = "home";
+      if (h === "/lobby" || h === "/games") view = "lobby";
+      else if (h === "/slots" || h === "/dragon" || h === "/pharaoh" || h === "/neon") view = "slots";
+      else if (h === "/profile") view = "profile";
+      else if (h === "/clubs") view = "clubs";
+      else if (h === "/season") view = "season";
+      else if (h === "/events") view = "events";
+      else if (h !== "/" && h !== "/home") view = "table";
+      document.documentElement.classList.add("view-" + view);
+      var theme = { "/neon": "neon", "/dragon": "dragon", "/pharaoh": "pharaoh" }[h];
+      if (theme) document.documentElement.setAttribute("data-slot-theme", theme);
+      var viewCss = { home: "css/home.css", lobby: "css/lobby.css", slots: "css/slots.css", table: "css/tables.css", profile: "css/core.css", clubs: "css/clubs.css", season: "css/season.css", events: "css/events.css" }[view];
+      if (viewCss && viewCss !== "css/core.css") {
+        document.write('<link rel="preload" as="style" href="'+viewCss+'">');
+      }
+      var lcp = theme ? "/assets/themes/" + theme + "/bg-sm.webp"
+        : (h === "/" || h === "/home" || h === "" ? "/assets/ui/hero-slots-sm.webp" : null);
+      if (lcp) document.write('<link id="lcp-pre" rel="preload" as="image" href="'+lcp+'" fetchpriority="high">');
+    })();
+  </script>
+  <style id="critical-css">@font-face{font-family:Cinzel;font-style:normal;font-weight:700;font-display:optional;src:url(/assets/fonts/cinzel-700.woff2) format("woff2")}@font-face{font-family:Cinzel;font-style:normal;font-weight:900;font-display:optional;src:url(/assets/fonts/cinzel-900.woff2) format("woff2")}@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:optional;src:url(/assets/fonts/inter-latin.woff2) format("woff2")}@font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:optional;src:url(/assets/fonts/inter-latin.woff2) format("woff2")}@font-face{font-family:Inter;font-style:normal;font-weight:700;font-display:optional;src:url(/assets/fonts/inter-latin.woff2) format("woff2")}@font-face{font-family:Inter;font-style:normal;font-weight:800;font-display:optional;src:url(/assets/fonts/inter-latin.woff2) format("woff2")}@font-face{font-family:"Bebas Neue";font-style:normal;font-weight:400;font-display:optional;src:url(/assets/fonts/bebas-neue-400.woff2) format("woff2")}[hidden]{display:none!important}html,body{margin:0}.top-bar{position:fixed!important;top:0;left:0;right:0;z-index:40}body.v8{padding-top:0!important;padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px))}:root{--bg:#12042a;--text:#fbf4ff;--muted:#c6b0e6;--gold-4:#fbe08a;--gold:linear-gradient(180deg,#fff3b0 0%,#f3c441 38%,#b9800f 52%,#f6cf55 70%,#fff0a8 100%);--font:"Inter",system-ui,sans-serif;--display:"Cinzel",Georgia,serif;--num:"Bebas Neue","Inter",system-ui,sans-serif;--hud-h:76px;--nav-h:64px;--border:rgba(255,210,120,.22);--sym-h:min(100px,calc((100vw - 112px)/5));--gap:3px}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:var(--font)}
+body{overflow-x:hidden}
+img{max-width:100%;height:auto;-webkit-user-drag:none}
+html.returning #splash{display:none!important;visibility:hidden!important}
+.splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0c021c;color:#fbe08a}
+.splash.is-done,.splash[hidden]{display:none!important}
+.top-bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;min-height:var(--hud-h);padding:.45rem .55rem;background:rgba(18,4,42,.86)}
+@media(max-width:800px){.top-bar{position:fixed!important;top:0;left:0;right:0;z-index:40;height:var(--hud-h)}.body-pad,body.v8{padding-top:0!important;padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px))}}
+.bottom-nav{display:none}
+@media(max-width:800px){.bottom-nav{display:grid;position:fixed;left:0;right:0;bottom:0;z-index:45;height:calc(var(--nav-h) + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(4,1fr);background:#12042a;border-top:1px solid var(--border)}}
+#home,#lobby,#game-stage,#profile-page,#clubs-page,#season-page,#events-page{display:none;position:relative;z-index:5}
+html.view-home #home,body.view-home #home{display:block!important}
+html.view-lobby #lobby,body.view-lobby #lobby{display:block!important}
+html.view-table #game-stage,body.view-table #game-stage{display:block!important}
+html.view-profile #profile-page,body.view-profile #profile-page{display:block!important}
+html.view-clubs #clubs-page,body.view-clubs #clubs-page{display:block!important}
+html.view-season #season-page,body.view-season #season-page{display:block!important}
+html.view-events #events-page,body.view-events #events-page{display:block!important}
+html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-lobby .layout,html.view-table .layout,body.view-table .layout,html.view-profile .layout,body.view-profile .layout,html.view-clubs .layout,body.view-clubs .layout,html.view-season .layout,body.view-season .layout,html.view-events .layout,body.view-events .layout{display:none!important}
+.home{max-width:1100px;margin:0 auto;padding:.55rem 1rem 1rem}
+.home-title{margin:0;min-height:1.2em;font-family:var(--display);font-weight:900;font-size:1.4rem;background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent}@media(max-width:800px){.home-title{font-size:1.4rem!important}}.home-feature-row{display:grid;grid-template-columns:repeat(2,1fr);gap:.85rem;margin:1.2rem 0;min-height:28rem}.tile-media{aspect-ratio:8/5;overflow:hidden;border-radius:12px;background:#1a0834}
+.home-marquee{min-height:7.5rem;padding:.55rem .7rem .6rem;border-radius:24px;border:1px solid var(--border)}
+.hero-carousel{position:relative;margin:0 0 1rem;min-height:200px}
+.hero-carousel .hero,.hero{display:none;position:relative;aspect-ratio:16/9;min-height:200px;border-radius:18px;overflow:hidden;background:#1a0834}
+.hero-carousel .hero.is-on{display:grid}
+.hero-bg{width:100%;height:100%;object-fit:cover;display:block}
+.brand{display:flex;align-items:center;gap:.5rem;color:inherit;text-decoration:none}
+.brand-gem{width:44px;height:44px}
+.gem-bg,#sparkle-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}.gem-bg{z-index:0}.gem-bg-core,.gem-bg-photo,.gem-bg svg{position:absolute;inset:0;width:100%;height:100%}.gem-bg-photo{background-image:url("/assets/ui/gem-interior-sm.webp");background-size:cover;background-position:center 40%;opacity:.72}#sparkle-canvas{z-index:90} .cabinet-wrap{position:relative;min-height:70vh;z-index:2}html.view-slots[data-slot-theme] .cabinet-wrap,body.view-slots[data-slot-theme] .cabinet-wrap{padding:10px 8px 16px;border-radius:24px}#slot-theme-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;z-index:0;pointer-events:none;border-radius:24px;display:none}html.view-slots #slot-theme-photo,body.view-slots #slot-theme-photo{display:block}
+.reels{display:grid;grid-template-columns:repeat(5,var(--sym-h));gap:var(--gap)}
+.reel{height:calc(var(--sym-h)* 3);overflow:hidden}
+.symbol{width:var(--sym-h);height:var(--sym-h)}.classic-only{display:none}.cabinet.classic .classic-only{display:block}.cabinet.classic .mw-only{display:none}@media(max-width:800px){:root{--mw-col:calc((100vw - 74px)/6);--mw-h:calc(var(--mw-col)* 2.85);--mw-top:calc(var(--mw-col)* .58)}#mw-top{min-height:var(--mw-top)}#mw-reels,.mw-reel{min-height:var(--mw-h)}.mw-frame{min-height:calc(var(--mw-h) + var(--mw-top) + 12px)}html.view-slots .collection-meter,body.view-slots .collection-meter,html.view-slots .console-row.engage,body.view-slots .console-row.engage,html.view-slots .wallet-panel,body.view-slots .wallet-panel,html.view-slots .info-col,body.view-slots .info-col,html.view-slots .info-panel,body.view-slots .info-panel,html.view-slots .wallet,body.view-slots .wallet{display:none!important}html.view-slots .layout,html.view-slots .layout,body.view-slots .layout{display:block!important;margin:.9rem auto 2rem!important;padding:0 .4rem!important;max-width:100%}html.view-slots .cabinet-wrap,body.view-slots .cabinet-wrap{min-height:70vh;display:flex;justify-content:center;min-width:0}html.view-slots[data-slot-theme] .cabinet-wrap,body.view-slots[data-slot-theme] .cabinet-wrap{padding:10px 8px 16px;border-radius:24px}html.view-slots .cabinet,body.view-slots .cabinet{position:relative;width:fit-content;max-width:100%;padding:8px;border-radius:20px;margin-bottom:.3rem}html.view-slots .marquee-crystals,body.view-slots .marquee-crystals{display:none}html.view-slots .marquee,body.view-slots .marquee{padding:4px 6px 4px;margin:0 0 4px}html.view-slots .bezel,body.view-slots .bezel{padding:4px}html.view-slots .console,body.view-slots .console{margin-top:4px;padding:5px}html.view-slots .btn-spin,body.view-slots .btn-spin{width:58px!important;height:58px!important;max-width:58px!important;max-height:58px!important;flex:0 0 auto!important;flex-basis:auto!important;order:0!important;margin:0 2px 0 0!important}html.view-slots .console-row.buttons,body.view-slots .console-row.buttons{flex-wrap:nowrap!important;justify-content:flex-start;align-items:center;gap:4px}html.view-slots .console-row.meters,body.view-slots .console-row.meters{flex-wrap:nowrap!important}html.view-slots .win-strip,body.view-slots .win-strip{min-height:0;padding:2px 6px}html.view-slots .prog-ticker small,body.view-slots .prog-ticker small{display:none}html.view-slots .cbtn,body.view-slots .cbtn{height:48px;min-height:48px;font-size:.55rem}html.view-slots .bezel-top,body.view-slots .bezel-top{min-height:36px;margin-bottom:2px}html.view-slots .ways-counter,body.view-slots .ways-counter{min-height:32px}.home-title{min-height:1.4em}.home-ticker,.jackpot-plaque{min-height:3.2rem}#home-prog,.prog-ticker strong{display:inline-block;min-width:8ch}#home-credit,[data-bind=coins]{display:inline-block;min-width:6ch}.home,.lobby,.profile-page,.clubs-page,.season-page,.events-page,.game-stage{padding-bottom:.8rem}.home-balance{display:none}.home-actions .js-shop,.home-actions .js-prizes{display:none}}
+#lcp-slot-poster{display:none;position:fixed;top:var(--hud-h);left:0;width:100%;height:70vh;object-fit:cover;object-position:center top;z-index:0;pointer-events:none}html.view-slots #lcp-slot-poster,body.view-slots #lcp-slot-poster{display:block}.site-notice,.mode-banners{min-height:2.2rem}</style>
+  <link rel="stylesheet" href="css/core.css" />
+  <link rel="stylesheet" href="/assets/v12/loading.css" />
+  <link rel="stylesheet" href="/assets/v12/art.css" />
+  <link rel="stylesheet" href="/assets/v13/animation.css" />
+  <link rel="stylesheet" href="/assets/v14/render.css" />
+  <link rel="stylesheet" href="fx.css" media="print" onload="this.media='all'" />
+  <noscript>
+    <link rel="stylesheet" href="css/core.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="fx.css" />
+  </noscript>
+</head>
+<body class="v8" style="padding-top:0">
+  <script>
+    (function () {
+      try { if (localStorage.getItem("crystal-casino-age-ok-v1")) document.documentElement.classList.add("returning"); } catch (e) {}
+      var h = (location.hash || "").replace(/^#/, ""); if (!h || h === "/" || h === "/home") { var pn = (location.pathname || "/").replace(/\/$/, "") || "/"; if (pn && pn !== "/") h = pn; } if (!h || h === "/") h = "/home";
+      var view = "home";
+      if (h === "/lobby" || h === "/games") view = "lobby";
+      else if (h === "/slots" || h === "/dragon" || h === "/pharaoh" || h === "/neon") view = "slots";
+      else if (h === "/profile") view = "profile";
+      else if (h === "/clubs") view = "clubs";
+      else if (h === "/season") view = "season";
+      else if (h === "/events") view = "events";
+      else if (h !== "/" && h !== "/home") view = "table";
+      document.body.classList.add("view-" + view);
+      var theme = { "/neon": "neon", "/dragon": "dragon", "/pharaoh": "pharaoh" }[h];
+      if (theme) {
+        document.body.setAttribute("data-slot-theme", theme);
+        var bg = "/assets/themes/" + theme + "/bg-sm.webp";
+        document.body.style.setProperty("--slot-bg", 'url("' + bg + '")');
+        var photo = document.getElementById("slot-theme-photo");
+        if (photo) { photo.src = bg; photo.hidden = false; photo.fetchPriority = "high"; }
+        if (!document.getElementById("lcp-slot-poster")) {
+          document.write('<img id="lcp-slot-poster" alt="" width="720" height="1280" aria-hidden="true" decoding="async" fetchpriority="high" src="'+bg+'">');
+        }
+      }
+      window.loadViewCss = function (v) {
+        var map = { home: "css/home.css", lobby: "css/lobby.css", slots: "css/slots.css", table: "css/tables.css", profile: "css/core.css", clubs: "css/clubs.css", season: "css/season.css", events: "css/events.css" };
+        var href = map[v];
+        if (!href || document.querySelector('link[data-view-css="'+href+'"]')) return;
+        var l = document.createElement("link");
+        l.rel = "stylesheet";
+        l.href = href;
+        l.setAttribute("data-view-css", href);
+        document.head.appendChild(l);
+      };
+      window.loadViewCss(view);
+    })();
+  </script>
+  <div id="hud-spacer" style="height:76px;width:100%" aria-hidden="true"></div>
+  <div id="splash" class="splash" role="status" aria-live="polite" aria-label="Loading Crystal Casino">
+    <img class="splash-logo" src="/assets/ui/logo.webp" width="168" height="168" alt="Crystal Casino" loading="lazy" decoding="async" />
+    <h1>Crystal Casino</h1>
+    <p>SOCIAL CASINO · TEST MODE · 18+</p>
+    <div class="splash-bar" aria-hidden="true"><span></span></div>
+  </div>
+  <canvas id="sparkle-canvas" aria-hidden="true"></canvas>
+  <div id="gem-bg" class="gem-bg" aria-hidden="true">
+    <div class="gem-bg-core"></div>
+    <div class="gem-bg-photo"></div>
+    <svg class="gem-bg-facets" viewBox="0 0 100 178" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <polygon points="0,0 40,8 28,38 0,30" fill="rgba(220,180,255,0.18)" />
+      <polygon points="40,8 100,0 100,36 62,28" fill="rgba(160,90,230,0.16)" />
+      <polygon points="0,30 28,38 22,90 0,110" fill="rgba(90,30,150,0.14)" />
+      <polygon points="28,38 62,28 70,80 36,96" fill="rgba(255,230,255,0.10)" />
+      <polygon points="62,28 100,36 100,100 70,80" fill="rgba(180,100,255,0.13)" />
+      <polygon points="22,90 36,96 48,150 10,170 0,110" fill="rgba(40,10,80,0.2)" />
+      <polygon points="36,96 70,80 100,100 100,178 48,150" fill="rgba(120,50,190,0.12)" />
+      <polygon points="0,110 10,170 0,178" fill="rgba(20,4,40,0.25)" />
+    </svg>
+    <div class="gem-bg-caustics"></div>
+    <div class="gem-bg-sweep"></div>
+    <div class="gem-bg-glow"></div>
+    <div class="gem-bg-vignette"></div>
+  </div>
+  <div class="bg-cavern" aria-hidden="true"></div>
+  <div class="bg-aurora"></div>
+  <div class="bg-float" id="bg-float" aria-hidden="true"></div>
+  <div class="side-crystals left" aria-hidden="true"></div>
+  <div class="side-crystals right" aria-hidden="true"></div>
+
+  <header class="top-bar">
+    <a class="brand" href="#/home" id="brand-home">
+      <img class="brand-gem" id="brand-gem" src="/assets/ui/logo.webp" width="44" height="44" alt="" />
+      <div class="brand-text">
+        <h1>Crystal Casino</h1>
+        <span class="demo-badge">DEMO · TEST MODE</span>
+      </div>
+    </a>
+    <div class="header-actions">
+      <nav class="view-nav desktop-only" role="tablist" aria-label="Casino areas">
+        <button type="button" class="active" data-route="home" id="nav-home">Home</button>
+        <button type="button" data-route="lobby" id="nav-lobby">Games</button>
+      </nav>
+      <a class="hud-level" id="hud-level-wrap" href="#/profile" title="Your profile">
+        <div class="level-ring" id="hud-level-ring" style="--p:0">
+          <img class="hud-avatar" id="hud-avatar" src="/assets/ui/avatar.webp" width="32" height="32" alt="" />
+        </div>
+        <div class="hud-who">
+          <span class="hud-name" id="hud-name">Guest</span>
+          <span class="hud-lvl" id="hud-level">1</span>
+        </div>
+      </a>
+      <div class="hud-auth" id="hud-auth">
+        <button type="button" class="btn btn-outline btn-signin" id="btn-signin" hidden>Sign in</button>
+      </div>
+      <div class="hdr-chip hud-coins" title="Virtual coins — no cash value">
+        <img class="coin-icon" src="/assets/symbols/coin.webp" width="28" height="28" alt="" />
+        <div class="hud-coins-copy">
+          <small>COINS</small>
+          <strong id="hdr-credit" data-bind="coins">0</strong>
+        </div>
+      </div>
+      <div class="hdr-prog plaque-mini" title="Crystal Crown progressive jackpot">
+        <small>CROWN</small><strong id="hdr-prog" data-bind="progressive">0</strong>
+      </div>
+      <div class="vol-wrap">
+        <button id="btn-settings" class="icon-btn" type="button" title="Settings" aria-label="Open settings">⚙</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Mute sound effects" aria-label="Mute or unmute sound effects">🔊</button>
+        <input id="vol" class="vol desktop-only" type="range" min="0" max="100" step="1" value="70" aria-label="Sound effects volume" title="SFX volume" />
+        <button id="btn-music" class="icon-btn desktop-only" type="button" title="Mute background music" aria-label="Mute or unmute music">🎵</button>
+        <input id="music-vol" class="vol desktop-only" type="range" min="0" max="100" step="1" value="55" aria-label="Music volume" title="Music volume" />
+      </div>
+      <button id="btn-prizes" class="btn btn-outline desktop-only" type="button">Prizes</button>
+      <button id="btn-wallet" class="btn btn-gold hud-shop-btn" type="button">Buy Coins</button>
+    </div>
+  </header>
+
+  <div class="site-notice" id="site-notice">
+    <p class="site-notice-copy"><strong>SOCIAL CASINO · TEST MODE.</strong> Coins have no cash value and cannot be redeemed. <span id="notice-extra"></span></p>
+    <button type="button" class="site-notice-dismiss" id="site-notice-dismiss" aria-label="Dismiss notice">✕</button>
+  </div>
+
+
+  <!-- Casino home -->
+  <main class="layout">
+    <section class="cabinet-wrap">
+      <div class="slot-theme-bg" aria-hidden="true"></div>
+      <img id="slot-theme-photo" class="slot-theme-photo" alt="" width="720" height="1280" decoding="async" />
+      <script>
+        (function () {
+          var t = document.body.getAttribute("data-slot-theme");
+          if (!t) return;
+          var p = document.getElementById("slot-theme-photo");
+          if (!p) return;
+          p.src = "/assets/themes/" + t + "/bg-sm.webp";
+          p.fetchPriority = "high";
+        })();
+      </script>
+      <div class="cabinet mw" id="cabinet">
+        <div class="frame-lights" aria-hidden="true"></div>
+        <div class="marquee">
+          <div class="bulbs" aria-hidden="true"></div>
+          <div class="marquee-crystals" id="marquee-crystals" aria-hidden="true"></div>
+          <h2 class="marquee-title">Crystal Casino</h2>
+          <div class="jackpot-sign" id="jackpot-sign">
+            <img src="/assets/symbols/greentea.webp" alt="" width="40" height="40" />
+            <span>GREEN TEA JACKPOT · 5,000×</span>
+            <img src="/assets/symbols/greentea.webp" alt="" width="40" height="40" />
+          </div>
+          <div class="prog-ticker" id="prog-ticker" aria-live="polite">
+            <small>CRYSTAL CROWN</small>
+            <strong id="prog-val">0</strong>
+          </div>
+        </div>
+
+        <div class="bezel">
+          <div class="bezel-top">
+            <div class="mode-toggle" id="mode-toggle" role="group" aria-label="Game mode">
+              <button type="button" data-mode="megaways">MEGAWAYS</button>
+              <button type="button" data-mode="classic">25 LINES</button>
+            </div>
+            <div class="ways-counter mw-only" id="ways-counter"><strong id="ways-val">117,649</strong><span>WAYS</span></div>
+            <div class="ways-counter classic-only"><strong id="lines-active">25</strong><span>LINES</span></div>
+          </div>
+          <div class="mw-window mw-only" id="mw-window">
+            <div class="mw-frame" id="mw-frame">
+              <div class="mw-top" id="mw-top"></div>
+              <div class="mw-reels" id="mw-reels"></div>
+              <div class="mw-mult" id="mw-mult" hidden>×1</div>
+              <div class="glass" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="reel-window classic-only">
+            <div class="line-badges left" id="badges-left"></div>
+            <div class="reels-frame" id="reels-frame">
+              <div class="reels" id="reels"></div>
+              <svg class="lines-overlay" id="lines-overlay" aria-hidden="true"></svg>
+              <div class="glass" aria-hidden="true"></div>
+            </div>
+            <div class="line-badges right" id="badges-right"></div>
+          </div>
+          <div class="fs-banner" id="fs-banner" hidden>
+            <span>FREE SPINS</span><strong id="fs-count">0 / 0</strong><span class="fs-mult" id="fs-mult">ALL WINS ×2</span>
+            <span class="fs-total">BONUS <b id="fs-total">0</b></span>
+          </div>
+          <div class="win-strip"><span class="msg" id="msg">PLACE YOUR BET</span></div>
+        </div>
+
+        <div class="console">
+          <div class="console-row meters">
+            <div class="meter"><small>BALANCE</small><strong id="credit">0</strong></div>
+            <div class="meter stepper mw-only">
+              <small>BET</small>
+              <div><button id="mwbet-down" class="step-btn" type="button" aria-label="Lower bet">−</button><strong id="mwbet-val">400</strong><button id="mwbet-up" class="step-btn" type="button" aria-label="Raise bet">+</button></div>
+            </div>
+            <div class="meter mw-only"><small>WAYS</small><strong id="ways-meter">117,649</strong></div>
+            <div class="meter stepper classic-only">
+              <small>LINES</small>
+              <div><button id="lines-down" class="step-btn" type="button" aria-label="Fewer lines">−</button><strong id="lines-val">25</strong><button id="lines-up" class="step-btn" type="button" aria-label="More lines">+</button></div>
+            </div>
+            <div class="meter stepper classic-only">
+              <small>BET / LINE</small>
+              <div><button id="bpl-down" class="step-btn" type="button" aria-label="Lower bet per line">−</button><strong id="bpl-val">20</strong><button id="bpl-up" class="step-btn" type="button" aria-label="Raise bet per line">+</button></div>
+            </div>
+            <div class="meter classic-only"><small>TOTAL BET</small><strong id="total-bet">500</strong></div>
+            <div class="meter win"><small>WIN</small><strong id="win-meter">0</strong></div>
+          </div>
+          <div class="collection-meter" id="collection-meter" aria-label="Crystal Collection">
+            <span class="coll-label">COLLECTION</span>
+            <div class="coll-tracks" id="coll-tracks"></div>
+          </div>
+          <div class="console-row engage">
+            <div class="streak" id="streak" hidden>
+              <span class="streak-flame" aria-hidden="true">✦</span>
+              <div><small>STREAK</small><strong id="streak-val">0</strong></div>
+            </div>
+            <div class="xp-bar" id="xp-bar" title="Play-money level — decorative only">
+              <div class="xp-meta"><span id="xp-level">LV 1</span><span id="xp-label">0 / 80</span></div>
+              <div class="xp-track"><div class="xp-fill" id="xp-fill"></div></div>
+            </div>
+            <button class="daily-chest" id="btn-daily" type="button" title="Free daily coins">
+              <span class="chest-icon" aria-hidden="true">🍵</span>
+              <span class="chest-copy"><small>DAILY</small><strong id="daily-label">BONUS</strong></span>
+            </button>
+            <button class="daily-chest hourly" id="btn-hourly" type="button" title="Free hourly coins">
+              <span class="chest-icon" aria-hidden="true">⏰</span>
+              <span class="chest-copy"><small>HOURLY</small><strong id="hourly-label">BONUS</strong></span>
+            </button>
+          </div>
+          <div class="console-row buttons">
+            <button id="btn-info" class="cbtn" type="button">INFO</button>
+            <button id="btn-max" class="cbtn" type="button">MAX BET</button>
+            <button id="btn-auto" class="cbtn" type="button">AUTO</button>
+            <button id="btn-turbo" class="cbtn toggle" type="button" aria-pressed="false">TURBO</button>
+            <button id="btn-gamble" class="cbtn gamble" type="button" disabled>GAMBLE</button>
+            <button id="btn-spin" class="btn-spin" type="button"><span>SPIN</span></button>
+          </div>
+          <div class="auto-status" id="auto-status" hidden></div>
+        </div>
+        <div class="crystal-v14-stage" id="slot-gem-showcase" hidden aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <aside class="panel wallet-panel">
+      <h2>Your Coins</h2>
+      <p class="hint">Free to play · purchases unavailable in development build</p>
+      <div class="primary-balance">
+        <span class="label">Coin balance</span>
+        <strong id="primary-balance">0</strong>
+        <span class="sub" id="primary-currency-label">Virtual coins · no cash value</span>
+      </div>
+      <div class="wallet-actions shop-actions">
+        <button id="btn-deposit" class="btn btn-primary" type="button">Buy Coins</button>
+      </div>
+      <div class="free-row">
+        <button type="button" class="btn btn-outline" id="btn-daily-panel">Daily bonus</button>
+        <button type="button" class="btn btn-outline" id="btn-hourly-panel">Hourly bonus</button>
+      </div>
+      <div class="wallet-actions">
+        <button type="button" class="btn btn-outline" id="btn-prizes-panel">Trophy cabinet</button>
+      </div>
+      <div class="profile-chip" id="profile-chip">
+        <span id="profile-nick">Hopper</span>
+        <span id="profile-level">LV 1</span>
+        <span class="vip-badge bronze" id="vip-badge">BRONZE</span>
+      </div>
+      <div class="stats">
+        <div><span>Spins</span><strong id="stat-spins">0</strong></div>
+        <div><span>Total won</span><strong id="stat-won">0</strong></div>
+        <div><span>Total bet</span><strong id="stat-bet">0</strong></div>
+      </div>
+    </aside>
+
+    <aside class="panel info-panel">
+      <h2>Spin history</h2>
+      <ul class="history" id="history"><li class="empty">No spins yet</li></ul>
+      <div class="disclaimer">
+        <strong>Entertainment only · TEST MODE · 18+.</strong>
+        Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Play for fun. This is a social casino, not real-money gambling. If you need a break, step away. All outcomes are decided on the server.
+      </div>
+    </aside>
+  </main>
+
+  <section class="home" id="home" hidden>
+    <div class="home-marquee">
+      <div class="bulbs" aria-hidden="true"></div>
+      <p class="home-kicker">SOCIAL CASINO · TEST MODE · 18+</p>
+      <h2 class="home-title">Crystal Casino</h2>
+      <p class="home-sub">Virtual coins only. Every game is decided on the server. Nothing here has cash value.</p>
+      <div class="prog-ticker home-ticker jackpot-plaque" id="home-ticker">
+        <small>CRYSTAL CROWN PROGRESSIVE</small>
+        <strong id="home-prog" data-bind="progressive">0</strong>
+      </div>
+    </div>
+    <div class="home-hud">
+      <div class="home-balance">
+        <span class="label">Coin balance</span>
+        <strong id="home-credit" data-bind="coins">0</strong>
+        <span class="sub">Virtual coins · no cash value</span>
+      </div>
+      <a class="home-profile" id="home-profile-link" href="#/profile">
+        <img class="home-avatar" id="home-avatar" src="/assets/ui/avatar.webp" width="40" height="40" alt="" />
+        <span id="home-nick">Hopper</span>
+        <span id="home-level">LV 1</span>
+        <span class="vip-badge bronze" id="home-vip">BRONZE</span>
+      </a>
+      <div class="home-actions">
+        <button type="button" class="daily-chest js-daily" id="btn-daily-home">
+          <span class="chest-icon" aria-hidden="true">🍵</span>
+          <span class="chest-copy"><small>DAILY</small><strong class="daily-home-label">BONUS</strong></span>
+        </button>
+        <button type="button" class="daily-chest hourly js-hourly" id="btn-hourly-home">
+          <span class="chest-icon" aria-hidden="true">⏰</span>
+          <span class="chest-copy"><small>HOURLY</small><strong class="hourly-home-label">BONUS</strong></span>
+        </button>
+        <button type="button" class="btn btn-gold js-shop">Shop</button>
+        <button type="button" class="btn btn-outline js-prizes">Prizes</button>
+      </div>
+    </div>
+        <a class="home-club-banner" href="#/clubs" id="home-club-banner">
+      <img src="/assets/symbols/ruby.webp" width="40" height="40" alt="" decoding="async">
+      <div>
+        <strong>Clubs</strong>
+        <span>Team up for a weekly coin chest. Coins have no cash value.</span>
+      </div>
+    </a>
+    <a class="home-season-banner" href="#/season" id="home-season-banner">
+      <img src="/assets/symbols/shard.webp" width="40" height="40" alt="" decoding="async">
+      <div>
+        <strong>Season pass</strong>
+        <span>30 free tiers in 4 weeks. Rewards have no cash value.</span>
+      </div>
+    </a>
+    <a class="home-events-banner" href="#/events" id="home-events-banner">
+      <img src="/assets/symbols/citrine.webp" width="40" height="40" alt="" decoding="async">
+      <div>
+        <strong>Live events</strong>
+        <span>A server-side calendar. Boosts never change game payouts.</span>
+      </div>
+    </a>
+<div class="hero-carousel" id="hero-carousel">
+      <a class="hero is-on" href="#/slots" id="hero-slots">
+        <img class="hero-bg" data-src="/assets/ui/hero-slots-sm.webp" width="800" height="450" decoding="async" alt="" />
+        <script>
+          (function () {
+            var img = document.querySelector("#hero-slots img.hero-bg");
+            if (!img) return;
+            if (document.body.classList.contains("view-home")) {
+              img.src = img.getAttribute("data-src");
+              img.fetchPriority = "high";
+            } else {
+              img.loading = "lazy";
+            }
+          })();
+        </script>
+        <div class="hero-shade" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <span class="hero-tag">FEATURED</span>
+          <span class="ribbon hot">HOT</span>
+          <h3>Crystal Slots</h3>
+          <p>Megaways up to 117,649 ways, or classic 25-line. Green Tea Jackpot 5,000× · Hold &amp; Spin · Crystal Crown progressive.</p>
+          <span class="btn btn-gold">Play now</span>
+        </div>
+      </a>
+      <a class="hero" href="#/dragon" id="hero-dragon">
+        <img class="hero-bg" src="/assets/tiles/dragon-sm.webp" srcset="/assets/tiles/dragon-sm.webp 400w, /assets/tiles/dragon.webp 800w" sizes="(max-width: 720px) 100vw, 1100px" width="800" height="500" loading="lazy" decoding="async" alt="" />
+        <div class="hero-shade" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <span class="hero-tag">NEW THEME</span>
+          <span class="ribbon new">NEW</span>
+          <h3>Dragon's Gold</h3>
+          <p>Imperial dragons on the same ~95% Crystal slot engine. Dragon Pearl Jackpot 5,000×.</p>
+          <span class="btn btn-gold">Play now</span>
+        </div>
+      </a>
+      <a class="hero" href="#/baccarat" id="hero-baccarat">
+        <img class="hero-bg" src="/assets/tiles/baccarat-sm.webp" srcset="/assets/tiles/baccarat-sm.webp 400w, /assets/tiles/baccarat.webp 800w" sizes="(max-width: 720px) 100vw, 1100px" width="800" height="500" loading="lazy" decoding="async" alt="" />
+        <div class="hero-shade" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <span class="hero-tag">TABLES</span>
+          <span class="ribbon new">NEW</span>
+          <h3>Baccarat</h3>
+          <p>Punto Banco, 8-deck shoe, standard third-card rules. Player 1:1 · Banker 5% commission.</p>
+          <span class="btn btn-gold">Play now</span>
+        </div>
+      </a>
+      <a class="hero" href="#/keno" id="hero-keno">
+        <img class="hero-bg" src="/assets/tiles/keno-sm.webp" srcset="/assets/tiles/keno-sm.webp 400w, /assets/tiles/keno.webp 800w" sizes="(max-width: 720px) 100vw, 1100px" width="800" height="500" loading="lazy" decoding="async" alt="" />
+        <div class="hero-shade" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <span class="hero-tag">NEW</span>
+          <span class="ribbon new">NEW</span>
+          <h3>Keno</h3>
+          <p>Pick 1 to 10 numbers, 20 drawn. Published paytable, 92–95% RTP. Virtual coins only.</p>
+          <span class="btn btn-gold">Play now</span>
+        </div>
+      </a>
+      <a class="hero" href="#/roulette" id="hero-roulette">
+        <img class="hero-bg" src="/assets/tiles/roulette-sm.webp" srcset="/assets/tiles/roulette-sm.webp 400w, /assets/tiles/roulette.webp 800w" sizes="(max-width: 720px) 100vw, 1100px" width="800" height="500" loading="lazy" decoding="async" alt="" />
+        <div class="hero-shade" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <span class="hero-tag">TABLES</span>
+          <h3>European Roulette</h3>
+          <p>Single-zero wheel at the table, honest European odds. Virtual coins only.</p>
+          <span class="btn btn-gold">Play now</span>
+        </div>
+      </a>
+      <div class="hero-dots" role="tablist" aria-label="Featured games">
+        <button type="button" class="is-on" data-hero="0" aria-label="Crystal Slots"></button>
+        <button type="button" class="dot" data-hero="1" aria-label="Dragon's Gold"></button>
+        <button type="button" class="dot" data-hero="2" aria-label="Baccarat"></button>
+        <button type="button" class="dot" data-hero="3" aria-label="Keno"></button>
+        <button type="button" class="dot" data-hero="4" aria-label="European Roulette"></button>
+      </div>
+    </div>
+    <div class="home-feature-row" id="home-features">
+      <div class="skel-tile feature-tile" aria-hidden="true"></div>
+      <div class="skel-tile feature-tile" aria-hidden="true"></div>
+      <div class="skel-tile feature-tile" aria-hidden="true"></div>
+      <div class="skel-tile feature-tile" aria-hidden="true"></div>
+    </div>
+    <div class="home-browse">
+      <a class="btn btn-outline" href="#/lobby">Browse all games</a>
+    </div>
+  </section>
+
+  <!-- Game selection lobby -->
+  <section class="lobby" id="lobby" hidden>
+    <div class="lobby-head">
+      <div>
+        <h2>Game Floor</h2>
+        <p class="hint">Fair games, coin bets only. Every outcome is decided on the server. Coins have no cash value.</p>
+      </div>
+      <div class="lobby-head-actions">
+        <a class="btn btn-outline" href="#/events" id="btn-lobby-events">Events</a>
+        <a class="btn btn-outline" href="#/season" id="btn-lobby-season">Season</a>
+        <a class="btn btn-outline" href="#/clubs" id="btn-lobby-clubs">Clubs</a>
+        <a class="btn btn-outline" href="#/home" id="btn-lobby-back">← Home</a>
+      </div>
+    </div>
+    <div class="lobby-3d-slot" id="lobby-3d" hidden></div>
+    <div class="lobby-cats" id="lobby-grid">
+      <div class="lobby-skel" aria-hidden="true">
+        <div class="skel-title"></div>
+        <div class="skel-row"><div class="skel-tile"></div><div class="skel-tile"></div></div>
+        <div class="skel-title"></div>
+        <div class="skel-row"><div class="skel-tile"></div><div class="skel-tile"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Profile / account -->
+  <section class="profile-page" id="profile-page" hidden>
+    <div class="lobby-head">
+      <div>
+        <h2>Profile</h2>
+        <p class="hint">Your account and game progress. Coins have no cash value.</p>
+      </div>
+      <div class="lobby-head-actions">
+        <a class="btn btn-outline" href="#/events" id="btn-profile-events">Events</a>
+        <a class="btn btn-outline" href="#/clubs" id="btn-profile-clubs">Clubs</a>
+        <a class="btn btn-outline" href="#/home">← Home</a>
+      </div>
+    </div>
+    <div class="profile-card" id="profile-card">
+      <div class="profile-identity">
+        <img class="profile-avatar" id="profile-avatar" src="/assets/ui/avatar.webp" width="72" height="72" alt="" />
+        <div>
+          <h3 id="profile-page-name">Guest</h3>
+          <p class="hint" id="profile-page-email">Playing as a guest on this device</p>
+          <span class="vip-badge bronze" id="profile-page-vip">BRONZE</span>
+        </div>
+      </div>
+      <dl class="profile-stats" id="profile-stats">
+        <div><dt>Level</dt><dd id="ps-level">1</dd></div>
+        <div><dt>XP</dt><dd id="ps-xp">0</dd></div>
+        <div><dt>Trophies</dt><dd id="ps-trophies">0</dd></div>
+        <div><dt>Spins</dt><dd id="ps-spins">0</dd></div>
+        <div><dt>Lifetime won</dt><dd id="ps-won">0</dd></div>
+        <div><dt>Lifetime bet</dt><dd id="ps-bet">0</dd></div>
+      </dl>
+      <div class="profile-auth" id="profile-auth-guest">
+        <p>Sign in to keep your coins, VIP, trophies and bonuses across devices.</p>
+        <div class="google-slot" id="google-btn-profile"></div>
+        <p class="hint" id="google-unavailable" hidden>Google sign-in is not configured on this server. You can keep playing as a guest.</p>
+      </div>
+      <div class="profile-auth" id="profile-auth-user" hidden>
+        <button type="button" class="btn btn-outline" id="btn-signout">Sign out</button>
+      </div>
+      <div class="privacy-note" id="privacy-note">
+        <h3>Privacy</h3>
+        <p id="privacy-copy">If you sign in, we store your Google name, email and avatar, plus your game progress (coins, XP and VIP tier, trophies, themes, missions, bonus timers and coin-pack purchases). Coins have no cash value and cannot be cashed out. You can delete your account at any time; this permanently removes your account and progress. Read the full <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Use</a>.</p>
+      </div>
+      <div class="profile-delete" id="profile-delete" hidden>
+        <button type="button" class="btn btn-outline btn-danger" id="btn-delete-account">Delete my account</button>
+        <p class="hint">This permanently deletes your account and game progress. It cannot be undone.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Clubs / team play -->
+  <section class="clubs-page profile-page" id="clubs-page" hidden>
+    <div class="lobby-head">
+      <div>
+        <h2>Clubs</h2>
+        <p class="hint">Team up for a weekly coin chest. Coins have no cash value.</p>
+      </div>
+      <div class="lobby-head-actions">
+        <a class="btn btn-outline" href="#/lobby">Games</a>
+        <a class="btn btn-outline" href="#/home">← Home</a>
+      </div>
+    </div>
+    <div id="clubs-body">
+      <div class="clubs-card"><p class="hint">Loading clubs…</p></div>
+    </div>
+  </section>
+
+  <!-- Season pass -->
+  <section class="season-page" id="season-page" hidden>
+    <div class="lobby-head">
+      <div>
+        <h2>Season pass</h2>
+        <p class="hint">A 4-week free track. Coins and cosmetics have no cash value and cannot be transferred.</p>
+      </div>
+      <div class="lobby-head-actions">
+        <a class="btn btn-outline" href="#/lobby">Games</a>
+        <a class="btn btn-outline" href="#/home">← Home</a>
+      </div>
+    </div>
+    <div id="season-body">
+      <div class="season-card"><p class="hint">Loading the season pass…</p></div>
+    </div>
+  </section>
+
+  <!-- Live events calendar -->
+  <section class="events-page" id="events-page" hidden>
+    <div class="lobby-head">
+      <div>
+        <h2>Live events</h2>
+        <p class="hint">A server-side calendar of coin events. Boosts never change game payouts. Rewards have no cash value. Times are Australia/Perth.</p>
+      </div>
+      <div class="lobby-head-actions">
+        <a class="btn btn-outline" href="#/lobby">Games</a>
+        <a class="btn btn-outline" href="#/home">← Home</a>
+      </div>
+    </div>
+    <div id="events-body">
+      <div class="events-card"><p class="hint">Loading live events…</p></div>
+    </div>
+  </section>
+
+  <!-- Full-screen table / game stage -->
+  <section class="game-stage" id="game-stage" hidden>
+    <div class="stage-head">
+      <a class="btn btn-outline" href="#/lobby" id="btn-stage-back">← Games</a>
+      <h2 id="stage-title">Game</h2>
+      <div class="stage-balance"><small>COINS</small><strong data-bind="coins">0</strong></div>
+    </div>
+    <div class="stage-body" id="stage-body"></div>
+  </section>
+
+  <!-- Info / paytable -->
+  <div class="modal" id="modal-info" hidden>
+    <div class="modal-backdrop" data-close="info"></div>
+    <div class="modal-card wide" role="dialog" aria-labelledby="info-title">
+      <header>
+        <h2 id="info-title">Game info</h2>
+        <button class="icon-btn" type="button" data-close="info" aria-label="Close">✕</button>
+      </header>
+      <div class="tabs" id="info-tabs">
+        <button type="button" class="active" data-tab="pays">Paytable</button>
+        <button type="button" data-tab="lines" id="tab-lines-btn">Paylines</button>
+        <button type="button" data-tab="minis">Mini games</button>
+        <button type="button" data-tab="features">Features</button>
+      </div>
+      <div class="modal-body scroll">
+        <div class="tab" data-tab="pays"><p class="hint" id="pays-hint"></p><div class="pay-grid" id="pay-grid"></div></div>
+        <div class="tab" data-tab="lines" hidden><p class="hint" id="lines-hint">Wins pay left to right on active lines, starting from reel 1. Only the highest win per line is paid.</p><div class="lines-grid" id="lines-grid"></div></div>
+        <div class="tab" data-tab="minis" hidden><div id="minis-info"></div></div>
+        <div class="tab" data-tab="features" hidden><div id="features"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gamble -->
+  <div class="modal" id="modal-gamble" hidden>
+    <div class="modal-backdrop"></div>
+    <div class="modal-card gamble-card" role="dialog" aria-labelledby="gamble-title">
+      <header><h2 id="gamble-title">Gamble · Double up</h2></header>
+      <div class="modal-body">
+        <div class="gamble-meters">
+          <div><small>GAMBLE AMOUNT</small><strong id="g-stake">0</strong></div>
+          <div><small>WIN TO</small><strong id="g-to">0</strong></div>
+        </div>
+        <div class="card-stage"><div class="playing-card" id="g-card"><div class="card-back"></div><div class="card-face" id="g-face"></div></div></div>
+        <div class="g-history" id="g-history"></div>
+        <p class="hint center" id="g-msg">Pick a colour. Red or black — 50/50.</p>
+        <div class="gamble-actions">
+          <button id="g-red" class="btn g-red" type="button">RED</button>
+          <button id="g-black" class="btn g-black" type="button">BLACK</button>
+        </div>
+        <button id="g-collect" class="btn btn-gold btn-block" type="button">COLLECT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mini games: Crystal Pick / Tea Wheel -->
+  <div class="modal mini" id="modal-mini" hidden>
+    <div class="modal-backdrop"></div>
+    <div class="mini-card" id="mini-card" role="dialog" aria-labelledby="mini-title">
+      <div class="mini-badge" id="mini-badge">MYSTERY BONUS</div>
+      <div class="mini-title" id="mini-title">CRYSTAL PICK</div>
+      <div class="mini-sub" id="mini-sub"></div>
+      <div class="mini-stage" id="mini-stage"></div>
+      <div class="mini-total"><small>BONUS WIN</small><b id="mini-total">0</b></div>
+      <button class="btn btn-gold btn-block" id="mini-btn" type="button">START</button>
+    </div>
+  </div>
+
+  <!-- Auto spin -->
+  <div class="modal" id="modal-auto" hidden>
+    <div class="modal-backdrop" data-close="auto"></div>
+    <div class="modal-card" role="dialog" aria-labelledby="auto-title">
+      <header><h2 id="auto-title">Auto spin</h2><button class="icon-btn" type="button" data-close="auto" aria-label="Close">✕</button></header>
+      <div class="modal-body">
+        <label>Number of spins</label>
+        <div class="seg seg-5" id="auto-count">
+          <button type="button" data-count="10">10</button><button type="button" data-count="25" class="active">25</button>
+          <button type="button" data-count="50">50</button><button type="button" data-count="100">100</button>
+          <button type="button" data-count="Infinity">∞</button>
+        </div>
+        <label class="check"><input type="checkbox" id="auto-stop-bonus" checked /> Stop when free spins or a mini game trigger</label>
+        <label class="check"><input type="checkbox" id="auto-stop-bigwin" checked /> Stop on a big win (15× total bet or more)</label>
+        <label class="check"><input type="checkbox" id="auto-stop-balance-on" /> Stop if balance drops below</label>
+        <input id="auto-stop-balance" type="number" min="0" step="1" placeholder="e.g. 5000 coins" />
+        <label class="check"><input type="checkbox" id="auto-turbo" /> Turbo (fast reels)</label>
+        <button id="auto-start" class="btn btn-primary btn-block" type="button">Start auto spin</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Prizes: trophies, missions, leaderboards, themes -->
+  <div class="modal" id="modal-prizes" hidden>
+    <div class="modal-backdrop" data-close="prizes"></div>
+    <div class="modal-card wide prizes-card" role="dialog" aria-labelledby="prizes-title">
+      <header>
+        <h2 id="prizes-title">Prizes</h2>
+        <button class="icon-btn" type="button" data-close="prizes" aria-label="Close">✕</button>
+      </header>
+      <div class="tabs" id="prizes-tabs">
+        <button type="button" data-ptab="trophies" class="active">Trophies</button>
+        <button type="button" data-ptab="missions">Missions</button>
+        <button type="button" data-ptab="leaders">Leaders</button>
+        <button type="button" data-ptab="themes">Themes</button>
+      </div>
+      <div class="modal-body scroll">
+        <p class="legal-note" id="prize-legal">All in-game prizes are for entertainment only. Trophies, themes, badges and bonus coins have no cash or real-world value and cannot be redeemed for money or prizes.</p>
+        <section class="ptab" data-ptab="trophies">
+          <form class="nick-row" id="nick-form">
+            <label for="nickname">Player name</label>
+            <input id="nickname" name="nickname" maxlength="16" autocomplete="off" placeholder="Your nickname" />
+            <button type="submit" class="btn btn-gold" id="btn-nick-save">Save</button>
+          </form>
+          <p class="hint">2–16 letters or numbers. This name appears on leaderboards.</p>
+          <div class="trophy-grid" id="trophy-grid"></div>
+        </section>
+        <section class="ptab" data-ptab="missions" hidden>
+          <p class="hint">Three daily missions (Australia/Perth). Claim virtual coin or cosmetic rewards once each.</p>
+          <div class="mission-list" id="mission-list"></div>
+        </section>
+        <section class="ptab" data-ptab="leaders" hidden>
+          <div class="leader-controls">
+            <div class="seg" id="lb-period">
+              <button type="button" data-period="daily" class="active">Daily</button>
+              <button type="button" data-period="weekly">Weekly</button>
+            </div>
+            <div class="seg" id="lb-board">
+              <button type="button" data-board="biggest" class="active">Biggest win</button>
+              <button type="button" data-board="total">Total won</button>
+            </div>
+          </div>
+          <p class="hint" id="lb-hint">Top 3 at the end of each Perth day or week earn bonus coins and an exclusive badge. Coins only — no cash value.</p>
+          <ol class="leader-list" id="leader-list"></ol>
+          <p class="hint" id="lb-me"></p>
+        </section>
+        <section class="ptab" data-ptab="themes" hidden>
+          <p class="hint">Unlock extra reel skins as you level up. Crystal is yours from the start.</p>
+          <div class="theme-grid" id="theme-grid"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="trophy-toast" id="trophy-toast" hidden>
+    <div class="trophy-toast-inner">
+      <div class="trophy-toast-icon" id="trophy-toast-icon">🏆</div>
+      <div class="trophy-toast-kicker">TROPHY UNLOCKED</div>
+      <div class="trophy-toast-title" id="trophy-toast-title"></div>
+      <div class="trophy-toast-sub" id="trophy-toast-sub"></div>
+    </div>
+  </div>
+
+  <!-- Coin shop -->
+  <div class="modal" id="modal-shop" hidden>
+    <div class="modal-backdrop" data-close="shop"></div>
+    <div class="modal-card wide" role="dialog" aria-labelledby="shop-title">
+      <header>
+        <h2 id="shop-title">Buy Coins</h2>
+        <button class="icon-btn" type="button" data-close="shop" aria-label="Close">✕</button>
+      </header>
+      <div class="modal-body">
+        <p class="legal-note" id="shop-legal">Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Practice or success at social casino gaming does not imply future success at real money gambling. Coins have no real-world value and cannot be redeemed. 18+ only.</p>
+        <p class="hint" id="shop-hint">Development build. Google Play purchases are not enabled. Virtual coins only.</p>
+        <div class="pack-grid" id="pack-grid"></div>
+        <p class="modal-note" id="shop-note"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Celebration -->
+  <div class="celebrate" id="celebrate" hidden>
+    <div class="celebrate-scrim" aria-hidden="true"></div>
+    <div class="celebrate-rays" aria-hidden="true"></div>
+    <div class="celebrate-burst" aria-hidden="true"></div>
+    <div class="celebrate-panel">
+      <div class="celebrate-inner">
+        <div class="celebrate-kicker" id="celebrate-kicker">GREEN TEA</div>
+        <div class="celebrate-title" id="celebrate-title">BIG WIN</div>
+        <div class="celebrate-amount" id="celebrate-amount"></div>
+        <div class="celebrate-sub" id="celebrate-sub"></div>
+        <div class="celebrate-legal">A social-casino win — coins have no cash value</div>
+        <div class="celebrate-hint">Tap to continue</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Free-spins / feature sting banners -->
+  <div class="sting" id="sting" hidden>
+    <div class="sting-rays" aria-hidden="true"></div>
+    <div class="sting-inner">
+      <div class="sting-kicker" id="sting-kicker">FEATURE</div>
+      <div class="sting-title" id="sting-title"></div>
+      <div class="sting-mult" id="sting-mult" hidden></div>
+      <div class="sting-sub" id="sting-sub"></div>
+    </div>
+  </div>
+
+  <!-- Level-up -->
+  <div class="celebrate level-up-overlay" id="level-up" hidden>
+    <div class="celebrate-scrim"></div>
+    <div class="celebrate-rays" aria-hidden="true"></div>
+    <div class="celebrate-panel">
+      <div class="celebrate-inner">
+        <div class="celebrate-kicker">CRYSTAL HOPPER</div>
+        <div class="celebrate-title">LEVEL UP</div>
+        <div class="celebrate-amount" id="level-up-val">2</div>
+        <div class="celebrate-sub">Keep spinning, crystal hopper</div>
+        <p class="celebrate-legal">A social-casino milestone — coins have no cash value</p>
+        <div class="celebrate-hint">TAP TO CONTINUE</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Main">
+    <a href="#/home" data-nav="home" id="bnav-home">
+      <span class="bnav-ic" aria-hidden="true">⌂</span><span>Home</span>
+    </a>
+    <a href="#/lobby" data-nav="lobby" id="bnav-games">
+      <span class="bnav-ic" aria-hidden="true">◆</span><span>Games</span>
+    </a>
+    <button type="button" class="js-prizes" data-nav="prizes" id="bnav-prizes">
+      <span class="bnav-ic" aria-hidden="true">★</span><span>Prizes</span>
+    </button>
+    <button type="button" class="js-shop" data-nav="shop" id="bnav-shop">
+      <span class="bnav-ic" aria-hidden="true">+</span><span>Shop</span>
+    </button>
+  </nav>
+
+  <footer class="site-footer">
+    <p id="footer-legal">Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Coins have no real-world value and cannot be redeemed. 18+ only.</p>
+    <p id="footer-simulated">Practice or success at social casino gaming does not imply future success at real money gambling.</p>
+    <p id="footer-responsible">Play for fun. This is a social casino, not real-money gambling. If you need a break, step away. 18+ only. DEMO · TEST MODE.</p>
+    <p id="footer-rp-link"><a href="/responsible-play">Responsible play: reminders and taking a break</a></p>
+    <p id="footer-privacy">Signed-in accounts store your Google name, email, avatar and game progress. You can review or delete this from your profile. <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a>.</p>
+  </footer>
+
+  <!-- First-time tutorial (skippable coach marks) -->
+  <div id="tutorial" class="tutorial" hidden>
+    <div class="tut-dim" aria-hidden="true"></div>
+    <div class="tut-spot" id="tut-spot" aria-hidden="true"></div>
+    <div class="tut-card" id="tut-card" role="dialog" aria-labelledby="tut-title" aria-modal="true">
+      <p class="tut-kicker" id="tut-kicker">TUTORIAL</p>
+      <h2 id="tut-title">Welcome</h2>
+      <p id="tut-body"></p>
+      <div class="tut-actions">
+        <button type="button" class="btn btn-outline" id="tut-skip">Skip</button>
+        <button type="button" class="btn btn-gold" id="tut-next">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 18+ age gate -->
+  <div class="modal age-gate" id="modal-age" hidden>
+    <div class="modal-backdrop"></div>
+    <div class="modal-card age-card" role="dialog" aria-labelledby="age-title" aria-modal="true">
+      <div class="modal-body">
+        <div class="age-badge">18+</div>
+        <h2 id="age-title">Are you 18 or older?</h2>
+        <p>Crystal Casino is a social casino for entertainment. You must be 18 or older to play.</p>
+        <p>Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Coins have no real-world value and cannot be redeemed.</p>
+        <p id="age-simulated">Practice or success at social casino gaming does not imply future success at real money gambling.</p>
+        <p class="hint">Play for fun. This is not real-money gambling. If you need a break, step away.</p>
+        <p class="legal-links">By continuing you also agree to our <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy Policy</a>.</p>
+        <div class="age-actions">
+          <button id="age-yes" class="btn btn-gold" type="button">I am 18 or older</button>
+          <button id="age-no" class="btn btn-outline" type="button">Leave</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="age-blocked" id="age-blocked" hidden>
+    <div>
+      <h2>18+ only</h2>
+      <p>You must be 18 or older to play Crystal Casino.</p>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-signin" hidden>
+    <div class="modal-backdrop" data-close="signin"></div>
+    <div class="modal-card" role="dialog" aria-labelledby="signin-title" aria-modal="true">
+      <div class="modal-body">
+        <h2 id="signin-title">Sign in</h2>
+        <p>Use Google to save your coins, VIP, trophies and bonuses across devices. Coins have no cash value.</p>
+        <div class="google-slot" id="google-btn-modal"></div>
+        <p class="hint" id="signin-unavailable" hidden>Google sign-in is not configured. You can keep playing as a guest.</p>
+        <button type="button" class="btn btn-outline" data-close="signin" id="btn-signin-cancel">Not now</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="modal-merge" hidden>
+    <div class="modal-backdrop" data-close="merge"></div>
+    <div class="modal-card" role="dialog" aria-labelledby="merge-title" aria-modal="true">
+      <div class="modal-body">
+        <h2 id="merge-title">Add progress from this device?</h2>
+        <p>We found guest progress on this device. You can add it to your account once. Bonuses already claimed on either side stay claimed, and coin-pack purchases are not credited twice.</p>
+        <div class="merge-compare" id="merge-compare"></div>
+        <div class="age-actions">
+          <button type="button" class="btn btn-gold" id="btn-merge-yes">Add device progress</button>
+          <button type="button" class="btn btn-outline" id="btn-merge-no">Not now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="modal-delete" hidden>
+    <div class="modal-backdrop" data-close="delete"></div>
+    <div class="modal-card" role="dialog" aria-labelledby="delete-title" aria-modal="true">
+      <div class="modal-body">
+        <h2 id="delete-title">Delete your account?</h2>
+        <p>This permanently deletes your account and game progress. Coins have no cash value. This cannot be undone.</p>
+        <div class="age-actions">
+          <button type="button" class="btn btn-outline btn-danger" id="btn-delete-yes">Delete account</button>
+          <button type="button" class="btn btn-gold" id="btn-delete-no">Keep account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal modal-settings" id="modal-settings" hidden>
+    <div class="modal-backdrop" data-close="settings"></div>
+    <div class="modal-card" role="dialog" aria-labelledby="settings-title" aria-modal="true">
+      <div class="modal-body">
+        <h2 id="settings-title">Settings</h2>
+        <div class="settings-row">
+          <label for="set-master">Master volume</label>
+          <input id="set-master" type="range" min="0" max="100" step="1" value="70" />
+        </div>
+        <div class="settings-row">
+          <label for="set-sfx">Sound effects</label>
+          <input id="set-sfx" class="switch" type="checkbox" checked />
+        </div>
+        <div class="settings-row">
+          <label for="set-music">Music</label>
+          <input id="set-music" class="switch" type="checkbox" checked />
+        </div>
+        <div class="settings-row">
+          <label for="set-ambience">Table ambience</label>
+          <input id="set-ambience" class="switch" type="checkbox" />
+        </div>
+        <p class="hint" id="settings-ambience-hint">A quiet room tone under the games, off by default. It follows the Music volume and mute.</p>
+        <div class="settings-row">
+          <label for="set-haptics">Haptic feedback</label>
+          <input id="set-haptics" class="switch" type="checkbox" checked />
+        </div>
+        <div class="settings-row">
+          <label for="set-reduce">Reduce effects</label>
+          <input id="set-reduce" class="switch" type="checkbox" />
+        </div>
+        <p class="hint" id="settings-reduce-hint">Turns off extra motion, particles and parallax. Your device setting for reduced motion is also respected.</p>
+        <div class="settings-row settings-row-select">
+          <label for="set-art">Art style</label>
+          <select id="set-art" aria-label="Art style">
+            <option value="auto">Automatic</option>
+            <option value="premium">Premium (current)</option>
+            <option value="flat">Crystal flat (V12)</option>
+          </select>
+        </div>
+        <p class="hint" id="art-hint">Cards, chips, slot gems and table felt. Automatic is Premium, and Crystal flat on the Low graphics preset or with Data Saver. Applies from the next round.</p>
+        <div class="settings-row">
+          <label for="set-showcase">3D gem showcase</label>
+          <input id="set-showcase" class="switch" type="checkbox" checked />
+        </div>
+        <p class="hint" id="showcase-hint">A small decorative 3D preview under Crystal Slots, only after a spin that paid more than the stake. It is not a result display. Off on the Low preset, Data Saver and reduced motion.</p>
+        <section class="casino-graphics-settings" aria-labelledby="graphics-title">
+          <h3 id="graphics-title">Graphics quality</h3>
+          <select id="set-graphics" aria-label="Graphics quality">
+            <option value="auto">Auto (recommended)</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="ultra">Ultra</option>
+          </select>
+          <p class="hint graphics-hint" id="graphics-hint">For the 3D roulette wheel. Higher settings add photographic textures, reflections, bloom and ambient occlusion.</p>
+          <div class="graphics-stats" id="graphics-stats" aria-live="off"></div>
+        </section>
+        <section class="casino-graphics-settings responsible-settings" aria-labelledby="rp-title" id="rp-settings">
+          <h3 id="rp-title">Responsible play</h3>
+          <label for="set-reminder" class="rp-label">Session reminder</label>
+          <select id="set-reminder" aria-label="Session reminder">
+            <option value="30">After 30 minutes</option>
+            <option value="60" selected>After 60 minutes</option>
+            <option value="120">After 2 hours</option>
+            <option value="0">Off</option>
+          </select>
+          <p class="hint graphics-hint">An optional check-in showing how long you have played and your coin result for the session. Saved to your player profile.</p>
+          <div class="settings-row rp-break-row">
+            <label for="set-break">Take a break</label>
+            <input id="set-break" class="switch" type="checkbox" />
+          </div>
+          <p class="hint graphics-hint" id="rp-break-status" role="status" aria-live="polite">Pause games, the coin shop and free bonuses for 24 hours or 7 days. A break cannot be cancelled early.</p>
+          <button type="button" class="btn btn-outline rp-extend" id="rp-extend" hidden>Extend break</button>
+          <p class="hint graphics-hint"><a href="/responsible-play">Responsible play information</a></p>
+        </section>
+        <button type="button" class="btn btn-gold" id="btn-settings-done">Done</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal modal-playtime" id="modal-playtime-reminder" hidden>
+    <div class="modal-backdrop"></div>
+    <div class="modal-card" role="dialog" aria-labelledby="pt-reminder-title" aria-describedby="pt-reminder-text" aria-modal="true">
+      <div class="modal-body">
+        <h2 id="pt-reminder-title">Time check</h2>
+        <div id="pt-reminder-text">
+          <p id="pt-reminder-duration"></p>
+          <p id="pt-reminder-net"></p>
+        </div>
+        <p class="hint">Session result is coins won minus coins bet since you started. Free coin grants and coin purchases are not counted. Coins are virtual and have no cash value. You can change or turn off reminders in Settings.</p>
+        <div class="pt-actions">
+          <button type="button" class="btn btn-outline" id="pt-keep">Keep playing</button>
+          <button type="button" class="btn btn-outline" id="pt-take-break">Take a break</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal modal-playtime" id="modal-playtime-confirm" hidden>
+    <div class="modal-backdrop" data-close="playtime-confirm"></div>
+    <div class="modal-card" role="dialog" aria-labelledby="pt-confirm-title" aria-describedby="pt-confirm-text" aria-modal="true">
+      <div class="modal-body">
+        <h2 id="pt-confirm-title">Take a break</h2>
+        <fieldset class="pt-lengths">
+          <legend>Break length</legend>
+          <label class="check"><input type="radio" name="pt-length" value="24h" checked /> 24 hours</label>
+          <label class="check"><input type="radio" name="pt-length" value="7d" /> 7 days</label>
+        </fieldset>
+        <p id="pt-confirm-text"></p>
+        <p class="hint">While a break is running you cannot play games, buy coins or claim free bonuses. Your coins and progress are kept. A break cannot be cancelled early.</p>
+        <p class="pt-error" id="pt-confirm-error" role="alert" hidden></p>
+        <div class="pt-actions">
+          <button type="button" class="btn btn-outline" id="pt-confirm-yes">Start break</button>
+          <button type="button" class="btn btn-outline" id="pt-confirm-no">Not now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal modal-playtime" id="modal-playtime-onbreak" hidden>
+    <div class="modal-backdrop" data-close="playtime-onbreak"></div>
+    <div class="modal-card" role="dialog" aria-labelledby="pt-onbreak-title" aria-describedby="pt-onbreak-text" aria-modal="true">
+      <div class="modal-body">
+        <h2 id="pt-onbreak-title">You're on a break</h2>
+        <p id="pt-onbreak-text"></p>
+        <p class="hint">Your coins and progress are safe. <a href="/responsible-play">Responsible play information</a></p>
+        <div class="pt-actions">
+          <button type="button" class="btn btn-outline" id="pt-onbreak-ok">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="table-win-toast" class="table-win-toast" hidden role="status" aria-live="polite"></div>
+  <script defer src="gems.js"></script>
+  <script defer src="settings.js"></script>
+  <script defer src="/assets/v12/art.js"></script>
+  <script defer src="playtime.js"></script>
+  <script defer src="fx.js"></script>
+  <script defer src="errors.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="lobby.js"></script>
+  <script type="module" src="/assets/graphics/crystalGraphics.js"></script>
+  <script type="module" src="/assets/audio/crystalAudio.js"></script>
+  <script type="module" src="/assets/v13/crystalMotion.js"></script>
+  <script type="module" src="/assets/v14/crystalPreview.js"></script>
+  <script defer src="casino.js"></script>
+  <script defer src="clubs.js"></script>
+  <script defer src="season.js"></script>
+  <script defer src="events.js"></script>
+  <script>
+    // V7 PWA: offline cache for public static files only (never /api or auth). See /sw.js.
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function (e) { console.warn("Service worker not registered", e); });
+      });
+    }
+  </script>
+</body>
+</html>
