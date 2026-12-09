@@ -204,12 +204,20 @@
     const origin = window.CRYSTAL_SOCIAL_API || "";
     if (native && !origin) throw new Error("Social backend URL is not configured");
     if (native && (!path.startsWith("/api/") || path.startsWith("//") || path.includes("\\"))) throw new Error("Invalid API path");
-    const res = await fetch(native ? origin + path : path, { ...options, credentials: native ? "include" : "same-origin", headers });
+    let res;
+    try {
+      res = await fetch(native ? origin + path : path, { ...options, credentials: native ? "include" : "same-origin", headers, cache: "no-store", redirect: native ? "error" : "follow", signal: options.signal || AbortSignal.timeout(90000) });
+    } catch (cause) {
+      const e = new Error("Connection interrupted. Check your connection and refresh your balance before playing again.");
+      e.cause = cause;
+      throw e;
+    }
     let data = null;
     try { data = await res.json(); } catch { data = null; }
     if (res.ok && native && typeof data?.csrf_token === "string") nativeCsrf = data.csrf_token;
     if (res.ok && path === "/api/auth/logout") nativeCsrf = "";
     if (!res.ok) { const e = new Error((data && data.error) || `Request failed (${res.status})`); e.status = res.status; e.data = data; throw e; }
+    if (data === null) throw new Error("Invalid server response. Refresh your balance before playing again.");
     return data;
   }
   function applySnapshot(s) {
