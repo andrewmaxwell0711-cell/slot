@@ -189,7 +189,9 @@
   const symbolName = (id) => (SYMBOLS.find((s) => s.id === id) || {}).name || id;
 
   // ---- API ----
+  let nativeCsrf = '';
   function csrfToken() {
+    if (nativeCsrf) return nativeCsrf;
     const m = document.cookie.match(/(?:^|; )cc_csrf=([^;]*)/);
     return m ? decodeURIComponent(m[1]) : "";
   }
@@ -198,9 +200,15 @@
     if (options.body) headers["Content-Type"] = "application/json";
     const csrf = csrfToken();
     if (csrf) headers["X-CSRF-Token"] = csrf;
-    const res = await fetch(path, { credentials: "same-origin", ...options, headers });
+    const native = window.Capacitor?.isNativePlatform?.() === true;
+    const origin = window.CRYSTAL_SOCIAL_API || "";
+    if (native && !origin) throw new Error("Social backend URL is not configured");
+    if (native && (!path.startsWith("/api/") || path.startsWith("//") || path.includes("\\"))) throw new Error("Invalid API path");
+    const res = await fetch(native ? origin + path : path, { ...options, credentials: native ? "include" : "same-origin", headers });
     let data = null;
     try { data = await res.json(); } catch { data = null; }
+    if (res.ok && native && typeof data?.csrf_token === "string") nativeCsrf = data.csrf_token;
+    if (res.ok && path === "/api/auth/logout") nativeCsrf = "";
     if (!res.ok) { const e = new Error((data && data.error) || `Request failed (${res.status})`); e.status = res.status; e.data = data; throw e; }
     return data;
   }
