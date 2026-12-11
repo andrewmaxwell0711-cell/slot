@@ -101,3 +101,14 @@ used software GL (SwiftShader), so frame rates are a floor and are not a substit
 - [ ] After deploy: open Clubs as a club member, play a round, confirm the League card shows tier and standings; confirm no console errors.
 - [ ] First Monday after launch: confirm a finished week settles (promotion/demotion shown under "Last week's result") and a claim pays once.
 - [ ] `sw.js` cache name conflicts with `graphics/v17` (both bump it); keep the higher number when merging.
+
+## Release 1.0.1 (11 Dec 2026) - V25 / V26 / Leagues on Postgres
+- V25 pack: `install_v25.py --apply` NOT run (it strips the live manifest link and injects 9 stylesheets + 5 modules incl. a second V19 roulette copy and the V17/V15 controllers). Hand-merged:
+  - V21 `assets/v21/tables.css`: card-table polish; card rules skip `.art-flat` (keeps the V12 flat card art); dropped the phone rule that forced the video-poker hand onto one row (clipped the 5th card at 390px).
+  - V22 dealer (`assets/v22/*`): card tables only (not roulette - the V6 3D wheel / V15 hall keep their own dealers), hidden at <=600px so Deal/Play/Fold stay above the bottom nav, image capped at 120px, Hide/Show remembered.
+  - V23: `quality.css` + `engine.mjs` rewritten as a hook that mirrors the existing Settings > Graphics quality onto `html[data-crystal-quality]`; no second selector, no double import of V19 roulette.mjs, no V17 integrate.mjs.
+  - V24: web install button (`assets/v24/mobile.{css,mjs}`), moved above the bottom nav and never shown in the Capacitor app (CC_NATIVE / Capacitor) or when already installed. Pack manifest and icons NOT used: the live manifest has the no-cash-value description and a maskable icon. Legacy v12-v15 / graphics / audio files in the pack NOT copied (live versions are newer or adapted).
+  - Static test: server/test_v26_v25_pack.py.
+- V26: `server/edition/` (fail-closed policy) + server/test_edition_policy.py. NOT imported by server/app.py; coin shop unchanged. Wiring it in needs CRYSTAL_EDITION on Render and is Andrew's call.
+- Leagues on Postgres: the 48 league tests were run against a local Postgres 17. The concurrent-claim test deadlocked because `leagues.ensure_schema` ran CREATE ... IF NOT EXISTS (SHARE lock on ledger_entries) inside every spin/claim transaction. Fixed: on Postgres the hot path checks `to_regclass` for all league objects and skips DDL (boot still creates them). Test: server/test_leagues_pg_schema.py. Old-main schema -> release boot verified: 5 tables + ledger_league_reward_once created.
+- sw cache: crystal-graphics-v13.

@@ -115,8 +115,30 @@ def _utc_iso() -> str:
 
 # ---------------------------------------------------------------- schema
 
+# Every league table and index ensure_schema creates. On Postgres, CREATE ... IF NOT EXISTS still takes a
+# table lock (CREATE INDEX: SHARE on ledger_entries) before it sees the object exists. Running that inside
+# the per-spin / per-claim transactions serialised ledger_entries writes and deadlocked concurrent claims on
+# Postgres (found in release 1.0.1 QA). Boot (ledger.init_db) creates the schema; hot paths only check the
+# catalogue, which takes no table locks.
+_PG_OBJECTS = (
+    "league_weeks", "league_leagues", "league_leagues_week_tier", "league_entries", "league_entries_league",
+    "league_entries_club", "league_member_points", "league_points_player", "league_claims",
+    "league_claims_player_week", "ledger_league_reward_once",
+)
+
+
+def _pg_schema_present(conn: Any) -> bool:
+    values = ", ".join("('%s')" % name for name in _PG_OBJECTS)  # server constants, not input
+    row = conn.execute(
+        "SELECT COUNT(*) AS n FROM (VALUES " + values + ") AS v(name) WHERE to_regclass(v.name) IS NOT NULL"
+    ).fetchone()
+    return int(row["n"]) == len(_PG_OBJECTS)
+
+
 def ensure_schema(conn: Any) -> None:
     if not prefs.schema_migrate_allowed():
+        return
+    if getattr(conn, "postgres", False) and _pg_schema_present(conn):
         return
     conn.executescript(
         """
