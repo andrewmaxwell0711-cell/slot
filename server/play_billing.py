@@ -32,7 +32,7 @@ import game
 import ledger
 from prefs import schema_migrate_allowed
 
-PACKAGE_NAME = (os.environ.get("PLAY_PACKAGE_NAME") or "com.crystalcasino.app").strip()
+PACKAGE_NAME = (os.environ.get("PLAY_PACKAGE_NAME") or "com.crystalcasino.game").strip()
 API_ROOT = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications"
 SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 _ACCOUNT_NS = uuid.UUID("6f1d3c3e-2b7a-5b8e-9a51-0c9a7e2f4d10")
@@ -256,11 +256,15 @@ def verify_and_credit(player_id: str, product_id: str, purchase_token: str,
     if order_id and gp_order and order_id != gp_order:
         return 400, {"error": "Order does not match this purchase"}
     bound = gp.get("obfuscatedExternalAccountId")
-    if bound and bound != account_token(player_id):
+    if bound != account_token(player_id):
         return 409, {"error": "This purchase belongs to another player"}
-    qty = max(1, min(int(gp.get("quantity") or 1), 20))
-    coins = int(pack["coins"]) * qty
-    gp_order = gp_order or order_id
+    if int(gp.get("consumptionState", -1)) != 0:
+        return 400, {"error": "Purchase already consumed or invalid consumption state"}
+    if int(gp.get("quantity") or 1) != 1:
+        return 400, {"error": "Only single-pack purchases are supported"}
+    coins = int(pack["coins"])
+    # Never use a client-supplied order ID as a ledger identity.
+    gp_order = gp.get("orderId")
     idem = ("order:" + gp_order) if gp_order else _token_key(token)
 
     credited_now, row = _credit_once(player_id, token, idem, gp_order, product_id, pack["id"], coins)
