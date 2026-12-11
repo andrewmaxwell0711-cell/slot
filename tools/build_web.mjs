@@ -29,6 +29,9 @@ writeFileSync(join(out, "native-shell.js"), `window.__CC_API_BASE__=${JSON.strin
 const idx = join(out, "index.html");
 let html = readFileSync(idx, "utf8");
 if (!html.includes("native-shell.js")) html = html.replace("<head>", '<head>\n  <script src="native-shell.js"></script>');
+// Optional free-coin reminders (Android only): its own file, never loaded by the website.
+cpSync(join(root, "native", "reminders.js"), join(out, "reminders.js"));
+if (!html.includes("reminders.js")) html = html.replace("</body>", '  <script src="reminders.js"></script>\n</body>');
 writeFileSync(idx, html);
 
 console.log(`dist/ ready: ${files.length} root files + css/ + assets/ (API base ${apiBase})`);
