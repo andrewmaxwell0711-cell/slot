@@ -256,11 +256,14 @@ def verify_and_credit(player_id: str, product_id: str, purchase_token: str,
     if order_id and gp_order and order_id != gp_order:
         return 400, {"error": "Order does not match this purchase"}
     bound = gp.get("obfuscatedExternalAccountId")
-    if bound and bound != account_token(player_id):
+    if bound != account_token(player_id):
         return 409, {"error": "This purchase belongs to another player"}
-    qty = max(1, min(int(gp.get("quantity") or 1), 20))
-    coins = int(pack["coins"]) * qty
-    gp_order = gp_order or order_id
+    if int(gp.get("consumptionState", -1)) != 0:
+        return 400, {"error": "Purchase already consumed or invalid consumption state"}
+    if int(gp.get("quantity") or 1) != 1:
+        return 400, {"error": "Only single-pack purchases are supported"}
+    coins = int(pack["coins"])
+    gp_order = gp.get("orderId")
     idem = ("order:" + gp_order) if gp_order else _token_key(token)
 
     credited_now, row = _credit_once(player_id, token, idem, gp_order, product_id, pack["id"], coins)
