@@ -94,3 +94,10 @@ used software GL (SwiftShader), so frame rates are a floor and are not a substit
 - `.reel::after` only restyles the existing vignette; it does not collide with `.symbol.hi::after` or `.symbol.win::before`.
 - Omitted: idle symbol drop-shadow (would override ruby/jade/sapphire hue-rotate skins) and `.mw-mult` (keeps the live 3D free-spin badge). Dim rule skips `.shatter` and does not use `!important`.
 - sw cache bumped to crystal-graphics-v12. Static test: server/test_v25_slots_v20.py.
+
+## Weekly Club Leagues (feature/club-leagues) - before merging
+- [ ] Andrew has signed off the live schema change in `docs/migrations/2026-12-07-club-leagues.md` (6 tables + `ledger_league_reward_once`). Merging creates them on first boot because `ALLOW_SCHEMA_MIGRATE=1` is set.
+- [ ] Take a database backup first (Render export / PITR).
+- [ ] After deploy: open Clubs as a club member, play a round, confirm the League card shows tier and standings; confirm no console errors.
+- [ ] First Monday after launch: confirm a finished week settles (promotion/demotion shown under "Last week's result") and a claim pays once.
+- [ ] `sw.js` cache name conflicts with `graphics/v17` (both bump it); keep the higher number when merging.

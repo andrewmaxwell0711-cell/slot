@@ -229,3 +229,66 @@ html.reduce-effects .gifts-card { box-shadow: none; }
   .club-members li .club-member-side { grid-column: 1 / -1; justify-self: stretch; justify-content: space-between; }
   .gift-item { grid-template-columns: 36px 1fr auto; gap: .5rem; }
 }
+
+/* ===== Weekly Club Leagues ===== */
+.league-card { border-color: rgba(212, 175, 55, .55); }
+.league-card .sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.league-head { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: .75rem; margin-bottom: .6rem; }
+.league-head h3 { margin: 0; }
+.league-time { text-align: right; font-size: .8rem; color: var(--muted, #cbbf9a); line-height: 1.25; }
+.league-time strong { display: block; font-size: 1rem; color: var(--crystal-light, #fff0b8); }
+.league-crest {
+  --tier: #b4733a; --tier-hi: #f0b27a;
+  position: relative; width: 48px; height: 48px; display: grid; place-items: center;
+  border-radius: 50%; border: 2px solid var(--tier);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tier-hi) 35%, transparent), rgba(8, 9, 11, .92) 70%);
+}
+.league-crest i {
+  width: 22px; height: 22px; transform: rotate(45deg); border-radius: 4px;
+  background: linear-gradient(135deg, var(--tier-hi), var(--tier));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tier) 60%, transparent);
+}
+.league-crest.tier-silver { --tier: #9aa4b2; --tier-hi: #eef2f7; }
+.league-crest.tier-gold { --tier: #d4af37; --tier-hi: #fff0b8; }
+.league-crest.tier-crystal { --tier: #7b3cff; --tier-hi: #d9c4ff; }
+.league-summary { margin: .2rem 0 .5rem; font-size: .95rem; line-height: 1.4; }
+.league-standings { list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow-y: auto; position: relative; }
+.league-standings:focus-visible { outline: 2px solid #e8c97a; outline-offset: 2px; }
+.league-row {
+  display: grid; grid-template-columns: 28px 32px minmax(0, 1fr) auto; align-items: center; gap: .55rem;
+  padding: .45rem .4rem; min-height: 48px; border-bottom: 1px solid rgba(212, 175, 55, .14);
+  border-left: 4px solid transparent;
+}
+.league-row.zone-promote { border-left-color: #4fbf7a; }
+.league-row.zone-demote { border-left-color: #d9604f; }
+.league-row.is-me { background: rgba(212, 175, 55, .13); border-radius: 10px; }
+.league-rank { font-weight: 700; text-align: center; color: var(--crystal-light, #fff0b8); }
+.league-row img { width: 32px; height: 32px; object-fit: contain; }
+.league-name { display: flex; flex-direction: column; min-width: 0; }
+.league-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
+.league-zone { font-size: .72rem; color: #d7c8ef; letter-spacing: .02em; }
+.league-row.zone-promote .league-zone { color: #8fe0ae; }
+.league-row.zone-demote .league-zone { color: #f2a094; }
+.league-pts { white-space: nowrap; font-size: .95rem; }
+.league-pts small { font-weight: 400; color: var(--muted, #cbbf9a); }
+.league-you { margin: .6rem 0 .3rem; font-size: .9rem; }
+.league-rewards h4, .league-last h4 { margin: .8rem 0 .3rem; font-size: .95rem; font-family: Cinzel, serif; color: var(--crystal-light, #fff0b8); }
+.league-rewards ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .25rem .9rem; }
+.league-rewards li { display: flex; justify-content: space-between; gap: .5rem; font-size: .85rem; padding: .2rem 0; border-bottom: 1px dashed rgba(212, 175, 55, .16); }
+.league-last { margin-top: .6rem; padding-top: .2rem; border-top: 1px solid rgba(212, 175, 55, .2); }
+.league-claimed { color: #8fe0ae; margin: .3rem 0; font-size: .9rem; }
+.league-rules { margin: .7rem 0 .2rem; font-size: .85rem; }
+.league-rules summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; color: var(--crystal-light, #fff0b8); }
+.league-rules summary:focus-visible, #btn-league-claim:focus-visible { outline: 2px solid #e8c97a; outline-offset: 2px; }
+.league-rules ul { margin: .2rem 0 .2rem 1.1rem; padding: 0; line-height: 1.45; color: #d7c8ef; }
+@media (max-width: 420px) {
+  .league-head { grid-template-columns: 44px 1fr; }
+  .league-time { grid-column: 1 / -1; text-align: left; display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
+  .league-crest { width: 42px; height: 42px; }
+  .league-row { grid-template-columns: 24px 28px minmax(0, 1fr) auto; gap: .4rem; }
+  .league-row img { width: 28px; height: 28px; }
+  .league-rewards ul { grid-template-columns: 1fr; }
+}

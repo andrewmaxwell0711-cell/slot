@@ -44,6 +44,7 @@ import prefs  # noqa: E402
 import clubs  # noqa: E402
 import club_gifts  # noqa: E402
 import season  # noqa: E402
+import leagues  # noqa: E402
 import live_events  # noqa: E402
 import events  # noqa: E402
 import playtime  # noqa: E402
@@ -226,6 +227,7 @@ BREAK_BLOCKED_RULES = frozenset({
     "/api/bonus/hourly",
     "/api/missions/claim",
     "/api/clubs/claim",
+    "/api/clubs/league/claim",
     "/api/season/claim",
     "/api/events/claim",
     "/api/clubs/gifts/claim",
@@ -1075,6 +1077,7 @@ def _club_payload(extra: dict | None = None) -> dict:
     data["open"] = clubs.list_open_clubs()
     data["board"] = clubs.leaderboard()
     data["gifts"] = club_gifts.gift_state(player)
+    data["league"] = leagues.league_state(player)
     if extra:
         data.update(extra)
     if data.get("snapshot"):
@@ -1149,6 +1152,31 @@ def api_clubs_claim():
         "awarded": int(out.get("awarded") or 0),
         "already_claimed": bool(out.get("already_claimed")),
         "bonus": "club",
+    })
+    if out.get("snapshot"):
+        payload["snapshot"] = _public_snap(out["snapshot"])
+        payload["coins"] = payload["snapshot"].get("coins")
+    if out.get("error"):
+        payload["error"] = out["error"]
+    return jsonify(payload)
+
+
+@app.get("/api/clubs/league")
+def api_clubs_league_get():
+    return jsonify(leagues.league_state(g.player_id))
+
+
+@app.post("/api/clubs/league/claim")
+def api_clubs_league_claim():
+    try:
+        out = leagues.claim_reward(g.player_id)
+    except leagues.LeagueError as exc:
+        payload = _club_payload({"error": str(exc), "awarded": 0})
+        return jsonify(payload), 400
+    payload = _club_payload({
+        "awarded": int(out.get("awarded") or 0),
+        "already_claimed": bool(out.get("already_claimed")),
+        "bonus": "league",
     })
     if out.get("snapshot"):
         payload["snapshot"] = _public_snap(out["snapshot"])

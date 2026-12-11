@@ -414,6 +414,7 @@ class EnforcementTests(Base):
             ("/api/bonus/hourly", {}),
             ("/api/missions/claim", {"mission_id": "x"}),
             ("/api/clubs/claim", {}),
+            ("/api/clubs/league/claim", {}),
             ("/api/season/claim", {"tier": 1, "track": "free"}),
             ("/api/events/claim", {"event_id": "x"}),
             ("/api/clubs/gifts/claim", {"gift_id": "x"}),
