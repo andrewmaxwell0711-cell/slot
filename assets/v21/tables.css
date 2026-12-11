@@ -1,0 +1,19 @@
+/* Crystal V21 (hand-merged in V25): presentation only. Load after existing styles.
+   Adapted: card-face/back rules skip .art-flat so the V12 Crystal flat card art keeps its transparent frame;
+   the phone rule that forced the video-poker hand onto one row is dropped (it clipped the 5th card at 390px). */
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table){--v21-gold:#c6a363; background: radial-gradient(ellipse at 50% 15%,#176047 0%,#093d2d 48%,#05251e 100%); border: 2px solid #b69250; border-radius:24px; box-shadow:inset 0 0 0 5px #25170f,inset 0 0 0 7px #8c693a,inset 0 0 48px #001b16,0 14px 35px #0007; padding:clamp(12px,3vw,32px); color:#fff8e7; min-width:0;}
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .hand{gap:clamp(4px,1.4vw,14px); flex-wrap:wrap;}
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .pcard:not(.back):not(.art-flat){background:linear-gradient(135deg,#fffef9,#f4efe3 72%,#ddd5c6);border:1px solid #c8bda7;box-shadow:0 2px 0 #b8ad99,0 5px 0 -1px #e5ded0,0 9px 14px #0007;border-radius:8px;}
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .pcard.red{color:#a51124;}
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .pcard.black{color:#161a20;}
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .pcard.back:not(.art-flat){border:2px solid #d6b574;border-radius:8px;box-shadow:0 7px 13px #0008;overflow:hidden;}
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .hand-meta{color:#f4d99e;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .table-msg{background:#061e18d9;border:1px solid #a98a4d80;border-radius:10px;padding:10px;color:#fff4d6;}
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .bet-circle{border:2px solid #d5b675;box-shadow:inset 0 0 0 4px #092d23,0 4px 12px #0005;background:#0b3b2c;}
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .chip{box-shadow:inset 0 0 0 2px #fff5,0 3px 0 #222,0 6px 9px #0008;}
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .chip.on{outline:2px solid #fff4bd;outline-offset:3px;}
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .btn-gold{background:linear-gradient(180deg,#fff0b5,#d4ac59 48%,#9e7131);color:#201509;border:1px solid #f5d995;box-shadow:0 3px 0 #65461f,0 5px 12px #0005;font-weight:800;}
+:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) button:focus-visible{outline:3px solid #fff;outline-offset:3px;}
+.vp-table .vp-card.held{outline:2px solid #f9dc85;outline-offset:2px;border-radius:8px;}
+@media(max-width:600px){:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table){padding:12px;border-radius:16px;} :is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .table-msg{padding:6px 10px;} :is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .actions-row{flex-wrap:wrap;} :is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .actions-row button{min-height:44px;}}
+@media(prefers-reduced-motion:reduce){:is(.bj-table,.bac-table,.vp-table,.tcp-table,.war-table) .pcard{animation:none!important;transition:none!important;}}
