@@ -10,4 +10,5 @@ function apply(q){const v=q||current();root.dataset.crystalQuality=(v==='ultra'?
 apply();
 window.addEventListener('crystal:graphics',e=>apply(e.detail&&e.detail.quality));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>apply(),{once:true});
-try{await import('../v22/dealer.mjs?v=25');}catch(error){console.warn('Crystal dealer enhancement unavailable',error);}
+// No top-level await: Android System WebView 83 (API 30 images) rejects it and the module would not run.
+import('../v22/dealer.mjs?v=25').catch(error=>{console.warn('Crystal dealer enhancement unavailable',error);});
