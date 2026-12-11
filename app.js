@@ -204,11 +204,19 @@
     const csrf = csrfToken();
     if (csrf) headers["X-CSRF-Token"] = csrf;
     const url = API_BASE && path.charAt(0) === "/" ? API_BASE + path : path;
-    const res = await fetch(url, { credentials: API_BASE ? "include" : "same-origin", ...options, headers });
+    let res;
+    try {
+      res = await fetch(url, { ...options, credentials: API_BASE ? "include" : "same-origin", headers, cache: "no-store", signal: options.signal || AbortSignal.timeout(90000) });
+    } catch (cause) {
+      const e = new Error("Connection interrupted. Refresh your balance before playing again.");
+      e.cause = cause;
+      throw e;
+    }
     let data = null;
     try { data = await res.json(); } catch { data = null; }
     if (API_BASE && data && typeof data.csrf_token === "string") memCsrf = data.csrf_token;
     if (!res.ok) { const e = new Error((data && data.error) || `Request failed (${res.status})`); e.status = res.status; e.data = data; throw e; }
+    if (data === null) throw new Error("Invalid server response. Refresh your balance before playing again.");
     return data;
   }
   function applySnapshot(s) {
@@ -2435,10 +2443,10 @@
     if (!P || play.ready) return;
     try {
       const info = await api("/api/play/products");
-      if (!info || !info.enabled || !Array.isArray(info.products) || !info.products.length) return;
+      if (!info || !info.enabled || info.package_name !== PLAY_PACKAGE || !info.account_token || !Array.isArray(info.products) || !info.products.length) return;
       const sup = await P.isBillingSupported().catch(() => null);
       if (!sup || !sup.isBillingSupported) return;
-      try { await P.configure({ autoFinishTransactions: false }); } catch (e) { /* older plugin */ }
+      await P.configure({ autoFinishTransactions: false });
       const res = await P.getProducts({ productIdentifiers: info.products.map((p) => p.product_id), productType: "inapp" });
       const byId = {};
       ((res && res.products) || []).forEach((p) => { byId[p.identifier] = p; });
@@ -2495,7 +2503,8 @@
     play.busy = true;
     try {
       // Responsible play: no new purchase while a Take-a-break is active (the Play sheet is not a server route).
-      const pt = await api("/api/playtime").catch(() => null);
+      const pt = await api("/api/playtime");
+      if (!pt) return;
       if (pt && pt.on_break) {
         toast("You are on a break. Coin purchases are paused until it ends.", true);
         return;
