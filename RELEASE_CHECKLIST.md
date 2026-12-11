@@ -112,3 +112,20 @@ used software GL (SwiftShader), so frame rates are a floor and are not a substit
 - V26: `server/edition/` (fail-closed policy) + server/test_edition_policy.py. NOT imported by server/app.py; coin shop unchanged. Wiring it in needs CRYSTAL_EDITION on Render and is Andrew's call.
 - Leagues on Postgres: the 48 league tests were run against a local Postgres 17. The concurrent-claim test deadlocked because `leagues.ensure_schema` ran CREATE ... IF NOT EXISTS (SHARE lock on ledger_entries) inside every spin/claim transaction. Fixed: on Postgres the hot path checks `to_regclass` for all league objects and skips DDL (boot still creates them). Test: server/test_leagues_pg_schema.py. Old-main schema -> release boot verified: 5 tables + ledger_league_reward_once created.
 - sw cache: crystal-graphics-v13.
+
+## Pre-launch stability (automated notes, 2026-12-07, not a device sign-off)
+Run on branch `fix/android-stability` (from `android/capacitor` 1a0439d). Nothing was merged to main or uploaded to Play.
+The box has no KVM, so Android emulators ran under TCG software CPU (slow, not a mid-range phone). Headless Chrome used SwiftShader.
+
+- **Fixed:** WebView renderer death used to kill the whole app (`onRenderProcessGone` now recreates the activity, 3 restarts / 60 s).
+  Critical memory (`cc-low-memory` level ≥ 15) disposes the 3D lobby for the rest of the session. Chrome 83-incompatible
+  `replaceChildren` and `??=` were replaced so tables, Keno and the gem preview work on old WebViews.
+  Verified: killing the renderer on an API 30 AOSP emulator no longer kills the app; host Chrome confirms the memory shed.
+- **Host Chrome** (412×915, CPU ×4, 10 loops of all 14 games + lobby/roulette/settings): 0 console or page errors; DOM node and
+  listener counts flat after loop 2; JS heap at home 5.6→6.6 MB; at most one live WebGL canvas. Context loss falls back to the 2D wheel.
+- **Emulator API 30** (AOSP, 2 GB, 1080p, WebView 83): release APK launches, age gate and all routes render; Auto correctly
+  skips the 3D hall on 2 GB; forced-Medium mounts the lite hall. Home PSS ≈ 96 MB app + 87 MB renderer. Portrait lock holds.
+  Google APIs monkey run aborted at event 503 on a GMS ANR (not our process). API 26 AOSP image: APK installs and stays alive,
+  but WebView failed to initialise under TCG (Capacitor missing-WebView screen).
+- **Not a substitute for:** a real mid-range phone, current WebView, Play pre-launch report, purchases, or a long session.
+  Full notes: `docs/stability/NOTES.md`.

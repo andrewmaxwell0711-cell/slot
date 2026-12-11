@@ -93,5 +93,20 @@ export CC_KEYSTORE_PROPERTIES=/workspace/crystal-casino-secrets/keystore.propert
 npm run cap:sync && cd android && ./gradlew bundleRelease assembleRelease
 ```
 
-## Not tested
-No Android device or emulator was available. The app was checked in headless Chrome with the Android and Play hooks stubbed. Test on a real phone through Internal testing before promoting anything, in particular: the 3D roulette on a mid-range phone, the first launch while the Render server is waking up, purchases, and the release build's code shrinking (R8).
+## Pre-launch stability
+A first pass was run on 7 Dec 2026 (Australia/Perth) on branch `fix/android-stability` (not merged, not uploaded).
+The build box has no KVM, so emulators used software CPU emulation (TCG): useful for crashes and old-WebView bugs, not for
+frame rate or "how it feels on a mid-range phone." Headless Chrome (SwiftShader) covered route loops and leak checks.
+
+What turned up and was fixed on that branch (needs a new build with a **versionCode bump** if 1.0.0 is already in Play):
+- If Android killed the WebView renderer (low memory or a crash), the whole app died. It now restarts the screen instead.
+- On a critical memory warning the 3D lobby is torn down for the rest of the session so the game tiles stay usable.
+- A couple of newer JavaScript APIs broke tables, Keno and the gem preview on Chrome 83 WebView (API 30 stock image). Those calls were replaced.
+
+Release APK on an API 30 AOSP emulator (2 GB, 1080p): launches, age gate, all 14 games and settings, portrait stays locked.
+Memory at home was about 96 MB (app) + 87 MB (WebView renderer). Ten host-Chrome loops of every screen showed no growing
+DOM or listener leak. A monkey run on a Google-APIs image was cut short by a Google Play services ANR, not by our app.
+
+Still do this on a real phone through Internal testing before promoting anything: 3D lobby and roulette on a mid-range
+device, first launch while the Render server is waking up, a Play-installed purchase, current WebView (not Chrome 83),
+and the closed-test devices Play requires. Full notes: `docs/stability/NOTES.md`.
