@@ -2,7 +2,7 @@
 import { ballGraphic } from "./casinoGraphics.js";
 
 export async function revealKenoBalls(container, drawnNumbers, options = {}) {
-    container.replaceChildren();
+    container.textContent = "";
     const hits = new Set(options.hits || []);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
         document.documentElement.classList.contains("reduce-motion");

@@ -121,6 +121,133 @@
       r.awarded ? `${num(r.awarded)} free coins added. Virtual coins, no cash value.` : "Nothing to claim.");
   }
 
+
+  /* ---- Weekly Club Leagues: standings are server-computed; play points only ---- */
+  function league() { return (state && state.league) || {}; }
+  function timeLeft(iso) {
+    const ms = new Date(iso).getTime() - Date.now();
+    if (!isFinite(ms) || ms <= 0) return "ending now";
+    const mins = Math.floor(ms / 60000);
+    const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+    if (d > 0) return `${d}d ${h}h left`;
+    if (h > 0) return `${h}h ${m}m left`;
+    return `${Math.max(1, m)}m left`;
+  }
+  function ordinal(n) {
+    const v = n % 100, suf = ["th", "st", "nd", "rd"];
+    return n + (suf[(v - 20) % 10] || suf[v] || suf[0]);
+  }
+  const ZONE_TEXT = { promote: "Promotion zone", demote: "Demotion zone", safe: "" };
+  function leagueCrest(tier) {
+    const id = (tier && tier.id) || "bronze";
+    return `<span class="league-crest tier-${esc(id)}" aria-hidden="true"><i></i></span>`;
+  }
+  function renderLastWeek(lw) {
+    if (!lw) return "";
+    if (lw.ready === false) {
+      return `<div class="league-last"><h4>Last week</h4><p class="club-meta">Results are being finalised. Check back in a moment.</p></div>`;
+    }
+    const outcome = lw.result === "promoted" ? `Promoted to ${esc(lw.next_tier_label)}`
+      : lw.result === "demoted" ? `Moved down to ${esc(lw.next_tier_label)}` : `Staying in ${esc(lw.next_tier_label)}`;
+    let action = "";
+    if (lw.claimed) {
+      action = `<p class="league-claimed">Claimed ${num(lw.claimed_amount)} free coins${lw.badge ? " · Badge: " + esc(lw.badge) : ""}.</p>`;
+    } else if (lw.claimable) {
+      action = `<div class="clubs-actions"><button type="button" class="btn btn-gold" id="btn-league-claim">Claim ${num(lw.reward_coins)} free coins${lw.badge ? " + " + esc(lw.badge) + " badge" : ""}</button></div>`;
+    } else if (lw.min_note) {
+      action = `<p class="club-meta">${esc(lw.min_note)}</p>`;
+    }
+    return `
+      <div class="league-last">
+        <h4>Last week's result</h4>
+        <p class="club-meta"><strong>${esc(lw.tier_label)} League</strong> · ${ordinal(lw.rank)} of ${lw.league_size} · ${num(lw.club_points)} club pts · ${outcome}</p>
+        ${action}
+      </div>`;
+  }
+  function renderLeague(club) {
+    const L = league();
+    if (L.available === false || !L.in_club) return "";
+    const cat = L.catalog || {};
+    const pts = cat.points || {};
+    const lastWeek = renderLastWeek(L.last_week);
+    const legal = esc(cat.legal || "League rewards are virtual coins with no cash value.");
+    const rules = `
+      <details class="league-rules">
+        <summary>How league points work</summary>
+        <ul>
+          <li>${num(pts.round)} points for each round you play (up to ${num(pts.round_cap)} a week). The size of your bet makes no difference.</li>
+          <li>${num(pts.mission)} points for each season mission you complete (up to ${num(pts.mission_cap)}).</li>
+          <li>${num(pts.active_day)} points for each different day you play.</li>
+          <li>Buying coins never earns points, and neither does winning more.</li>
+        </ul>
+      </details>`;
+    if (!L.placed) {
+      const nt = (L.next_tier && L.next_tier.label) || "Bronze";
+      return `
+        <div class="clubs-card league-card" id="club-league" role="region" aria-labelledby="league-h">
+          <div class="league-head">
+            ${leagueCrest(L.next_tier)}
+            <div><h3 id="league-h">Weekly League</h3>
+            <p class="club-meta">${esc(nt)} League · <time datetime="${esc(L.week_ends_at)}">${esc(timeLeft(L.week_ends_at))}</time></p></div>
+          </div>
+          <p>Play a round this week to enter the ${esc(nt)} League with your club.</p>
+          ${lastWeek}${rules}
+          <p class="club-legal">${legal}</p>
+        </div>`;
+    }
+    const lg = L.league;
+    const standings = (lg.standings || []).map((r) => {
+      const z = [r.is_me ? "Your club" : "", ZONE_TEXT[r.zone] || ""].filter(Boolean).join(" · ");
+      return `<li class="league-row zone-${esc(r.zone)}${r.is_me ? " is-me" : ""}"${r.is_me ? ' aria-current="true"' : ""}>` +
+        `<span class="league-rank">${r.rank}</span>` +
+        `<img src="${esc(r.emblem_src)}" alt="" width="32" height="32">` +
+        `<span class="league-name"><strong>${esc(r.name)}</strong>${z ? `<span class="league-zone">${esc(z)}</span>` : ""}</span>` +
+        `<strong class="league-pts">${num(r.points)}<small> pts</small></strong></li>`;
+    }).join("");
+    const me = L.me || {};
+    const rewards = (L.rewards || []).map((r) => `<li><span>${esc(r.label)}</span><strong>${num(r.coins)}</strong></li>`).join("");
+    const zoneNote = [];
+    if (lg.promote_places) zoneNote.push(`Top ${lg.promote_places} move up`);
+    if (lg.demote_places) zoneNote.push(`bottom ${lg.demote_places} move down`);
+    return `
+      <div class="clubs-card league-card" id="club-league" role="region" aria-labelledby="league-h">
+        <div class="league-head">
+          ${leagueCrest(L.tier)}
+          <div><h3 id="league-h">Weekly League</h3>
+          <p class="club-meta">${esc(L.tier.label)} League ${lg.number} · ${lg.size} club${lg.size === 1 ? "" : "s"}</p></div>
+          <div class="league-time"><strong><time datetime="${esc(L.week_ends_at)}">${esc(timeLeft(L.week_ends_at))}</time></strong><span>Resets Mon 00:00 Perth</span></div>
+        </div>
+        <p class="league-summary">Your club is <strong>${ordinal(lg.my_rank || 1)}</strong> of ${lg.size} with <strong>${num(lg.my_club_points)} pts</strong>.${zoneNote.length ? " " + esc(zoneNote.join(", ")) + " at week end." : ""}</p>
+        <ol class="league-standings" id="league-standings" tabindex="0" aria-label="League standings, ${lg.size} clubs">${standings}</ol>
+        <p class="league-you">You: <strong>${num(me.points)} pts</strong> · ${num(me.rounds)} rounds, ${num(me.active_days)} active day${me.active_days === 1 ? "" : "s"}</p>
+        <div class="league-rewards"><h4>Week-end rewards <span class="club-meta">(free coins, ${esc(L.tier.label)} League)</span></h4><ul>${rewards}</ul></div>
+        <div id="league-status" class="sr-only" role="status" aria-live="polite"></div>
+        ${lastWeek}${rules}
+        <p class="club-legal">${legal}</p>
+      </div>`;
+  }
+  async function onLeagueClaim(btn) {
+    if (btn) btn.disabled = true;
+    const live = $("#league-status");
+    try {
+      const res = await api("/api/clubs/league/claim", { method: "POST", body: "{}" });
+      applySnap(res);
+      state = res;
+      render();
+      const msg = res && res.awarded
+        ? `${num(res.awarded)} free coins added. Virtual coins, no cash value.`
+        : "Already claimed last week's league reward.";
+      toast(msg);
+      const l2 = $("#league-status"); if (l2) l2.textContent = msg;
+    } catch (e) {
+      if (e && e.data && e.data.club !== undefined) { state = e.data; applySnap(e.data); render(); }
+      else if (btn) btn.disabled = false;
+      const msg = (e && e.message) || "Could not claim the league reward";
+      toast(msg, true);
+      const l2 = $("#league-status"); if (l2) l2.textContent = msg;
+    }
+  }
+
   async function load() {
     const data = await api("/api/clubs");
     state = data || state;
@@ -257,6 +384,7 @@
         </div>
         <p class="club-meta">Invite code: <span class="invite-code">${esc(club.invite_code)}</span></p>
       </div>
+      ${renderLeague(club)}
       ${renderGiftInbox(true)}
       ${renderGiftSend(club)}
       <div class="clubs-card">
@@ -322,6 +450,10 @@
     if (giftAll) giftAll.addEventListener("click", () => onGiftAll(giftAll));
     const giftClaimAll = $("#btn-gift-claim-all");
     if (giftClaimAll) giftClaimAll.addEventListener("click", () => onGiftClaimAll(giftClaimAll));
+    const board = $("#league-standings"), mine = board && board.querySelector(".is-me");
+    if (board && mine) board.scrollTop = Math.max(0, mine.offsetTop - (board.clientHeight - mine.offsetHeight) / 2);
+    const leagueClaim = $("#btn-league-claim");
+    if (leagueClaim) leagueClaim.addEventListener("click", () => onLeagueClaim(leagueClaim));
     const claim = $("#btn-club-claim");
     if (claim) claim.addEventListener("click", onClaim);
     const leave = $("#btn-club-leave");

@@ -1,0 +1,51 @@
+/* V20 slot presentation (adapted).
+   Selectors match the live classic .reels-frame and Megaways .mw-frame (and their
+   .reel / .mw-reel / .mw-topslot children). The pack does not target .cabinet, so
+   Crystal / Dragon / Pharaoh / Neon cabinet colours, borders and theme photos stay.
+   The gold bezel around the reel window is a polish of the existing V6 "gold double
+   frame" and looked better on every theme, including Neon, without flattening them.
+
+   Adapted or omitted:
+   - .reel::after / .mw-reel::after only restyle the existing vignette (content, position
+     and inset already live). They do not collide with .symbol.hi::after or .symbol.win::before.
+   - Idle symbol drop-shadow is omitted: a late high-specificity filter would override the
+     unlockable ruby / jade / sapphire hue-rotate skins.
+   - .symbols-dim keeps the live brightness, skips .shatter, and a later higher-specificity
+     rule restores the shatter flash so cascades stay visible (live dim would otherwise win).
+     No !important, so win / scatter / V13 filters are not locked out.
+   - .mw-mult is omitted so the free-spin multiplier keeps its live glow and 3D edge.
+*/
+.reels-frame, .mw-frame {
+  border: 2px solid #b99550;
+  border-radius: 16px;
+  background: linear-gradient(125deg, #493013 0%, #e9cb85 12%, #79501f 25%, #15110e 48%, #c9a15c 76%, #503211 100%);
+  box-shadow: 0 0 0 3px #21170e, 0 0 0 4px #a17b40, 0 12px 28px #0009, inset 0 1px 2px #fff9;
+}
+.reels-frame .reel,
+.mw-frame .mw-reel,
+.mw-frame .mw-topslot {
+  background: radial-gradient(ellipse at 50% 42%, #30323b, #101119 70%, #08090d);
+  box-shadow: inset 0 0 0 1px #b9955070, inset 0 8px 16px #0009, inset 0 -8px 16px #0009;
+  border-radius: 7px;
+}
+.reels-frame .reel::after,
+.mw-frame .mw-reel::after {
+  background: linear-gradient(180deg, #0009, transparent 15%, transparent 85%, #0009);
+  pointer-events: none;
+}
+.symbols-dim .symbol:not(.win):not(.scatter-hit):not(.shatter) img {
+  filter: brightness(.45) saturate(.6);
+}
+.symbols-dim .symbol.shatter:not(.win):not(.scatter-hit) img {
+  filter: brightness(2.4) drop-shadow(0 0 14px #fff);
+}
+.mw-frame .mw-topslot.cap {
+  background: linear-gradient(145deg, #614319, #17100b 55%, #3d2a15);
+}
+@media (max-width: 600px) {
+  .reels-frame, .mw-frame { border-radius: 10px; box-shadow: 0 0 0 1px #a17b40, 0 6px 14px #0008; }
+  .reels-frame .reel, .mw-frame .mw-reel, .mw-frame .mw-topslot { border-radius: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reels-frame .symbol img, .mw-frame .symbol img { transition: none; }
+}

@@ -1,0 +1,6 @@
+.cr23-settings{margin:0 0 12px;padding:12px;border:1px solid #9d824e;border-radius:10px;background:#151b19;color:#f4e3bd}.cr23-settings select{font:inherit;color:#fff;background:#252c29;border:1px solid #a88b4c;border-radius:6px;padding:8px;margin:8px}.cr23-settings summary{cursor:pointer;min-height:32px}
+html[data-crystal-quality=low] :is(.reels-frame,.mw-frame,.felt-table,.lobby-tile,.cr22-dealer){box-shadow:none!important;backdrop-filter:none!important}
+html[data-crystal-quality=low] :is(.symbol:not(.win):not(.scatter-hit) img,.mw-cell:not(.win) img){filter:none!important}
+html[data-crystal-quality=low] .symbol.hi::after{animation:none!important}
+html[data-crystal-quality=low] .cr22-dealer img{animation:none!important}
+html[data-crystal-quality=medium] :is(.felt-table,.lobby-tile){backdrop-filter:none!important}

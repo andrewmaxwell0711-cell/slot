@@ -74,3 +74,41 @@ used software GL (SwiftShader), so frame rates are a floor and are not a substit
 - Headless (software GL, so fps are a floor, not a device figure): desktop full 7.9-8.5 fps (default protection steps down to lite at ~22 fps), desktop medium 18-19, 390x844 19 (page 41), 844x390 10. Route test: all 14 rooms reached by click (desktop) and tap (phone) with dolly 601-730 ms; skip by Esc/click lands in ~1-5 ms; failsafe fires at 0.8-0.9 s with frames frozen.
 - Not verified: real-device fps, real GPU reflections quality, long sessions, screen-reader pass of the Explore button.
 - sw.js cache name bumped to crystal-graphics-v8.
+
+## V17 remaster pack (hand-merged, NOT installed)
+- `install_v17.py --apply` was not run. The dry run targets the real `index.html` (not a stale root styles.css) but `--apply` would overwrite 7 live files (`audio/casinoAudio.js`, `graphics/{gpuRecovery,lobby,mobileEngine,performanceEngine}.js`, `v14/{render.css,renderer.mjs}`; `lobby.js` exports `THREE_URL`/`lobby3DSkipReason` that the V15 cinematic lobby needs), inject its own tags and add an "Explore 3D casino" button that mounts a second WebGL room with a second Three copy.
+- Merged: only the phone lobby grid (2 columns between 341px and 600px, `css/lobby.css`; 1 column at 340px and below as before). Everything else in `remaster.css` is already matched or exceeded by the live css/*.css; its roulette rules are the V16 pack again and would break the wheel.
+- Not merged: v17 integrate.mjs, v15 environment.mjs, pack audio panel (duplicates Settings sound controls), releaseMonitor/master modules.
+- sw cache bumped to crystal-graphics-v10. Static test: server/test_v23_v17_remaster.py.
+
+## V19 Advanced Roulette (adapted, pack CSS/JS mounted)
+- Copied `assets/v19/roulette.css` and `assets/v19/roulette.mjs`; tagged in `index.html` after the last live stylesheet (there is no V17 remaster.css — V17 is the phone lobby grid in `css/lobby.css`). Script is after `casino.js`.
+- Pack selectors match the live V6 table and the SVG fallback (`.rl-table.felt-table`, `.wheel-stage`, `.bowl-ring`, `.felt-eu`, gradient ids `rlWood`/`rlBrass`/…). The pack CSS was written for an older two-column CSS-tilt wheel: `rotateX(40deg)`, new perspective/aspect-ratio, bowl-ring fills, hall-photo-covering `!important` table background, `#rl-spin` restyle, 34px felt rows. Those rules are omitted so the V6 3D wheel, SVG `rotateX(48deg)` fallback, circular spin button and compact felt stay intact.
+- The pack JS only recolours SVG stops when the stop count matches; live gradients have 4–9 stops vs the pack's 2–3, so it is a no-op on the live wheel (and never touches the 3D textures, rotor or payouts). MutationObserver is childList-only, once-per-SVG via WeakSet.
+- sw cache bumped to crystal-graphics-v11. `/assets/` is already network-first cached; no separate precache list.
+- Static test: server/test_v24_roulette_v19.py.
+
+## V20 slot presentation pack (adapted)
+- Copied `assets/v20/slots.css` and tagged in `index.html` after the V19 stylesheet. CSS only; no JS, no spin/payout changes, no V17 remaster.css.
+- Selectors match live `.reels-frame` / `.mw-frame`. The pack does not target `.cabinet`, so Crystal / Dragon / Pharaoh / Neon cabinet identity is unchanged. The gold reel-window bezel is kept (it polishes the V6 gold double frame and looked better on every theme, including Neon).
+- `.reel::after` only restyles the existing vignette; it does not collide with `.symbol.hi::after` or `.symbol.win::before`.
+- Omitted: idle symbol drop-shadow (would override ruby/jade/sapphire hue-rotate skins) and `.mw-mult` (keeps the live 3D free-spin badge). Dim rule skips `.shatter` and does not use `!important`.
+- sw cache bumped to crystal-graphics-v12. Static test: server/test_v25_slots_v20.py.
+
+## Weekly Club Leagues (feature/club-leagues) - before merging
+- [ ] Andrew has signed off the live schema change in `docs/migrations/2026-12-07-club-leagues.md` (6 tables + `ledger_league_reward_once`). Merging creates them on first boot because `ALLOW_SCHEMA_MIGRATE=1` is set.
+- [ ] Take a database backup first (Render export / PITR).
+- [ ] After deploy: open Clubs as a club member, play a round, confirm the League card shows tier and standings; confirm no console errors.
+- [ ] First Monday after launch: confirm a finished week settles (promotion/demotion shown under "Last week's result") and a claim pays once.
+- [ ] `sw.js` cache name conflicts with `graphics/v17` (both bump it); keep the higher number when merging.
+
+## Release 1.0.1 (11 Dec 2026) - V25 / V26 / Leagues on Postgres
+- V25 pack: `install_v25.py --apply` NOT run (it strips the live manifest link and injects 9 stylesheets + 5 modules incl. a second V19 roulette copy and the V17/V15 controllers). Hand-merged:
+  - V21 `assets/v21/tables.css`: card-table polish; card rules skip `.art-flat` (keeps the V12 flat card art); dropped the phone rule that forced the video-poker hand onto one row (clipped the 5th card at 390px).
+  - V22 dealer (`assets/v22/*`): card tables only (not roulette - the V6 3D wheel / V15 hall keep their own dealers), hidden at <=600px so Deal/Play/Fold stay above the bottom nav, image capped at 120px, Hide/Show remembered.
+  - V23: `quality.css` + `engine.mjs` rewritten as a hook that mirrors the existing Settings > Graphics quality onto `html[data-crystal-quality]`; no second selector, no double import of V19 roulette.mjs, no V17 integrate.mjs.
+  - V24: web install button (`assets/v24/mobile.{css,mjs}`), moved above the bottom nav and never shown in the Capacitor app (CC_NATIVE / Capacitor) or when already installed. Pack manifest and icons NOT used: the live manifest has the no-cash-value description and a maskable icon. Legacy v12-v15 / graphics / audio files in the pack NOT copied (live versions are newer or adapted).
+  - Static test: server/test_v26_v25_pack.py.
+- V26: `server/edition/` (fail-closed policy) + server/test_edition_policy.py. NOT imported by server/app.py; coin shop unchanged. Wiring it in needs CRYSTAL_EDITION on Render and is Andrew's call.
+- Leagues on Postgres: the 48 league tests were run against a local Postgres 17. The concurrent-claim test deadlocked because `leagues.ensure_schema` ran CREATE ... IF NOT EXISTS (SHARE lock on ledger_entries) inside every spin/claim transaction. Fixed: on Postgres the hot path checks `to_regclass` for all league objects and skips DDL (boot still creates them). Test: server/test_leagues_pg_schema.py. Old-main schema -> release boot verified: 5 tables + ledger_league_reward_once created.
+- sw cache: crystal-graphics-v13.
