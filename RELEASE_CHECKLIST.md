@@ -74,3 +74,23 @@ used software GL (SwiftShader), so frame rates are a floor and are not a substit
 - Headless (software GL, so fps are a floor, not a device figure): desktop full 7.9-8.5 fps (default protection steps down to lite at ~22 fps), desktop medium 18-19, 390x844 19 (page 41), 844x390 10. Route test: all 14 rooms reached by click (desktop) and tap (phone) with dolly 601-730 ms; skip by Esc/click lands in ~1-5 ms; failsafe fires at 0.8-0.9 s with frames frozen.
 - Not verified: real-device fps, real GPU reflections quality, long sessions, screen-reader pass of the Explore button.
 - sw.js cache name bumped to crystal-graphics-v8.
+
+## V17 remaster pack (hand-merged, NOT installed)
+- `install_v17.py --apply` was not run. The dry run targets the real `index.html` (not a stale root styles.css) but `--apply` would overwrite 7 live files (`audio/casinoAudio.js`, `graphics/{gpuRecovery,lobby,mobileEngine,performanceEngine}.js`, `v14/{render.css,renderer.mjs}`; `lobby.js` exports `THREE_URL`/`lobby3DSkipReason` that the V15 cinematic lobby needs), inject its own tags and add an "Explore 3D casino" button that mounts a second WebGL room with a second Three copy.
+- Merged: only the phone lobby grid (2 columns between 341px and 600px, `css/lobby.css`; 1 column at 340px and below as before). Everything else in `remaster.css` is already matched or exceeded by the live css/*.css; its roulette rules are the V16 pack again and would break the wheel.
+- Not merged: v17 integrate.mjs, v15 environment.mjs, pack audio panel (duplicates Settings sound controls), releaseMonitor/master modules.
+- sw cache bumped to crystal-graphics-v10. Static test: server/test_v23_v17_remaster.py.
+
+## V19 Advanced Roulette (adapted, pack CSS/JS mounted)
+- Copied `assets/v19/roulette.css` and `assets/v19/roulette.mjs`; tagged in `index.html` after the last live stylesheet (there is no V17 remaster.css — V17 is the phone lobby grid in `css/lobby.css`). Script is after `casino.js`.
+- Pack selectors match the live V6 table and the SVG fallback (`.rl-table.felt-table`, `.wheel-stage`, `.bowl-ring`, `.felt-eu`, gradient ids `rlWood`/`rlBrass`/…). The pack CSS was written for an older two-column CSS-tilt wheel: `rotateX(40deg)`, new perspective/aspect-ratio, bowl-ring fills, hall-photo-covering `!important` table background, `#rl-spin` restyle, 34px felt rows. Those rules are omitted so the V6 3D wheel, SVG `rotateX(48deg)` fallback, circular spin button and compact felt stay intact.
+- The pack JS only recolours SVG stops when the stop count matches; live gradients have 4–9 stops vs the pack's 2–3, so it is a no-op on the live wheel (and never touches the 3D textures, rotor or payouts). MutationObserver is childList-only, once-per-SVG via WeakSet.
+- sw cache bumped to crystal-graphics-v11. `/assets/` is already network-first cached; no separate precache list.
+- Static test: server/test_v24_roulette_v19.py.
+
+## V20 slot presentation pack (adapted)
+- Copied `assets/v20/slots.css` and tagged in `index.html` after the V19 stylesheet. CSS only; no JS, no spin/payout changes, no V17 remaster.css.
+- Selectors match live `.reels-frame` / `.mw-frame`. The pack does not target `.cabinet`, so Crystal / Dragon / Pharaoh / Neon cabinet identity is unchanged. The gold reel-window bezel is kept (it polishes the V6 gold double frame and looked better on every theme, including Neon).
+- `.reel::after` only restyles the existing vignette; it does not collide with `.symbol.hi::after` or `.symbol.win::before`.
+- Omitted: idle symbol drop-shadow (would override ruby/jade/sapphire hue-rotate skins) and `.mw-mult` (keeps the live 3D free-spin badge). Dim rule skips `.shatter` and does not use `!important`.
+- sw cache bumped to crystal-graphics-v12. Static test: server/test_v25_slots_v20.py.
