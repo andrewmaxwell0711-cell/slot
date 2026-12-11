@@ -54,6 +54,8 @@ class V25PackTests(unittest.TestCase):
         self.assertNotIn("createElement('select')", code)
         self.assertIn("CrystalSettings", code)
         self.assertIn("crystal:graphics", code)
+        # Chrome 83 WebView (Android 11 images) has no top-level await.
+        self.assertNotRegex(code, r"(^|[;{}\s])await\s+import")
 
     def test_v24_install_button_hidden_in_native_app(self):
         js = (A / "v24/mobile.mjs").read_text()
