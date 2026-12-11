@@ -1,6 +1,6 @@
 {
   "name": "crystal-casino",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Crystal Casino - social casino (virtual coins only). Web front end + Capacitor Android wrapper.",
   "scripts": {
     "build:web": "node tools/build_web.mjs",
