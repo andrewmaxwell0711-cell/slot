@@ -1,4 +1,5 @@
 const path = require("path");
+require(path.join(__dirname, "..", "i18n-en.js")); require(path.join(__dirname, "..", "i18n.js"));
 const settings = require(path.join(__dirname, "..", "settings.js"));
 const fx = require(path.join(__dirname, "..", "fx.js"));
 const assert = (c, m) => { if (!c) { throw new Error(m); } };

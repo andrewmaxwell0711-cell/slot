@@ -622,7 +622,7 @@ class PageTests(Base):
 
     def test_app_footer_and_settings_link_to_it_and_script_is_served(self):
         index = (ROOT / "index.html").read_text()
-        self.assertIn('<p id="footer-rp-link"><a href="/responsible-play">', index)
+        self.assertIn('<p id="footer-rp-link"><a href="/responsible-play"', index)
         self.assertIn('<section class="casino-graphics-settings responsible-settings"', index)
         settings = index.split('id="rp-settings"')[1].split("</section>")[0]
         self.assertIn('href="/responsible-play"', settings)

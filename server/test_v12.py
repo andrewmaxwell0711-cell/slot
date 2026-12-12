@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -128,7 +129,8 @@ class LaunchSurfaceTests(unittest.TestCase):
         self.assertIn("css/core.css", html)
         self.assertIn("css/home.css", html)
         self.assertIn('defer src="app.js"', html)
-        self.assertIn("Recently played", (ROOT / "casino.js").read_text())
+        self.assertIn("casino.recently_played", (ROOT / "casino.js").read_text())  # copy lives in i18n/en.json
+        self.assertEqual(json.loads((ROOT / "i18n" / "en.json").read_text(encoding="utf-8"))["casino.recently_played"], "Recently played")
         self.assertIn("celebrate-open", (ROOT / "app.js").read_text())
         self.assertIn("formatCelebrateSub", (ROOT / "app.js").read_text() + (ROOT / "fx.js").read_text())
         self.assertIn("/assets/fonts/cinzel-900.woff2", html)
@@ -176,17 +178,17 @@ class LaunchSurfaceTests(unittest.TestCase):
         # Table motion and three-card win beat (wins only, via maybeTableWinBeat).
         self.assertIn("function tossFromChip", casino)
         self.assertIn("CrystalFX.kenoBall", casino)
-        self.assertIn('maybeTableWinBeat(st, "THREE CARD")', casino)
-        self.assertIn('maybeTableWinBeat(r, "BACCARAT")', casino)
-        self.assertIn('maybeTableWinBeat(vpSt, "VIDEO POKER")', casino)
-        self.assertIn('maybeTableWinBeat(warSt, "CASINO WAR")', casino)
+        self.assertIn('maybeTableWinBeat(st, t("casino.three_card"))', casino)
+        self.assertIn('maybeTableWinBeat(r, t("casino.baccarat"))', casino)
+        self.assertIn('maybeTableWinBeat(vpSt, t("casino.video_poker_2"))', casino)
+        self.assertIn('maybeTableWinBeat(warSt, t("casino.casino_war_2"))', casino)
         # Accessibility: 48px targets, focus rings, labeled icon buttons.
         self.assertIn(":focus-visible", core)
         self.assertIn("min-height: 48px", core)
         self.assertIn("min-width: 48px", core)
         self.assertGreater(html.count("aria-label="), 8)
         self.assertIn('aria-label="Open settings"', html)
-        self.assertIn('aria-label="Bet on ${n}"', casino)
+        self.assertIn('aria-label="${t("casino.bet_on"', casino)
 
     def test_r6_roulette_felt_lobby_notice(self):
         html = (ROOT / "index.html").read_text()
