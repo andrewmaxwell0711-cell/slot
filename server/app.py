@@ -34,6 +34,7 @@ sys.path.insert(0, str(SERVER_DIR))
 load_dotenv(ROOT / ".env")
 
 import auth  # noqa: E402
+import customs
 import db as dbmod  # noqa: E402
 import game  # noqa: E402
 import ledger  # noqa: E402
@@ -107,6 +108,9 @@ if os.environ.get("CRYSTAL_EDITION") != "web-demo":
 if not os.environ.get("DATABASE_URL") or not os.environ.get("FLASK_SECRET_KEY"):
     raise RuntimeError("Dedicated demo database and session secret required")
 ledger.init_db()
+if os.environ.get('ALLOW_SCHEMA_MIGRATE') == '1':
+    with ledger.transaction() as conn:
+        customs.ensure_schema(conn)
 print(f"Crystal Casino ledger: {dbmod.backend_name(ledger.DB_PATH)}", file=sys.stderr)
 
 
@@ -230,6 +234,7 @@ def ensure_player() -> None:
 # test_playtime.py fails if a new route is added without a decision.
 BREAK_BLOCKED_RULES = frozenset({
     "/api/spin",
+    "/api/customs",
     "/api/gamble",
     "/api/side/<game>",
     "/api/shop/checkout",
@@ -808,6 +813,24 @@ def api_client_errors():
     errors.record_client_error(data if isinstance(data, dict) else {}, source=ip)
     return jsonify({"ok": True})
 
+
+@app.get("/api/customs")
+def customs_state():
+    return jsonify(customs.state(ledger.get_conn(), g.player_id))
+
+@app.post("/api/customs")
+def customs_change():
+    if g.account:
+        failure = _require_signed_in_csrf()
+        if failure:
+            return failure
+    elif request.headers.get("Origin") != request.host_url.rstrip("/"):
+        return _json_error("Invalid origin",403)
+    body = request.get_json(silent=True) or {}
+    try:
+        return jsonify(customs.change(g.player_id,body.get("action"),body.get("skin")))
+    except ValueError as exc:
+        return _json_error(str(exc))
 
 @app.get("/api/config")
 def api_config():
