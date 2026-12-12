@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Delete your account — Crystal Casino</title>
+  <meta name="theme-color" content="#08090b" />
+  <meta name="description" content="Delete your Crystal Casino account and data, in the app or on the web. Social casino, 18+, coins have no cash value." />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    .del-card { border: 1px solid rgba(243,196,65,.35); border-radius: 14px; padding: 1rem 1.1rem; margin: 1rem 0; background: rgba(255,255,255,.03); }
+    .del-card h3 { margin-top: 0; }
+    .del-form label { display: block; margin: .7rem 0 .25rem; font-weight: 600; }
+    .del-form input[type=text], .del-form input[type=email], .del-form textarea { width: 100%; box-sizing: border-box; padding: .6rem .7rem; border-radius: 8px; border: 1px solid rgba(243,196,65,.4); background: #120a22; color: #fff; font: inherit; }
+    .del-form .del-check { display: flex; align-items: flex-start; margin: .9rem 0; font-weight: 400; }
+    .del-form .del-check input { margin: .25rem .6rem 0 0; }
+    .del-form button { margin-top: .4rem; }
+    .del-msg { padding: .7rem .9rem; border-radius: 10px; margin: 0 0 1rem; }
+    .del-msg.ok { border: 1px solid #4caf7d; background: rgba(76,175,125,.12); }
+    .del-msg.err { border: 1px solid #e06666; background: rgba(224,102,102,.12); }
+    .del-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  </style>
+</head>
+<body class="legal-page">
+  <header class="legal-top">
+    <a class="brand" href="/">
+      <img class="brand-gem" src="/assets/ui/logo.webp" width="44" height="44" alt="" />
+      <div class="brand-text">
+        <h1>Crystal Casino</h1>
+        <span class="demo-badge">SOCIAL CASINO · 18+</span>
+      </div>
+    </a>
+    <nav class="legal-nav">
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/responsible-play">Responsible Play</a>
+      <a href="/">Play</a>
+    </nav>
+  </header>
+  <main class="legal-body">
+    <h1>Delete your account</h1>
+    <p class="legal-updated">Crystal Casino (Android app <code>com.crystalcasino.app</code> and the website) · Developer: {{ developer }}</p>
+
+    {% if message %}
+    <p class="del-msg {{ 'ok' if message_ok else 'err' }}" role="status">{{ message }}</p>
+    {% endif %}
+
+    <p>You can ask us to delete your Crystal Casino account and the data linked to it, whether you use the Android app or the website. You do not need the app installed to use this page.</p>
+
+    <h2>Option 1: delete in the app or on the website</h2>
+    <div class="del-card">
+      <p>If you signed in with Google: open <strong>Profile</strong>, then tap <strong>Delete my account</strong> and confirm. Your account and progress are deleted straight away.</p>
+      <p>The Android app currently plays as a guest and does not offer Google sign-in. Guest progress is stored on our server under a random ID kept on your device. To remove it, use the request form below, or clear the app's storage (Settings → Apps → Crystal Casino → Storage → Clear storage) and send us a request if you want the server copy removed.</p>
+    </div>
+
+    <h2>Option 2: delete on this page</h2>
+    {% if signed_in %}
+    <div class="del-card">
+      <h3>You are signed in as {{ display_name }}</h3>
+      <form class="del-form" method="post" action="/delete-account/confirm">
+        <input type="hidden" name="csrf" value="{{ session_csrf }}" />
+        <label class="del-check"><input type="checkbox" name="confirm" value="yes" required /> <span>I understand this permanently deletes my account, coin balance and game history. It cannot be undone.</span></label>
+        <button class="btn btn-outline btn-danger" type="submit">Delete my account permanently</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="del-card">
+      <h3>Signed in with Google?</h3>
+      <p>Sign in on the <a href="/#/profile">Profile page</a>, then come back here to delete your account straight away.</p>
+    </div>
+    {% endif %}
+
+    <div class="del-card">
+      <h3>Can't sign in, or play as a guest? Send a deletion request</h3>
+      {% if requests_available %}
+      <form class="del-form" method="post" action="/delete-account/request">
+        <input type="hidden" name="csrf" value="{{ form_csrf }}" />
+        <div class="del-hp" aria-hidden="true"><label for="del-website">Leave this empty</label><input id="del-website" type="text" name="website" tabindex="-1" autocomplete="off" /></div>
+        <label for="del-identifier">Player ID or username</label>
+        <input id="del-identifier" type="text" name="identifier" maxlength="120" required value="{{ identifier or '' }}" />
+        <p class="hint">Your username is the nickname shown on your profile. If you know your player ID, use that.</p>
+        <label for="del-email">Contact email</label>
+        <input id="del-email" type="email" name="contact_email" maxlength="200" required value="{{ contact_email or '' }}" />
+        <p class="hint">We use this only to confirm the request with you and tell you when it is done.</p>
+        <label for="del-note">Anything that helps us find your account (optional)</label>
+        <textarea id="del-note" name="note" rows="3" maxlength="500">{{ note or '' }}</textarea>
+        <button class="btn btn-gold" type="submit">Send deletion request</button>
+      </form>
+      {% else %}
+      <p>The request form is not available right now. Please use the contact email on the Google Play listing, or delete from your profile if you can sign in.</p>
+      {% endif %}
+    </div>
+
+    <h2>What is deleted</h2>
+    <ul>
+      <li>Your account: Google name, email address, profile photo and sign-in sessions.</li>
+      <li>Your virtual coin balance (coins have no cash value, so nothing is refunded or paid out).</li>
+      <li>Your game history and progress: rounds played, XP and level, trophies, themes, missions, bonuses, season and event progress, club membership, responsible-play settings and preferences.</li>
+    </ul>
+
+    <h2>What is kept, and for how long</h2>
+    <ul>
+      <li><strong>Purchase records</strong> (Google Play or web coin-pack purchases: order or purchase identifiers, product, coin amount, status and date) are kept for up to <strong>7 years</strong> where tax, accounting, refund or chargeback rules require it. They are unlinked from your deleted account, so they no longer identify your profile. Google Play also keeps its own record of your purchases.</li>
+      <li><strong>Deletion requests</strong> sent with the form (the player ID or username, contact email and optional note) are kept until the request is completed, then deleted within <strong>90 days</strong>.</li>
+      <li>Short-lived technical and security logs kept by our hosting and error-reporting providers expire under their normal retention periods.</li>
+    </ul>
+
+    <h2>How long it takes</h2>
+    <ul>
+      <li>Deleting from your profile or from this page while signed in happens <strong>immediately</strong>.</li>
+      <li>Requests sent with the form are completed within <strong>30 days</strong>. We may email you first to confirm the request and check that the account is yours.</li>
+    </ul>
+    <p>See the <a href="/privacy">Privacy Policy</a> for more about how we handle data.</p>
+
+    <aside class="legal-notice" role="note">
+      <p>{{ notice }}</p>
+      <p>Coins have no real-world value and cannot be redeemed. 18+ only.</p>
+    </aside>
+  </main>
+</body>
+</html>

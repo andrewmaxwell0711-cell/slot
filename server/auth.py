@@ -709,6 +709,11 @@ def delete_account(account_id: str) -> None:
         conn.execute("DELETE FROM auth_sessions WHERE account_id = ?", (account_id,))
         conn.execute("DELETE FROM guest_merges WHERE account_id = ?", (account_id,))
         conn.execute("DELETE FROM accounts WHERE id = ?", (account_id,))
+        import account_deletion
+
+        # Keep purchase records for tax/refund law, detached from the player. Also fixes deletion
+        # failing with a foreign-key error when the player had Google Play purchases.
+        account_deletion.detach_purchase_records(conn, player_id)
         _delete_player_rows(conn, player_id)
 
 
