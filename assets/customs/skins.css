@@ -1,0 +1,9 @@
+[data-custom-preview]{--custom-accent:#a56bff;--custom-dark:#211338}
+[data-custom-preview=royal]{--custom-accent:#d5ad56;--custom-dark:#292116}
+[data-custom-preview=cyber]{--custom-accent:#00c8ee;--custom-dark:#082734}
+[data-custom-preview=dragon]{--custom-accent:#ed5555;--custom-dark:#390d12}
+[data-custom-preview=diamond]{--custom-accent:#9edfff;--custom-dark:#14283d}
+[data-custom-preview=vintage]{--custom-accent:#f3a34a;--custom-dark:#382018}
+[data-custom-preview] .cabinet{background:linear-gradient(145deg,var(--custom-dark),#09090d);border-color:var(--custom-accent);box-shadow:0 0 18px color-mix(in srgb,var(--custom-accent) 35%,transparent)}
+[data-custom-preview] .marquee,[data-custom-preview] .bezel,[data-custom-preview] .reels-frame,[data-custom-preview] .mw-frame{border-color:var(--custom-accent)}
+[data-custom-preview] .marquee{color:var(--custom-accent)}
