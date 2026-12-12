@@ -25,3 +25,5 @@
 @media(prefers-reduced-motion:no-preference){.customs-card{transition:box-shadow .2s}.customs-card:hover{box-shadow:0 0 12px var(--skin)}}
 [data-custom-preview=obsidian]{--custom-accent:#b6b9d4;--custom-dark:#10111b}
 [data-custom-preview=emerald]{--custom-accent:#44d6a1;--custom-dark:#08291f}
+
+[data-custom-preview=sapphire]{--custom-accent:#649aff;--custom-dark:#101e40}
