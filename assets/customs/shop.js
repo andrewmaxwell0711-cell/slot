@@ -1,7 +1,7 @@
 (() => {
 "use strict";
-const names={classic:"Classic Crystal",royal:"Royal Gold",cyber:"Cyber Casino",dragon:"Imperial Dragon",diamond:"Diamond Palace",vintage:"Vintage Vegas",obsidian:"Midnight Obsidian",emerald:"Emerald Vault"};
-const colors={classic:"#a56bff",royal:"#d5ad56",cyber:"#00c8ee",dragon:"#ed5555",diamond:"#9edfff",vintage:"#f3a34a",obsidian:"#b6b9d4",emerald:"#44d6a1"};
+const names={classic:"Classic Crystal",royal:"Royal Gold",cyber:"Cyber Casino",dragon:"Imperial Dragon",diamond:"Diamond Palace",vintage:"Vintage Vegas",obsidian:"Midnight Obsidian",emerald:"Emerald Vault",sapphire:"Sapphire Welcome"};
+const colors={classic:"#a56bff",royal:"#d5ad56",cyber:"#00c8ee",dragon:"#ed5555",diamond:"#9edfff",vintage:"#f3a34a",obsidian:"#b6b9d4",emerald:"#44d6a1",sapphire:"#649aff"};
 const host=()=>window.CrystalCasino;
 let state=null,busy=false;
 const dialog=document.createElement("dialog");
@@ -21,7 +21,7 @@ function render(){
   const title=document.createElement("h3");title.textContent=names[id];
   const button=document.createElement("button");
   const owned=state.owned.includes(id),equipped=state.equipped===id;
-  button.textContent=equipped?"Equipped":owned?"Equip":price===null?"Claim achievement": "Buy · "+price.toLocaleString();
+  button.textContent=equipped?"Equipped":owned?"Equip":price===null?(id==="sapphire"?"Claim free welcome reward":"Claim achievement"): "Buy · "+price.toLocaleString();
   button.disabled=equipped||busy;
   button.onclick=async()=>{
    if(busy)return;
