@@ -59,6 +59,11 @@ class CustomsTests(unittest.TestCase):
         self.assertEqual(s["coins"],75000)
         self.assertIn("obsidian",s["owned"])
         self.assertEqual(self.mod.change("a","equip","obsidian")["equipped"],"obsidian")
+    def test_welcome_reward(self):
+        for _ in range(2): s=self.mod.change("b","claim","sapphire")
+        self.assertEqual(s["coins"],100)
+        self.assertEqual(s["owned"].count("sapphire"),1)
+        self.assertNotIn("sapphire",self.mod.state(self.db,"a")["owned"])
     def test_invalid(self):
         with self.assertRaises(ValueError): self.mod.change("a","buy","unknown")
 if __name__=="__main__": unittest.main()
