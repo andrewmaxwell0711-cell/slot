@@ -1,6 +1,6 @@
 import ledger
 
-CATALOG = {"classic":0,"royal":50000,"cyber":100000,"dragon":150000,"diamond":None,"vintage":75000,"obsidian":125000,"emerald":90000}
+CATALOG = {"classic":0,"royal":50000,"cyber":100000,"dragon":150000,"diamond":None,"vintage":75000,"obsidian":125000,"emerald":90000,"sapphire":None}
 
 def ensure_schema(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS cosmetic_owned (player_id TEXT NOT NULL REFERENCES players(id), skin TEXT NOT NULL, PRIMARY KEY(player_id, skin))")
@@ -25,7 +25,7 @@ def change(player, action, skin):
             ledger._take_coins(conn,player,price,"cosmetic_purchase",skin)
             conn.execute("INSERT INTO cosmetic_owned (player_id,skin) VALUES (?,?)",(player,skin))
         elif action == "claim" and skin not in current["owned"]:
-            if skin != "diamond" or ledger._player_stats(conn,player)["spins"] < 100:
+            if not (skin == "sapphire" or (skin == "diamond" and ledger._player_stats(conn,player)["spins"] >= 100)):
                 raise ValueError("Achievement not unlocked")
             conn.execute("INSERT INTO cosmetic_owned (player_id,skin) VALUES (?,?)",(player,skin))
         elif action == "equip":
