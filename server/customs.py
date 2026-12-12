@@ -1,6 +1,6 @@
 import ledger
 
-CATALOG = {"classic":0,"royal":50000,"cyber":100000,"dragon":150000,"diamond":None,"vintage":75000}
+CATALOG = {"classic":0,"royal":50000,"cyber":100000,"dragon":150000,"diamond":None,"vintage":75000,"obsidian":125000,"emerald":90000}
 
 def ensure_schema(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS cosmetic_owned (player_id TEXT NOT NULL REFERENCES players(id), skin TEXT NOT NULL, PRIMARY KEY(player_id, skin))")
