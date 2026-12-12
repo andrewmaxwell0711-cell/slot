@@ -1159,19 +1159,23 @@ body.view-season #season-page { display: block !important; position: relative; z
 
 body.view-events #events-page { display: block !important; position: relative; z-index: 5; }
 
+body.view-albums #albums-page { display: block !important; position: relative; z-index: 5; }
+
 body.view-home .layout,
 body.view-lobby .layout,
 body.view-table .layout,
 body.view-profile .layout,
 body.view-clubs .layout,
 body.view-season .layout,
-body.view-events .layout { display: none !important; }
+body.view-events .layout,
+body.view-albums .layout { display: none !important; }
 
 body.view-slots #home,
 body.view-slots #lobby,
 body.view-slots #game-stage,
 body.view-slots #clubs-page,
-body.view-slots #season-page { display: none !important; }
+body.view-slots #season-page,
+body.view-slots #albums-page { display: none !important; }
 
 .hand-meta { font-size: .75rem; color: #d7f5d8; margin-bottom: .3rem; font-weight: 700; letter-spacing: .04em; }
 

@@ -28,11 +28,12 @@
       else if (h === "/clubs") view = "clubs";
       else if (h === "/season") view = "season";
       else if (h === "/events") view = "events";
+      else if (h === "/albums") view = "albums";
       else if (h !== "/" && h !== "/home") view = "table";
       document.documentElement.classList.add("view-" + view);
       var theme = { "/neon": "neon", "/dragon": "dragon", "/pharaoh": "pharaoh" }[h];
       if (theme) document.documentElement.setAttribute("data-slot-theme", theme);
-      var viewCss = { home: "css/home.css", lobby: "css/lobby.css", slots: "css/slots.css", table: "css/tables.css", profile: "css/core.css", clubs: "css/clubs.css", season: "css/season.css", events: "css/events.css" }[view];
+      var viewCss = { home: "css/home.css", lobby: "css/lobby.css", slots: "css/slots.css", table: "css/tables.css", profile: "css/core.css", clubs: "css/clubs.css", season: "css/season.css", events: "css/events.css", albums: "css/clubs.css" }[view];
       if (viewCss && viewCss !== "css/core.css") {
         document.write('<link rel="preload" as="style" href="'+viewCss+'">');
       }
@@ -53,7 +54,7 @@ html.returning #splash{display:none!important;visibility:hidden!important}
 @media(max-width:800px){.top-bar{position:fixed!important;top:0;left:0;right:0;z-index:40;height:var(--hud-h)}.body-pad,body.v8{padding-top:0!important;padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px))}}
 .bottom-nav{display:none}
 @media(max-width:800px){.bottom-nav{display:grid;position:fixed;left:0;right:0;bottom:0;z-index:45;height:calc(var(--nav-h) + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(4,1fr);background:#12042a;border-top:1px solid var(--border)}}
-#home,#lobby,#game-stage,#profile-page,#clubs-page,#season-page,#events-page{display:none;position:relative;z-index:5}
+#home,#lobby,#game-stage,#profile-page,#clubs-page,#season-page,#events-page,#albums-page{display:none;position:relative;z-index:5}
 html.view-home #home,body.view-home #home{display:block!important}
 html.view-lobby #lobby,body.view-lobby #lobby{display:block!important}
 html.view-table #game-stage,body.view-table #game-stage{display:block!important}
@@ -61,7 +62,8 @@ html.view-profile #profile-page,body.view-profile #profile-page{display:block!im
 html.view-clubs #clubs-page,body.view-clubs #clubs-page{display:block!important}
 html.view-season #season-page,body.view-season #season-page{display:block!important}
 html.view-events #events-page,body.view-events #events-page{display:block!important}
-html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-lobby .layout,html.view-table .layout,body.view-table .layout,html.view-profile .layout,body.view-profile .layout,html.view-clubs .layout,body.view-clubs .layout,html.view-season .layout,body.view-season .layout,html.view-events .layout,body.view-events .layout{display:none!important}
+html.view-albums #albums-page,body.view-albums #albums-page{display:block!important}
+html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-lobby .layout,html.view-table .layout,body.view-table .layout,html.view-profile .layout,body.view-profile .layout,html.view-clubs .layout,body.view-clubs .layout,html.view-season .layout,body.view-season .layout,html.view-events .layout,body.view-events .layout,html.view-albums .layout,body.view-albums .layout{display:none!important}
 .home{max-width:1100px;margin:0 auto;padding:.55rem 1rem 1rem}
 .home-title{margin:0;min-height:1.2em;font-family:var(--display);font-weight:900;font-size:1.4rem;background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent}@media(max-width:800px){.home-title{font-size:1.4rem!important}}.home-feature-row{display:grid;grid-template-columns:repeat(2,1fr);gap:.85rem;margin:1.2rem 0;min-height:28rem}.tile-media{aspect-ratio:8/5;overflow:hidden;border-radius:12px;background:#1a0834}
 .home-marquee{min-height:7.5rem;padding:.55rem .7rem .6rem;border-radius:24px;border:1px solid var(--border)}
@@ -106,6 +108,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
       else if (h === "/clubs") view = "clubs";
       else if (h === "/season") view = "season";
       else if (h === "/events") view = "events";
+      else if (h === "/albums") view = "albums";
       else if (h !== "/" && h !== "/home") view = "table";
       document.body.classList.add("view-" + view);
       var theme = { "/neon": "neon", "/dragon": "dragon", "/pharaoh": "pharaoh" }[h];
@@ -120,14 +123,17 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
         }
       }
       window.loadViewCss = function (v) {
-        var map = { home: "css/home.css", lobby: "css/lobby.css", slots: "css/slots.css", table: "css/tables.css", profile: "css/core.css", clubs: "css/clubs.css", season: "css/season.css", events: "css/events.css" };
-        var href = map[v];
-        if (!href || document.querySelector('link[data-view-css="'+href+'"]')) return;
-        var l = document.createElement("link");
-        l.rel = "stylesheet";
-        l.href = href;
-        l.setAttribute("data-view-css", href);
-        document.head.appendChild(l);
+        var map = { home: "css/home.css", lobby: "css/lobby.css", slots: "css/slots.css", table: "css/tables.css", profile: "css/core.css", clubs: "css/clubs.css", season: "css/season.css", events: "css/events.css", albums: ["css/clubs.css", "css/albums.css"] };
+        var hrefs = [].concat(map[v] || []);
+        for (var i = 0; i < hrefs.length; i++) {
+          var href = hrefs[i];
+          if (document.querySelector('link[data-view-css="'+href+'"]')) continue;
+          var l = document.createElement("link");
+          l.rel = "stylesheet";
+          l.href = href;
+          l.setAttribute("data-view-css", href);
+          document.head.appendChild(l);
+        }
       };
       window.loadViewCss(view);
     })();
@@ -434,6 +440,13 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
         <span>A server-side calendar. Boosts never change game payouts.</span>
       </div>
     </a>
+    <a class="home-events-banner home-albums-banner" href="#/albums" id="home-albums-banner">
+      <img src="/assets/symbols/amethyst.webp" width="40" height="40" alt="" decoding="async">
+      <div>
+        <strong>Card albums <span class="js-album-badge" hidden></span></strong>
+        <span>Collect free cards from play. Cards are never sold and have no cash value.</span>
+      </div>
+    </a>
 <div class="hero-carousel" id="hero-carousel">
       <a class="hero is-on" href="#/slots" id="hero-slots">
         <img class="hero-bg" data-src="/assets/ui/hero-slots-sm.webp" width="800" height="450" decoding="async" alt="" />
@@ -528,6 +541,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
         <p class="hint">Fair games, coin bets only. Every outcome is decided on the server. Coins have no cash value.</p>
       </div>
       <div class="lobby-head-actions">
+        <a class="btn btn-outline" href="#/albums" id="btn-lobby-albums">Albums<span class="js-album-badge" hidden></span></a>
         <a class="btn btn-outline" href="#/events" id="btn-lobby-events">Events</a>
         <a class="btn btn-outline" href="#/season" id="btn-lobby-season">Season</a>
         <a class="btn btn-outline" href="#/clubs" id="btn-lobby-clubs">Clubs</a>
@@ -642,6 +656,23 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     </div>
     <div id="events-body">
       <div class="events-card"><p class="hint">Loading live events…</p></div>
+    </div>
+  </section>
+
+  <!-- Card albums (free collectibles; never sold) -->
+  <section class="clubs-page albums-page" id="albums-page" hidden>
+    <div class="lobby-head">
+      <div>
+        <h2>Card albums</h2>
+        <p class="hint">Collect free cards from play and daily drops. Finish sets for free coins. Cards can't be bought or sold and have no cash value.</p>
+      </div>
+      <div class="lobby-head-actions">
+        <a class="btn btn-outline" href="#/lobby">Games</a>
+        <a class="btn btn-outline" href="#/home">← Home</a>
+      </div>
+    </div>
+    <div id="albums-body">
+      <div class="clubs-card"><p class="hint">Loading albums…</p></div>
     </div>
   </section>
 
@@ -1115,6 +1146,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <script defer src="clubs.js"></script>
   <script defer src="season.js"></script>
   <script defer src="events.js"></script>
+  <script defer src="albums.js"></script>
   <script>
     // V7 PWA: offline cache for public static files only (never /api or auth). See /sw.js.
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {

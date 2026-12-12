@@ -5,18 +5,18 @@
 // game outcomes, coins and auth), legal pages, anything with an Authorization header, Range
 // requests, private/no-store responses, and other origins (the Three.js CDN keeps its own
 // HTTP cache).
-const CACHE = "crystal-graphics-v13";
+const CACHE = "crystal-graphics-v14";
 
 const STATIC_EXTENSIONS = /\.(css|js|mjs|webp|png|jpg|jpeg|svg|woff2|glb|ktx2|hdr|wasm|mp3|ogg|json|webmanifest)$/i;
 
 // Root files served by Flask (see ALLOWED_STATIC in server/app.py). sw.js itself is excluded.
 const ROOT_FILES = new Set([
     "/styles.css", "/fx.css", "/app.js", "/gems.js", "/lobby.js", "/casino.js", "/errors.js",
-    "/settings.js", "/fx.js", "/clubs.js", "/season.js", "/events.js", "/playtime.js", "/manifest.webmanifest"
+    "/settings.js", "/fx.js", "/clubs.js", "/season.js", "/events.js", "/albums.js", "/playtime.js", "/manifest.webmanifest"
 ]);
 
 // App routes that all serve the same static index.html (SPA_PAGES in server/app.py).
-const SHELL_ROUTE = /^\/(?:|home|lobby|games|slots|dragon|pharaoh|neon|profile|baccarat|keno|roulette|blackjack|poker|war|highcard|mines|scratch|dice|videopoker|threecard|clubs|season|events)$/;
+const SHELL_ROUTE = /^\/(?:|home|lobby|games|slots|dragon|pharaoh|neon|profile|baccarat|keno|roulette|blackjack|poker|war|highcard|mines|scratch|dice|videopoker|threecard|clubs|season|events|albums)$/;
 const SHELL_KEY = "/";
 
 function isPublicAsset(pathname) {

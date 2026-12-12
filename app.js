@@ -206,6 +206,9 @@
   }
   function applySnapshot(s) {
     if (!s) return;
+    if (s.albums) {
+      try { window.dispatchEvent(new CustomEvent("crystal:albums", { detail: s.albums })); } catch (e) { /* badge only */ }
+    }
     if (typeof s.coins === "number") coins = Math.round(s.coins);
     if (s.stats) stats = { spins: s.stats.spins || 0, totalWonAud: field(s.stats, "total_won", "total_won_aud"), totalBetAud: field(s.stats, "total_bet", "total_bet_aud") };
     if (typeof s.gamble === "number") gambleAud = s.gamble;
