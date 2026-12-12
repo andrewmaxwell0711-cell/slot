@@ -54,6 +54,11 @@ class CustomsTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.mod.change("b","claim","diamond")
         with self.assertRaises(ValueError): self.mod.change("a","buy","diamond")
         self.assertIn("diamond",self.mod.change("a","claim","diamond")["owned"])
+    def test_expanded_catalog(self):
+        s=self.mod.change("a","buy","obsidian")
+        self.assertEqual(s["coins"],75000)
+        self.assertIn("obsidian",s["owned"])
+        self.assertEqual(self.mod.change("a","equip","obsidian")["equipped"],"obsidian")
     def test_invalid(self):
         with self.assertRaises(ValueError): self.mod.change("a","buy","unknown")
 if __name__=="__main__": unittest.main()
