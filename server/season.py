@@ -532,6 +532,8 @@ def claim_tier(player_id: str, tier: int, track: str = "free", when: datetime | 
                         (player_id, reward["kind"], reward.get("id") or "", sid, _utc_iso()),
                     )
                 granted = dict(reward)
+                import customs  # seasonal-challenge cosmetics on the final free tier (idempotent)
+                customs.on_season_claim(conn, player_id, sid, t, TIER_COUNT)
     snap = ledger.snapshot(player_id)
     state = season_state(player_id, when=when)
     state["snapshot"] = snap

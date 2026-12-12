@@ -88,6 +88,8 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <link rel="stylesheet" href="/assets/v22/dealer.css?v=25" />
   <link rel="stylesheet" href="/assets/v23/quality.css?v=25" />
   <link rel="stylesheet" href="/assets/v24/mobile.css?v=25" />
+  <link rel="stylesheet" href="/assets/customs/skins.css?v=1" />
+  <link rel="stylesheet" href="/assets/customs/customs.css?v=1" media="print" onload="this.media='all'" />
   <noscript>
     <link rel="stylesheet" href="css/core.css" />
     <link rel="stylesheet" href="styles.css" />
@@ -530,6 +532,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
       <div class="lobby-head-actions">
         <a class="btn btn-outline" href="#/events" id="btn-lobby-events">Events</a>
         <a class="btn btn-outline" href="#/season" id="btn-lobby-season">Season</a>
+        <button type="button" class="btn btn-outline" id="btn-lobby-customs" data-open-customs>Customs</button>
         <a class="btn btn-outline" href="#/clubs" id="btn-lobby-clubs">Clubs</a>
         <a class="btn btn-outline" href="#/home" id="btn-lobby-back">← Home</a>
       </div>
@@ -1115,6 +1118,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <script defer src="clubs.js"></script>
   <script defer src="season.js"></script>
   <script defer src="events.js"></script>
+  <script defer src="/assets/customs/customs.js?v=1"></script>
   <script>
     // V7 PWA: offline cache for public static files only (never /api or auth). See /sw.js.
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {

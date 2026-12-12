@@ -46,6 +46,15 @@ New routes: `POST /api/profile`, `POST /api/theme`, `GET /api/leaderboard`, `POS
 
 Club members can send each other one free gift per day (fixed 1,000 coins, set on the server). A gift is minted by the house, costs the sender nothing and moves no coins between players. The recipient claims it from a gift inbox (7-day expiry, 25 received per day). Day = Australia/Perth. Claims are idempotent, row-locked and written to immutable `gift_free` ledger entries. See `docs/migrations/2026-12-05-club-gifts.md`.
 
+## Crystal Customs (cosmetic skins)
+
+Slot cabinet skins and table felts, opened from the lobby's **Customs** button. Cosmetic only: no effect on odds,
+payouts or rewards; no cash value; no trading; nothing random. Rarity follows how an item unlocks: Common (free),
+Rare (coin shop: Royal Gold 50k, Vintage Vegas 75k, Cyber Casino 100k, Imperial Dragon 150k), Epic (Diamond Palace,
+Level 25 trophy), Legendary (Aurora Felt, final season-pass tier), Mythic (Inferno Felt, VIP Diamond).
+Server-authoritative (`server/customs.py`): `GET /api/customs`, `POST /api/customs/buy` (item + idempotency key;
+price from the server), `POST /api/customs/equip`. See docs/migrations/2026-12-12-cosmetics.md.
+
 ## Responsible play (session reminders and Take a break)
 
 - **Session reminder** (Settings, per player, stored server-side): an optional check-in after 30 / 60 / 120 minutes of play (default 60, or off). It shows the session length and the session coin result from the ledger, with equal **Keep playing** / **Take a break** buttons. No upsell, no countdown.

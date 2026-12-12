@@ -232,6 +232,8 @@ BREAK_BLOCKED_RULES = frozenset({
     "/api/events/claim",
     "/api/clubs/gifts/claim",
     "/api/clubs/gifts/claim-all",
+    # Spending coins on a cosmetic is blocked on a break, like the coin shop.
+    "/api/customs/buy",
 })
 BREAK_ALLOWED_POST_RULES = frozenset({
     "/api/auth/google", "/api/auth/logout", "/api/auth/merge", "/api/auth/delete",
@@ -243,6 +245,8 @@ BREAK_ALLOWED_POST_RULES = frozenset({
     "/api/clubs/gifts/send", "/api/clubs/gifts/send-all",
     # A completed Google Play purchase credits once, like the Stripe success path.
     "/api/play/verify", "/api/play/consumed",
+    # Equipping an owned cosmetic spends nothing.
+    "/api/customs/equip",
 })
 # Routes that count as "playing" for session tracking.
 PLAY_RULES = frozenset({"/api/spin", "/api/gamble", "/api/side/<game>"})
@@ -1159,6 +1163,44 @@ def api_clubs_claim():
     if out.get("error"):
         payload["error"] = out["error"]
     return jsonify(payload)
+
+
+# --- Crystal Customs: cosmetic cabinet skins / table felts (server-authoritative) ------------
+import customs  # noqa: E402
+
+
+def _customs_payload(out: dict) -> dict:
+    if out.get("snapshot"):
+        out["snapshot"] = _public_snap(out["snapshot"])
+        out["coins"] = out["snapshot"].get("coins")
+    return out
+
+
+@app.get("/api/customs")
+def api_customs_get():
+    return jsonify(customs.state(g.player_id))
+
+
+@app.post("/api/customs/buy")
+def api_customs_buy():
+    data = request.get_json(silent=True) or {}
+    # Only the item id and idempotency key are read. Any client "price" is ignored by design.
+    key = request.headers.get("Idempotency-Key") or data.get("key") or ""
+    try:
+        out = customs.buy(g.player_id, str(data.get("item") or ""), str(key))
+    except customs.CustomsError as exc:
+        return jsonify({"error": str(exc), "code": exc.code}), exc.status
+    return jsonify(_customs_payload(out))
+
+
+@app.post("/api/customs/equip")
+def api_customs_equip():
+    data = request.get_json(silent=True) or {}
+    try:
+        out = customs.equip(g.player_id, str(data.get("item") or ""))
+    except customs.CustomsError as exc:
+        return jsonify({"error": str(exc), "code": exc.code}), exc.status
+    return jsonify(out)
 
 
 @app.get("/api/clubs/league")

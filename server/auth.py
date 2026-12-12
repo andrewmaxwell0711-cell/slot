@@ -562,6 +562,9 @@ def merge_guest(account_id: str, guest_player_id: str) -> dict[str, Any]:
             (dest, guest_player_id),
         )
         conn.execute("DELETE FROM trophies WHERE player_id = ?", (guest_player_id,))
+        import customs
+
+        customs.merge_rows(conn, guest_player_id, dest)  # bought/earned cosmetics follow the player
 
         # Today's missions: take the better progress / claimed flag, then drop guest rows.
         _merge_missions(conn, dest, guest_player_id)
@@ -694,6 +697,9 @@ def _delete_player_rows(conn, player_id: str) -> None:
     import leagues
 
     leagues.delete_rows(conn, player_id)
+    import customs
+
+    customs.delete_rows(conn, player_id)
     conn.execute("DELETE FROM players WHERE id = ?", (player_id,))
 
 

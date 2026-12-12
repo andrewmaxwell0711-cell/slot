@@ -427,6 +427,9 @@ def _unlock_many(conn, player_id: str, ids: list[str], now: str) -> list[dict[st
         )
         have.add(tid)
         newly.append(dict(_TROPHY_BY_ID[tid]))
+    if newly:
+        import customs  # achievement / milestone cosmetics (idempotent, no DDL on this hot path)
+        customs.on_trophies(conn, player_id, [t["id"] for t in newly])
     return newly
 
 
