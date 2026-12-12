@@ -22,6 +22,7 @@ from flask import (
     Flask,
     g,
     jsonify,
+    make_response,
     render_template,
     request,
     send_from_directory,
@@ -39,6 +40,7 @@ import game  # noqa: E402
 import ledger  # noqa: E402
 import prizes  # noqa: E402
 import errors  # noqa: E402
+import i18n  # noqa: E402
 import legal  # noqa: E402
 import prefs  # noqa: E402
 import clubs  # noqa: E402
@@ -51,7 +53,7 @@ import playtime  # noqa: E402
 import play_billing  # noqa: E402
 
 PLAYER_COOKIE = "fr_player"
-ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "playtime.js", "sw.js"}
+ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "playtime.js", "i18n.js", "i18n-en.js", "sw.js"}
 PORT = int(os.environ.get("PORT", "8765"))
 
 
@@ -490,38 +492,58 @@ def spa_page(page: str):
     return send_from_directory(ROOT, "index.html")
 
 
+def _legal_page(kind: str, body_fn):
+    locale = i18n.resolve_locale(request.args, request.cookies, request.headers.get("Accept-Language"))
+    tr = lambda key, **p: i18n.t(locale, key, **p)  # noqa: E731
+    resp = make_response(render_template(
+        "legal.html",
+        locale=locale,
+        html_lang=i18n.LOCALES[locale][1],
+        locales=i18n.LOCALES,
+        tr=tr,
+        kind=kind,
+        title=tr(f"legalpage.title.{kind}"),
+        description=tr(f"legalpage.desc.{kind}"),
+        body=body_fn(locale),
+        notice=tr("legal.simulated"),
+        translated=locale != i18n.DEFAULT_LOCALE and kind in ("privacy", "terms"),
+    ))
+    resp.headers["Vary"] = "Accept-Language, Cookie"
+    return resp
+
+
 @app.get("/privacy")
 def privacy_page():
-    return render_template(
-        "legal.html",
-        title="Privacy Policy",
-        description="Crystal Casino privacy policy. Social casino, 18+, coins have no cash value.",
-        body=legal.privacy_html(),
-        notice=game.SIMULATED_GAMBLING,
-    )
+    return _legal_page("privacy", legal.privacy_html)
 
 
 @app.get("/terms")
 def terms_page():
-    return render_template(
-        "legal.html",
-        title="Terms of Use",
-        description="Crystal Casino terms of use. Social casino, 18+, coins have no cash value.",
-        body=legal.terms_html(),
-        notice=game.SIMULATED_GAMBLING,
-    )
-
+    return _legal_page("terms", legal.terms_html)
 
 
 @app.get("/responsible-play")
 def responsible_play_page():
-    return render_template(
-        "legal.html",
-        title="Responsible Play",
-        description="Crystal Casino responsible play: session reminders, taking a break and where to get help. Social casino, 18+, coins have no cash value.",
-        body=legal.responsible_play_html(),
-        notice=game.SIMULATED_GAMBLING,
-    )
+    return _legal_page("responsible", legal.responsible_play_html)
+
+
+@app.get("/i18n/<locale>.json")
+def i18n_catalog(locale: str):
+    """String catalogs for the browser (i18n.js). Public, static, cached briefly; the service
+    worker keeps a copy for offline use."""
+    if locale not in i18n.LOCALES:
+        return ("Not found", 404)
+    return send_from_directory(i18n.I18N_DIR, f"{locale}.json", max_age=300, mimetype="application/json")
+
+
+@app.get("/i18n.js")
+def i18n_js():
+    return send_from_directory(ROOT, "i18n.js")
+
+
+@app.get("/i18n-en.js")
+def i18n_en_js():
+    return send_from_directory(ROOT, "i18n-en.js")
 
 
 @app.get("/styles.css")

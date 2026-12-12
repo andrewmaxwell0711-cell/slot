@@ -66,7 +66,7 @@ export function mountCinematicLobby(host, { games = [], onSelect, threeUrl = THR
 
     const root = document.createElement("section");
     root.className = "crystal-lobby-v9 crystal-lobby-v15 " + (P.lite ? "is-lite" : "is-full");
-    root.setAttribute("aria-label", "Casino floor preview (decorative)");
+    root.setAttribute("aria-label", (window.t ? window.t("assets.lobby_preview") : "Casino floor preview (decorative)"));
     const stage = document.createElement("div");
     stage.className = "crystal-lobby-stage";
     stage.setAttribute("aria-hidden", "true");
@@ -81,19 +81,19 @@ export function mountCinematicLobby(host, { games = [], onSelect, threeUrl = THR
         exploreBtn.type = "button";
         exploreBtn.className = "crystal-lobby-explore";
         exploreBtn.setAttribute("aria-pressed", "false");
-        exploreBtn.textContent = "Explore the floor";
-        exploreBtn.title = "Optional: drag to look, W A S D to walk, E opens the room in front of you, Esc to stop. The game list below does the same job.";
+        exploreBtn.textContent = (window.t ? window.t("assets.explore_floor") : "Explore the floor");
+        exploreBtn.title = (window.t ? window.t("assets.explore_title") : "Optional: drag to look, W A S D to walk, E opens the room in front of you, Esc to stop. The game list below does the same job.");
         hint = document.createElement("span");
         hint.className = "crystal-lobby-hint";
         hint.setAttribute("role", "status");
         hint.hidden = true;
         resetBtn = document.createElement("button");
-        resetBtn.type = "button"; resetBtn.className = "crystal-lobby-explore crystal-lobby-reset"; resetBtn.textContent = "Reset view"; resetBtn.hidden = true;
+        resetBtn.type = "button"; resetBtn.className = "crystal-lobby-explore crystal-lobby-reset"; resetBtn.textContent = (window.t ? window.t("assets.reset_view") : "Reset view"); resetBtn.hidden = true;
         hud.append(exploreBtn, resetBtn, hint);
     } else {
         hint = document.createElement("span");
         hint.className = "crystal-lobby-hint is-static";
-        hint.textContent = "Tap a room to step inside";
+        hint.textContent = (window.t ? window.t("assets.tap_room") : "Tap a room to step inside");
         hud.append(hint);
     }
     root.append(stage, hud);
@@ -521,9 +521,9 @@ export function mountCinematicLobby(host, { games = [], onSelect, threeUrl = THR
             rig.explore = on;
             rig.keys.clear();
             exploreBtn.setAttribute("aria-pressed", on ? "true" : "false");
-            exploreBtn.textContent = on ? "Stop exploring" : "Explore the floor";
+            exploreBtn.textContent = on ? (window.t ? window.t("assets.stop_exploring") : "Stop exploring") : (window.t ? window.t("assets.explore_floor") : "Explore the floor");
             hint.hidden = !on; resetBtn.hidden = !on;
-            hint.textContent = on ? "Drag to look · W A S D to walk · E opens the room in front · Esc to stop" : "";
+            hint.textContent = on ? (window.t ? window.t("assets.explore_hint") : "Drag to look · W A S D to walk · E opens the room in front · Esc to stop") : "";
             renderer.domElement.style.cursor = on ? "grab" : "";
             if (on) { window.addEventListener("keydown", onKeyDown); window.addEventListener("keyup", onKeyUp); window.addEventListener("blur", onBlur); }
             else { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp); window.removeEventListener("blur", onBlur); state.targetYaw = rig.yaw; }

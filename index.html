@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Crystal Casino — Social Casino (TEST MODE)</title>
+  <title data-i18n="ui.crystal_casino_social_casino_test_mode">Crystal Casino — Social Casino (TEST MODE)</title>
   <meta name="theme-color" content="#08090b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="Crystal Casino is a social casino for entertainment. Virtual coins only — no cash value, no cash-out. 18+." />
+  <meta name="description" content="Crystal Casino is a social casino for entertainment. Virtual coins only — no cash value, no cash-out. 18+." data-i18n-attr="content:ui.crystal_casino_is_a_social_casino" />
   <link rel="manifest" href="/manifest.webmanifest" />
+  <script src="/i18n-en.js"></script>
+  <script src="/i18n.js"></script>
   <link rel="preload" as="image" href="/assets/ui/gem-interior-sm.webp" />
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/cinzel-900.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/cinzel-700.woff2" crossorigin />
@@ -133,10 +135,10 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     })();
   </script>
   <div id="hud-spacer" style="height:76px;width:100%" aria-hidden="true"></div>
-  <div id="splash" class="splash" role="status" aria-live="polite" aria-label="Loading Crystal Casino">
+  <div id="splash" class="splash" role="status" aria-live="polite" aria-label="Loading Crystal Casino" data-i18n-attr="aria-label:ui.loading_crystal_casino">
     <img class="splash-logo" src="/assets/ui/logo.webp" width="168" height="168" alt="Crystal Casino" loading="lazy" decoding="async" />
     <h1>Crystal Casino</h1>
-    <p>SOCIAL CASINO · TEST MODE · 18+</p>
+    <p data-i18n="ui.social_casino_test_mode_18">SOCIAL CASINO · TEST MODE · 18+</p>
     <div class="splash-bar" aria-hidden="true"><span></span></div>
   </div>
   <canvas id="sparkle-canvas" aria-hidden="true"></canvas>
@@ -169,51 +171,51 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
       <img class="brand-gem" id="brand-gem" src="/assets/ui/logo.webp" width="44" height="44" alt="" />
       <div class="brand-text">
         <h1>Crystal Casino</h1>
-        <span class="demo-badge">DEMO · TEST MODE</span>
+        <span class="demo-badge" data-i18n="ui.demo_test_mode">DEMO · TEST MODE</span>
       </div>
     </a>
     <div class="header-actions">
-      <nav class="view-nav desktop-only" role="tablist" aria-label="Casino areas">
-        <button type="button" class="active" data-route="home" id="nav-home">Home</button>
-        <button type="button" data-route="lobby" id="nav-lobby">Games</button>
+      <nav class="view-nav desktop-only" role="tablist" aria-label="Casino areas" data-i18n-attr="aria-label:ui.casino_areas">
+        <button type="button" class="active" data-route="home" id="nav-home" data-i18n="ui.home">Home</button>
+        <button type="button" data-route="lobby" id="nav-lobby" data-i18n="ui.games">Games</button>
       </nav>
-      <a class="hud-level" id="hud-level-wrap" href="#/profile" title="Your profile">
+      <a class="hud-level" id="hud-level-wrap" href="#/profile" title="Your profile" data-i18n-attr="title:ui.your_profile">
         <div class="level-ring" id="hud-level-ring" style="--p:0">
           <img class="hud-avatar" id="hud-avatar" src="/assets/ui/avatar.webp" width="32" height="32" alt="" />
         </div>
         <div class="hud-who">
-          <span class="hud-name" id="hud-name">Guest</span>
+          <span class="hud-name" id="hud-name" data-i18n="ui.guest">Guest</span>
           <span class="hud-lvl" id="hud-level">1</span>
         </div>
       </a>
       <div class="hud-auth" id="hud-auth">
-        <button type="button" class="btn btn-outline btn-signin" id="btn-signin" hidden>Sign in</button>
+        <button type="button" class="btn btn-outline btn-signin" id="btn-signin" hidden data-i18n="ui.sign_in">Sign in</button>
       </div>
-      <div class="hdr-chip hud-coins" title="Virtual coins — no cash value">
+      <div class="hdr-chip hud-coins" title="Virtual coins — no cash value" data-i18n-attr="title:ui.virtual_coins_no_cash_value">
         <img class="coin-icon" src="/assets/symbols/coin.webp" width="28" height="28" alt="" />
         <div class="hud-coins-copy">
-          <small>COINS</small>
+          <small data-i18n="ui.coins">COINS</small>
           <strong id="hdr-credit" data-bind="coins">0</strong>
         </div>
       </div>
-      <div class="hdr-prog plaque-mini" title="Crystal Crown progressive jackpot">
-        <small>CROWN</small><strong id="hdr-prog" data-bind="progressive">0</strong>
+      <div class="hdr-prog plaque-mini" title="Crystal Crown progressive jackpot" data-i18n-attr="title:ui.crystal_crown_progressive_jackpot">
+        <small data-i18n="ui.crown">CROWN</small><strong id="hdr-prog" data-bind="progressive">0</strong>
       </div>
       <div class="vol-wrap">
-        <button id="btn-settings" class="icon-btn" type="button" title="Settings" aria-label="Open settings">⚙</button>
-        <button id="btn-mute" class="icon-btn" type="button" title="Mute sound effects" aria-label="Mute or unmute sound effects">🔊</button>
-        <input id="vol" class="vol desktop-only" type="range" min="0" max="100" step="1" value="70" aria-label="Sound effects volume" title="SFX volume" />
-        <button id="btn-music" class="icon-btn desktop-only" type="button" title="Mute background music" aria-label="Mute or unmute music">🎵</button>
-        <input id="music-vol" class="vol desktop-only" type="range" min="0" max="100" step="1" value="55" aria-label="Music volume" title="Music volume" />
+        <button id="btn-settings" class="icon-btn" type="button" title="Settings" aria-label="Open settings" data-i18n-attr="aria-label:ui.open_settings;title:ui.settings">⚙</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Mute sound effects" aria-label="Mute or unmute sound effects" data-i18n-attr="aria-label:ui.mute_or_unmute_sound_effects;title:ui.mute_sound_effects">🔊</button>
+        <input id="vol" class="vol desktop-only" type="range" min="0" max="100" step="1" value="70" aria-label="Sound effects volume" title="SFX volume" data-i18n-attr="aria-label:ui.sound_effects_volume;title:ui.sfx_volume" />
+        <button id="btn-music" class="icon-btn desktop-only" type="button" title="Mute background music" aria-label="Mute or unmute music" data-i18n-attr="aria-label:ui.mute_or_unmute_music;title:ui.mute_background_music">🎵</button>
+        <input id="music-vol" class="vol desktop-only" type="range" min="0" max="100" step="1" value="55" aria-label="Music volume" title="Music volume" data-i18n-attr="aria-label:ui.music_volume;title:ui.music_volume" />
       </div>
-      <button id="btn-prizes" class="btn btn-outline desktop-only" type="button">Prizes</button>
-      <button id="btn-wallet" class="btn btn-gold hud-shop-btn" type="button">Buy Coins</button>
+      <button id="btn-prizes" class="btn btn-outline desktop-only" type="button" data-i18n="ui.prizes">Prizes</button>
+      <button id="btn-wallet" class="btn btn-gold hud-shop-btn" type="button" data-i18n="ui.buy_coins">Buy Coins</button>
     </div>
   </header>
 
   <div class="site-notice" id="site-notice">
-    <p class="site-notice-copy"><strong>SOCIAL CASINO · TEST MODE.</strong> Coins have no cash value and cannot be redeemed. <span id="notice-extra"></span></p>
-    <button type="button" class="site-notice-dismiss" id="site-notice-dismiss" aria-label="Dismiss notice">✕</button>
+    <p class="site-notice-copy"><strong data-i18n="ui.social_casino_test_mode">SOCIAL CASINO · TEST MODE.</strong> <span class="site-notice-text" data-i18n="notice.coins_no_cash">Coins have no cash value and cannot be redeemed.</span> <span id="notice-extra"></span></p>
+    <button type="button" class="site-notice-dismiss" id="site-notice-dismiss" aria-label="Dismiss notice" data-i18n-attr="aria-label:ui.dismiss_notice">✕</button>
   </div>
 
 
@@ -240,23 +242,23 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
           <h2 class="marquee-title">Crystal Casino</h2>
           <div class="jackpot-sign" id="jackpot-sign">
             <img src="/assets/symbols/greentea.webp" alt="" width="40" height="40" />
-            <span>GREEN TEA JACKPOT · 5,000×</span>
+            <span data-i18n="ui.green_tea_jackpot_5_000">GREEN TEA JACKPOT · 5,000×</span>
             <img src="/assets/symbols/greentea.webp" alt="" width="40" height="40" />
           </div>
           <div class="prog-ticker" id="prog-ticker" aria-live="polite">
-            <small>CRYSTAL CROWN</small>
+            <small data-i18n="ui.crystal_crown">CRYSTAL CROWN</small>
             <strong id="prog-val">0</strong>
           </div>
         </div>
 
         <div class="bezel">
           <div class="bezel-top">
-            <div class="mode-toggle" id="mode-toggle" role="group" aria-label="Game mode">
-              <button type="button" data-mode="megaways">MEGAWAYS</button>
-              <button type="button" data-mode="classic">25 LINES</button>
+            <div class="mode-toggle" id="mode-toggle" role="group" aria-label="Game mode" data-i18n-attr="aria-label:ui.game_mode">
+              <button type="button" data-mode="megaways" data-i18n="ui.megaways">MEGAWAYS</button>
+              <button type="button" data-mode="classic" data-i18n="ui.25_lines">25 LINES</button>
             </div>
-            <div class="ways-counter mw-only" id="ways-counter"><strong id="ways-val">117,649</strong><span>WAYS</span></div>
-            <div class="ways-counter classic-only"><strong id="lines-active">25</strong><span>LINES</span></div>
+            <div class="ways-counter mw-only" id="ways-counter"><strong id="ways-val">117,649</strong><span data-i18n="ui.ways">WAYS</span></div>
+            <div class="ways-counter classic-only"><strong id="lines-active">25</strong><span data-i18n="ui.lines">LINES</span></div>
           </div>
           <div class="mw-window mw-only" id="mw-window">
             <div class="mw-frame" id="mw-frame">
@@ -276,60 +278,60 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
             <div class="line-badges right" id="badges-right"></div>
           </div>
           <div class="fs-banner" id="fs-banner" hidden>
-            <span>FREE SPINS</span><strong id="fs-count">0 / 0</strong><span class="fs-mult" id="fs-mult">ALL WINS ×2</span>
-            <span class="fs-total">BONUS <b id="fs-total">0</b></span>
+            <span data-i18n="ui.free_spins">FREE SPINS</span><strong id="fs-count">0 / 0</strong><span class="fs-mult" id="fs-mult" data-i18n="ui.all_wins_2">ALL WINS ×2</span>
+            <span class="fs-total"><span data-i18n="ui.bonus">BONUS</span> <b id="fs-total">0</b></span>
           </div>
-          <div class="win-strip"><span class="msg" id="msg">PLACE YOUR BET</span></div>
+          <div class="win-strip"><span class="msg" id="msg" data-i18n="ui.place_your_bet">PLACE YOUR BET</span></div>
         </div>
 
         <div class="console">
           <div class="console-row meters">
-            <div class="meter"><small>BALANCE</small><strong id="credit">0</strong></div>
+            <div class="meter"><small data-i18n="ui.balance">BALANCE</small><strong id="credit">0</strong></div>
             <div class="meter stepper mw-only">
-              <small>BET</small>
-              <div><button id="mwbet-down" class="step-btn" type="button" aria-label="Lower bet">−</button><strong id="mwbet-val">400</strong><button id="mwbet-up" class="step-btn" type="button" aria-label="Raise bet">+</button></div>
+              <small data-i18n="ui.bet">BET</small>
+              <div><button id="mwbet-down" class="step-btn" type="button" aria-label="Lower bet" data-i18n-attr="aria-label:ui.lower_bet">−</button><strong id="mwbet-val">400</strong><button id="mwbet-up" class="step-btn" type="button" aria-label="Raise bet" data-i18n-attr="aria-label:ui.raise_bet">+</button></div>
             </div>
-            <div class="meter mw-only"><small>WAYS</small><strong id="ways-meter">117,649</strong></div>
+            <div class="meter mw-only"><small data-i18n="ui.ways">WAYS</small><strong id="ways-meter">117,649</strong></div>
             <div class="meter stepper classic-only">
-              <small>LINES</small>
-              <div><button id="lines-down" class="step-btn" type="button" aria-label="Fewer lines">−</button><strong id="lines-val">25</strong><button id="lines-up" class="step-btn" type="button" aria-label="More lines">+</button></div>
+              <small data-i18n="ui.lines">LINES</small>
+              <div><button id="lines-down" class="step-btn" type="button" aria-label="Fewer lines" data-i18n-attr="aria-label:ui.fewer_lines">−</button><strong id="lines-val">25</strong><button id="lines-up" class="step-btn" type="button" aria-label="More lines" data-i18n-attr="aria-label:ui.more_lines">+</button></div>
             </div>
             <div class="meter stepper classic-only">
-              <small>BET / LINE</small>
-              <div><button id="bpl-down" class="step-btn" type="button" aria-label="Lower bet per line">−</button><strong id="bpl-val">20</strong><button id="bpl-up" class="step-btn" type="button" aria-label="Raise bet per line">+</button></div>
+              <small data-i18n="ui.bet_line">BET / LINE</small>
+              <div><button id="bpl-down" class="step-btn" type="button" aria-label="Lower bet per line" data-i18n-attr="aria-label:ui.lower_bet_per_line">−</button><strong id="bpl-val">20</strong><button id="bpl-up" class="step-btn" type="button" aria-label="Raise bet per line" data-i18n-attr="aria-label:ui.raise_bet_per_line">+</button></div>
             </div>
-            <div class="meter classic-only"><small>TOTAL BET</small><strong id="total-bet">500</strong></div>
-            <div class="meter win"><small>WIN</small><strong id="win-meter">0</strong></div>
+            <div class="meter classic-only"><small data-i18n="ui.total_bet">TOTAL BET</small><strong id="total-bet">500</strong></div>
+            <div class="meter win"><small data-i18n="ui.win">WIN</small><strong id="win-meter">0</strong></div>
           </div>
-          <div class="collection-meter" id="collection-meter" aria-label="Crystal Collection">
-            <span class="coll-label">COLLECTION</span>
+          <div class="collection-meter" id="collection-meter" aria-label="Crystal Collection" data-i18n-attr="aria-label:ui.crystal_collection">
+            <span class="coll-label" data-i18n="ui.collection">COLLECTION</span>
             <div class="coll-tracks" id="coll-tracks"></div>
           </div>
           <div class="console-row engage">
             <div class="streak" id="streak" hidden>
               <span class="streak-flame" aria-hidden="true">✦</span>
-              <div><small>STREAK</small><strong id="streak-val">0</strong></div>
+              <div><small data-i18n="ui.streak">STREAK</small><strong id="streak-val">0</strong></div>
             </div>
-            <div class="xp-bar" id="xp-bar" title="Play-money level — decorative only">
-              <div class="xp-meta"><span id="xp-level">LV 1</span><span id="xp-label">0 / 80</span></div>
+            <div class="xp-bar" id="xp-bar" title="Play-money level — decorative only" data-i18n-attr="title:ui.play_money_level_decorative_only">
+              <div class="xp-meta"><span id="xp-level" data-i18n="ui.lv_1">LV 1</span><span id="xp-label">0 / 80</span></div>
               <div class="xp-track"><div class="xp-fill" id="xp-fill"></div></div>
             </div>
-            <button class="daily-chest" id="btn-daily" type="button" title="Free daily coins">
+            <button class="daily-chest" id="btn-daily" type="button" title="Free daily coins" data-i18n-attr="title:ui.free_daily_coins">
               <span class="chest-icon" aria-hidden="true">🍵</span>
-              <span class="chest-copy"><small>DAILY</small><strong id="daily-label">BONUS</strong></span>
+              <span class="chest-copy"><small data-i18n="ui.daily">DAILY</small><strong id="daily-label" data-i18n="ui.bonus">BONUS</strong></span>
             </button>
-            <button class="daily-chest hourly" id="btn-hourly" type="button" title="Free hourly coins">
+            <button class="daily-chest hourly" id="btn-hourly" type="button" title="Free hourly coins" data-i18n-attr="title:ui.free_hourly_coins">
               <span class="chest-icon" aria-hidden="true">⏰</span>
-              <span class="chest-copy"><small>HOURLY</small><strong id="hourly-label">BONUS</strong></span>
+              <span class="chest-copy"><small data-i18n="ui.hourly">HOURLY</small><strong id="hourly-label" data-i18n="ui.bonus">BONUS</strong></span>
             </button>
           </div>
           <div class="console-row buttons">
-            <button id="btn-info" class="cbtn" type="button">INFO</button>
-            <button id="btn-max" class="cbtn" type="button">MAX BET</button>
-            <button id="btn-auto" class="cbtn" type="button">AUTO</button>
-            <button id="btn-turbo" class="cbtn toggle" type="button" aria-pressed="false">TURBO</button>
-            <button id="btn-gamble" class="cbtn gamble" type="button" disabled>GAMBLE</button>
-            <button id="btn-spin" class="btn-spin" type="button"><span>SPIN</span></button>
+            <button id="btn-info" class="cbtn" type="button" data-i18n="ui.info">INFO</button>
+            <button id="btn-max" class="cbtn" type="button" data-i18n="ui.max_bet">MAX BET</button>
+            <button id="btn-auto" class="cbtn" type="button" data-i18n="ui.auto">AUTO</button>
+            <button id="btn-turbo" class="cbtn toggle" type="button" aria-pressed="false" data-i18n="ui.turbo">TURBO</button>
+            <button id="btn-gamble" class="cbtn gamble" type="button" disabled data-i18n="ui.gamble">GAMBLE</button>
+            <button id="btn-spin" class="btn-spin" type="button"><span data-i18n="ui.spin">SPIN</span></button>
           </div>
           <div class="auto-status" id="auto-status" hidden></div>
         </div>
@@ -338,41 +340,41 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     </section>
 
     <aside class="panel wallet-panel">
-      <h2>Your Coins</h2>
-      <p class="hint">Free to play · optional coin packs via Stripe test checkout</p>
+      <h2 data-i18n="ui.your_coins">Your Coins</h2>
+      <p class="hint" data-i18n="ui.free_to_play_optional_coin_packs">Free to play · optional coin packs via Stripe test checkout</p>
       <div class="primary-balance">
-        <span class="label">Coin balance</span>
+        <span class="label" data-i18n="ui.coin_balance">Coin balance</span>
         <strong id="primary-balance">0</strong>
-        <span class="sub" id="primary-currency-label">Virtual coins · no cash value</span>
+        <span class="sub" id="primary-currency-label" data-i18n="ui.virtual_coins_no_cash_value_2">Virtual coins · no cash value</span>
       </div>
       <div class="wallet-actions shop-actions">
-        <button id="btn-deposit" class="btn btn-primary" type="button">Buy Coins</button>
+        <button id="btn-deposit" class="btn btn-primary" type="button" data-i18n="ui.buy_coins">Buy Coins</button>
       </div>
       <div class="free-row">
-        <button type="button" class="btn btn-outline" id="btn-daily-panel">Daily bonus</button>
-        <button type="button" class="btn btn-outline" id="btn-hourly-panel">Hourly bonus</button>
+        <button type="button" class="btn btn-outline" id="btn-daily-panel" data-i18n="ui.daily_bonus">Daily bonus</button>
+        <button type="button" class="btn btn-outline" id="btn-hourly-panel" data-i18n="ui.hourly_bonus">Hourly bonus</button>
       </div>
       <div class="wallet-actions">
-        <button type="button" class="btn btn-outline" id="btn-prizes-panel">Trophy cabinet</button>
+        <button type="button" class="btn btn-outline" id="btn-prizes-panel" data-i18n="ui.trophy_cabinet">Trophy cabinet</button>
       </div>
       <div class="profile-chip" id="profile-chip">
-        <span id="profile-nick">Hopper</span>
-        <span id="profile-level">LV 1</span>
-        <span class="vip-badge bronze" id="vip-badge">BRONZE</span>
+        <span id="profile-nick" data-i18n="ui.hopper">Hopper</span>
+        <span id="profile-level" data-i18n="ui.lv_1">LV 1</span>
+        <span class="vip-badge bronze" id="vip-badge" data-i18n="ui.bronze">BRONZE</span>
       </div>
       <div class="stats">
-        <div><span>Spins</span><strong id="stat-spins">0</strong></div>
-        <div><span>Total won</span><strong id="stat-won">0</strong></div>
-        <div><span>Total bet</span><strong id="stat-bet">0</strong></div>
+        <div><span data-i18n="ui.spins">Spins</span><strong id="stat-spins">0</strong></div>
+        <div><span data-i18n="ui.total_won">Total won</span><strong id="stat-won">0</strong></div>
+        <div><span data-i18n="ui.total_bet_2">Total bet</span><strong id="stat-bet">0</strong></div>
       </div>
     </aside>
 
     <aside class="panel info-panel">
-      <h2>Spin history</h2>
-      <ul class="history" id="history"><li class="empty">No spins yet</li></ul>
+      <h2 data-i18n="ui.spin_history">Spin history</h2>
+      <ul class="history" id="history"><li class="empty" data-i18n="ui.no_spins_yet">No spins yet</li></ul>
       <div class="disclaimer">
-        <strong>Entertainment only · TEST MODE · 18+.</strong>
-        Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Play for fun. This is a social casino, not real-money gambling. If you need a break, step away. All outcomes are decided on the server.
+        <strong data-i18n="ui.entertainment_only_test_mode_18">Entertainment only · TEST MODE · 18+.</strong>
+        <span class="disclaimer-text" data-i18n="ui.coins_are_for_entertainment_only_have">Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Play for fun. This is a social casino, not real-money gambling. If you need a break, step away. All outcomes are decided on the server.</span>
       </div>
     </aside>
   </main>
@@ -380,58 +382,58 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <section class="home" id="home" hidden>
     <div class="home-marquee">
       <div class="bulbs" aria-hidden="true"></div>
-      <p class="home-kicker">SOCIAL CASINO · TEST MODE · 18+</p>
+      <p class="home-kicker" data-i18n="ui.social_casino_test_mode_18">SOCIAL CASINO · TEST MODE · 18+</p>
       <h2 class="home-title">Crystal Casino</h2>
-      <p class="home-sub">Virtual coins only. Every game is decided on the server. Nothing here has cash value.</p>
+      <p class="home-sub" data-i18n="ui.virtual_coins_only_every_game_is">Virtual coins only. Every game is decided on the server. Nothing here has cash value.</p>
       <div class="prog-ticker home-ticker jackpot-plaque" id="home-ticker">
-        <small>CRYSTAL CROWN PROGRESSIVE</small>
+        <small data-i18n="ui.crystal_crown_progressive">CRYSTAL CROWN PROGRESSIVE</small>
         <strong id="home-prog" data-bind="progressive">0</strong>
       </div>
     </div>
     <div class="home-hud">
       <div class="home-balance">
-        <span class="label">Coin balance</span>
+        <span class="label" data-i18n="ui.coin_balance">Coin balance</span>
         <strong id="home-credit" data-bind="coins">0</strong>
-        <span class="sub">Virtual coins · no cash value</span>
+        <span class="sub" data-i18n="ui.virtual_coins_no_cash_value_2">Virtual coins · no cash value</span>
       </div>
       <a class="home-profile" id="home-profile-link" href="#/profile">
         <img class="home-avatar" id="home-avatar" src="/assets/ui/avatar.webp" width="40" height="40" alt="" />
-        <span id="home-nick">Hopper</span>
-        <span id="home-level">LV 1</span>
-        <span class="vip-badge bronze" id="home-vip">BRONZE</span>
+        <span id="home-nick" data-i18n="ui.hopper">Hopper</span>
+        <span id="home-level" data-i18n="ui.lv_1">LV 1</span>
+        <span class="vip-badge bronze" id="home-vip" data-i18n="ui.bronze">BRONZE</span>
       </a>
       <div class="home-actions">
         <button type="button" class="daily-chest js-daily" id="btn-daily-home">
           <span class="chest-icon" aria-hidden="true">🍵</span>
-          <span class="chest-copy"><small>DAILY</small><strong class="daily-home-label">BONUS</strong></span>
+          <span class="chest-copy"><small data-i18n="ui.daily">DAILY</small><strong class="daily-home-label" data-i18n="ui.bonus">BONUS</strong></span>
         </button>
         <button type="button" class="daily-chest hourly js-hourly" id="btn-hourly-home">
           <span class="chest-icon" aria-hidden="true">⏰</span>
-          <span class="chest-copy"><small>HOURLY</small><strong class="hourly-home-label">BONUS</strong></span>
+          <span class="chest-copy"><small data-i18n="ui.hourly">HOURLY</small><strong class="hourly-home-label" data-i18n="ui.bonus">BONUS</strong></span>
         </button>
-        <button type="button" class="btn btn-gold js-shop">Shop</button>
-        <button type="button" class="btn btn-outline js-prizes">Prizes</button>
+        <button type="button" class="btn btn-gold js-shop" data-i18n="ui.shop">Shop</button>
+        <button type="button" class="btn btn-outline js-prizes" data-i18n="ui.prizes">Prizes</button>
       </div>
     </div>
         <a class="home-club-banner" href="#/clubs" id="home-club-banner">
       <img src="/assets/symbols/ruby.webp" width="40" height="40" alt="" decoding="async">
       <div>
-        <strong>Clubs</strong>
-        <span>Team up for a weekly coin chest. Coins have no cash value.</span>
+        <strong data-i18n="ui.clubs">Clubs</strong>
+        <span data-i18n="ui.team_up_for_a_weekly_coin">Team up for a weekly coin chest. Coins have no cash value.</span>
       </div>
     </a>
     <a class="home-season-banner" href="#/season" id="home-season-banner">
       <img src="/assets/symbols/shard.webp" width="40" height="40" alt="" decoding="async">
       <div>
-        <strong>Season pass</strong>
-        <span>30 free tiers in 4 weeks. Rewards have no cash value.</span>
+        <strong data-i18n="ui.season_pass">Season pass</strong>
+        <span data-i18n="ui.30_free_tiers_in_4_weeks">30 free tiers in 4 weeks. Rewards have no cash value.</span>
       </div>
     </a>
     <a class="home-events-banner" href="#/events" id="home-events-banner">
       <img src="/assets/symbols/citrine.webp" width="40" height="40" alt="" decoding="async">
       <div>
-        <strong>Live events</strong>
-        <span>A server-side calendar. Boosts never change game payouts.</span>
+        <strong data-i18n="ui.live_events">Live events</strong>
+        <span data-i18n="ui.a_server_side_calendar_boosts_never">A server-side calendar. Boosts never change game payouts.</span>
       </div>
     </a>
 <div class="hero-carousel" id="hero-carousel">
@@ -451,62 +453,62 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
         </script>
         <div class="hero-shade" aria-hidden="true"></div>
         <div class="hero-copy">
-          <span class="hero-tag">FEATURED</span>
-          <span class="ribbon hot">HOT</span>
-          <h3>Crystal Slots</h3>
-          <p>Megaways up to 117,649 ways, or classic 25-line. Green Tea Jackpot 5,000× · Hold &amp; Spin · Crystal Crown progressive.</p>
-          <span class="btn btn-gold">Play now</span>
+          <span class="hero-tag" data-i18n="ui.featured">FEATURED</span>
+          <span class="ribbon hot" data-i18n="ui.hot">HOT</span>
+          <h3 data-i18n="ui.crystal_slots">Crystal Slots</h3>
+          <p data-i18n="ui.megaways_up_to_117_649_ways">Megaways up to 117,649 ways, or classic 25-line. Green Tea Jackpot 5,000× · Hold &amp; Spin · Crystal Crown progressive.</p>
+          <span class="btn btn-gold" data-i18n="ui.play_now">Play now</span>
         </div>
       </a>
       <a class="hero" href="#/dragon" id="hero-dragon">
         <img class="hero-bg" src="/assets/tiles/dragon-sm.webp" srcset="/assets/tiles/dragon-sm.webp 400w, /assets/tiles/dragon.webp 800w" sizes="(max-width: 720px) 100vw, 1100px" width="800" height="500" loading="lazy" decoding="async" alt="" />
         <div class="hero-shade" aria-hidden="true"></div>
         <div class="hero-copy">
-          <span class="hero-tag">NEW THEME</span>
-          <span class="ribbon new">NEW</span>
-          <h3>Dragon's Gold</h3>
-          <p>Imperial dragons on the same ~95% Crystal slot engine. Dragon Pearl Jackpot 5,000×.</p>
-          <span class="btn btn-gold">Play now</span>
+          <span class="hero-tag" data-i18n="ui.new_theme">NEW THEME</span>
+          <span class="ribbon new" data-i18n="ui.new">NEW</span>
+          <h3 data-i18n="ui.dragon_s_gold">Dragon's Gold</h3>
+          <p data-i18n="ui.imperial_dragons_on_the_same_95">Imperial dragons on the same ~95% Crystal slot engine. Dragon Pearl Jackpot 5,000×.</p>
+          <span class="btn btn-gold" data-i18n="ui.play_now">Play now</span>
         </div>
       </a>
       <a class="hero" href="#/baccarat" id="hero-baccarat">
         <img class="hero-bg" src="/assets/tiles/baccarat-sm.webp" srcset="/assets/tiles/baccarat-sm.webp 400w, /assets/tiles/baccarat.webp 800w" sizes="(max-width: 720px) 100vw, 1100px" width="800" height="500" loading="lazy" decoding="async" alt="" />
         <div class="hero-shade" aria-hidden="true"></div>
         <div class="hero-copy">
-          <span class="hero-tag">TABLES</span>
-          <span class="ribbon new">NEW</span>
-          <h3>Baccarat</h3>
-          <p>Punto Banco, 8-deck shoe, standard third-card rules. Player 1:1 · Banker 5% commission.</p>
-          <span class="btn btn-gold">Play now</span>
+          <span class="hero-tag" data-i18n="ui.tables">TABLES</span>
+          <span class="ribbon new" data-i18n="ui.new">NEW</span>
+          <h3 data-i18n="ui.baccarat">Baccarat</h3>
+          <p data-i18n="ui.punto_banco_8_deck_shoe_standard">Punto Banco, 8-deck shoe, standard third-card rules. Player 1:1 · Banker 5% commission.</p>
+          <span class="btn btn-gold" data-i18n="ui.play_now">Play now</span>
         </div>
       </a>
       <a class="hero" href="#/keno" id="hero-keno">
         <img class="hero-bg" src="/assets/tiles/keno-sm.webp" srcset="/assets/tiles/keno-sm.webp 400w, /assets/tiles/keno.webp 800w" sizes="(max-width: 720px) 100vw, 1100px" width="800" height="500" loading="lazy" decoding="async" alt="" />
         <div class="hero-shade" aria-hidden="true"></div>
         <div class="hero-copy">
-          <span class="hero-tag">NEW</span>
-          <span class="ribbon new">NEW</span>
-          <h3>Keno</h3>
-          <p>Pick 1 to 10 numbers, 20 drawn. Published paytable, 92–95% RTP. Virtual coins only.</p>
-          <span class="btn btn-gold">Play now</span>
+          <span class="hero-tag" data-i18n="ui.new">NEW</span>
+          <span class="ribbon new" data-i18n="ui.new">NEW</span>
+          <h3 data-i18n="ui.keno">Keno</h3>
+          <p data-i18n="ui.pick_1_to_10_numbers_20">Pick 1 to 10 numbers, 20 drawn. Published paytable, 92–95% RTP. Virtual coins only.</p>
+          <span class="btn btn-gold" data-i18n="ui.play_now">Play now</span>
         </div>
       </a>
       <a class="hero" href="#/roulette" id="hero-roulette">
         <img class="hero-bg" src="/assets/tiles/roulette-sm.webp" srcset="/assets/tiles/roulette-sm.webp 400w, /assets/tiles/roulette.webp 800w" sizes="(max-width: 720px) 100vw, 1100px" width="800" height="500" loading="lazy" decoding="async" alt="" />
         <div class="hero-shade" aria-hidden="true"></div>
         <div class="hero-copy">
-          <span class="hero-tag">TABLES</span>
-          <h3>European Roulette</h3>
-          <p>Single-zero wheel at the table, honest European odds. Virtual coins only.</p>
-          <span class="btn btn-gold">Play now</span>
+          <span class="hero-tag" data-i18n="ui.tables">TABLES</span>
+          <h3 data-i18n="ui.european_roulette">European Roulette</h3>
+          <p data-i18n="ui.single_zero_wheel_at_the_table">Single-zero wheel at the table, honest European odds. Virtual coins only.</p>
+          <span class="btn btn-gold" data-i18n="ui.play_now">Play now</span>
         </div>
       </a>
-      <div class="hero-dots" role="tablist" aria-label="Featured games">
-        <button type="button" class="is-on" data-hero="0" aria-label="Crystal Slots"></button>
-        <button type="button" class="dot" data-hero="1" aria-label="Dragon's Gold"></button>
-        <button type="button" class="dot" data-hero="2" aria-label="Baccarat"></button>
-        <button type="button" class="dot" data-hero="3" aria-label="Keno"></button>
-        <button type="button" class="dot" data-hero="4" aria-label="European Roulette"></button>
+      <div class="hero-dots" role="tablist" aria-label="Featured games" data-i18n-attr="aria-label:ui.featured_games">
+        <button type="button" class="is-on" data-hero="0" aria-label="Crystal Slots" data-i18n-attr="aria-label:ui.crystal_slots"></button>
+        <button type="button" class="dot" data-hero="1" aria-label="Dragon's Gold" data-i18n-attr="aria-label:ui.dragon_s_gold"></button>
+        <button type="button" class="dot" data-hero="2" aria-label="Baccarat" data-i18n-attr="aria-label:ui.baccarat"></button>
+        <button type="button" class="dot" data-hero="3" aria-label="Keno" data-i18n-attr="aria-label:ui.keno"></button>
+        <button type="button" class="dot" data-hero="4" aria-label="European Roulette" data-i18n-attr="aria-label:ui.european_roulette"></button>
       </div>
     </div>
     <div class="home-feature-row" id="home-features">
@@ -516,7 +518,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
       <div class="skel-tile feature-tile" aria-hidden="true"></div>
     </div>
     <div class="home-browse">
-      <a class="btn btn-outline" href="#/lobby">Browse all games</a>
+      <a class="btn btn-outline" href="#/lobby" data-i18n="ui.browse_all_games">Browse all games</a>
     </div>
   </section>
 
@@ -524,14 +526,14 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <section class="lobby" id="lobby" hidden>
     <div class="lobby-head">
       <div>
-        <h2>Game Floor</h2>
-        <p class="hint">Fair games, coin bets only. Every outcome is decided on the server. Coins have no cash value.</p>
+        <h2 data-i18n="ui.game_floor">Game Floor</h2>
+        <p class="hint" data-i18n="ui.fair_games_coin_bets_only_every">Fair games, coin bets only. Every outcome is decided on the server. Coins have no cash value.</p>
       </div>
       <div class="lobby-head-actions">
-        <a class="btn btn-outline" href="#/events" id="btn-lobby-events">Events</a>
-        <a class="btn btn-outline" href="#/season" id="btn-lobby-season">Season</a>
-        <a class="btn btn-outline" href="#/clubs" id="btn-lobby-clubs">Clubs</a>
-        <a class="btn btn-outline" href="#/home" id="btn-lobby-back">← Home</a>
+        <a class="btn btn-outline" href="#/events" id="btn-lobby-events" data-i18n="ui.events">Events</a>
+        <a class="btn btn-outline" href="#/season" id="btn-lobby-season" data-i18n="ui.season">Season</a>
+        <a class="btn btn-outline" href="#/clubs" id="btn-lobby-clubs" data-i18n="ui.clubs">Clubs</a>
+        <a class="btn btn-outline" href="#/home" id="btn-lobby-back" data-i18n="ui.home_2">← Home</a>
       </div>
     </div>
     <div class="lobby-3d-slot" id="lobby-3d" hidden></div>
@@ -549,47 +551,47 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <section class="profile-page" id="profile-page" hidden>
     <div class="lobby-head">
       <div>
-        <h2>Profile</h2>
-        <p class="hint">Your account and game progress. Coins have no cash value.</p>
+        <h2 data-i18n="ui.profile">Profile</h2>
+        <p class="hint" data-i18n="ui.your_account_and_game_progress_coins">Your account and game progress. Coins have no cash value.</p>
       </div>
       <div class="lobby-head-actions">
-        <a class="btn btn-outline" href="#/events" id="btn-profile-events">Events</a>
-        <a class="btn btn-outline" href="#/clubs" id="btn-profile-clubs">Clubs</a>
-        <a class="btn btn-outline" href="#/home">← Home</a>
+        <a class="btn btn-outline" href="#/events" id="btn-profile-events" data-i18n="ui.events">Events</a>
+        <a class="btn btn-outline" href="#/clubs" id="btn-profile-clubs" data-i18n="ui.clubs">Clubs</a>
+        <a class="btn btn-outline" href="#/home" data-i18n="ui.home_2">← Home</a>
       </div>
     </div>
     <div class="profile-card" id="profile-card">
       <div class="profile-identity">
         <img class="profile-avatar" id="profile-avatar" src="/assets/ui/avatar.webp" width="72" height="72" alt="" />
         <div>
-          <h3 id="profile-page-name">Guest</h3>
-          <p class="hint" id="profile-page-email">Playing as a guest on this device</p>
-          <span class="vip-badge bronze" id="profile-page-vip">BRONZE</span>
+          <h3 id="profile-page-name" data-i18n="ui.guest">Guest</h3>
+          <p class="hint" id="profile-page-email" data-i18n="ui.playing_as_a_guest_on_this">Playing as a guest on this device</p>
+          <span class="vip-badge bronze" id="profile-page-vip" data-i18n="ui.bronze">BRONZE</span>
         </div>
       </div>
       <dl class="profile-stats" id="profile-stats">
-        <div><dt>Level</dt><dd id="ps-level">1</dd></div>
-        <div><dt>XP</dt><dd id="ps-xp">0</dd></div>
-        <div><dt>Trophies</dt><dd id="ps-trophies">0</dd></div>
-        <div><dt>Spins</dt><dd id="ps-spins">0</dd></div>
-        <div><dt>Lifetime won</dt><dd id="ps-won">0</dd></div>
-        <div><dt>Lifetime bet</dt><dd id="ps-bet">0</dd></div>
+        <div><dt data-i18n="ui.level">Level</dt><dd id="ps-level">1</dd></div>
+        <div><dt data-i18n="ui.xp">XP</dt><dd id="ps-xp">0</dd></div>
+        <div><dt data-i18n="ui.trophies">Trophies</dt><dd id="ps-trophies">0</dd></div>
+        <div><dt data-i18n="ui.spins">Spins</dt><dd id="ps-spins">0</dd></div>
+        <div><dt data-i18n="ui.lifetime_won">Lifetime won</dt><dd id="ps-won">0</dd></div>
+        <div><dt data-i18n="ui.lifetime_bet">Lifetime bet</dt><dd id="ps-bet">0</dd></div>
       </dl>
       <div class="profile-auth" id="profile-auth-guest">
-        <p>Sign in to keep your coins, VIP, trophies and bonuses across devices.</p>
+        <p data-i18n="ui.sign_in_to_keep_your_coins">Sign in to keep your coins, VIP, trophies and bonuses across devices.</p>
         <div class="google-slot" id="google-btn-profile"></div>
-        <p class="hint" id="google-unavailable" hidden>Google sign-in is not configured on this server. You can keep playing as a guest.</p>
+        <p class="hint" id="google-unavailable" hidden data-i18n="ui.google_sign_in_is_not_configured">Google sign-in is not configured on this server. You can keep playing as a guest.</p>
       </div>
       <div class="profile-auth" id="profile-auth-user" hidden>
-        <button type="button" class="btn btn-outline" id="btn-signout">Sign out</button>
+        <button type="button" class="btn btn-outline" id="btn-signout" data-i18n="ui.sign_out">Sign out</button>
       </div>
       <div class="privacy-note" id="privacy-note">
-        <h3>Privacy</h3>
-        <p id="privacy-copy">If you sign in, we store your Google name, email and avatar, plus your game progress (coins, XP and VIP tier, trophies, themes, missions, bonus timers and coin-pack purchases). Coins have no cash value and cannot be cashed out. You can delete your account at any time; this permanently removes your account and progress. Read the full <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Use</a>.</p>
+        <h3 data-i18n="ui.privacy">Privacy</h3>
+        <p id="privacy-copy" data-i18n-html="privacy.copy">If you sign in, we store your Google name, email and avatar, plus your game progress (coins, XP and VIP tier, trophies, themes, missions, bonus timers and coin-pack purchases). Coins have no cash value and cannot be cashed out. You can delete your account at any time; this permanently removes your account and progress. Read the full <a href="/privacy" data-i18n="ui.privacy_policy">Privacy Policy</a> and <a href="/terms" data-i18n="ui.terms_of_use">Terms of Use</a>.</p>
       </div>
       <div class="profile-delete" id="profile-delete" hidden>
-        <button type="button" class="btn btn-outline btn-danger" id="btn-delete-account">Delete my account</button>
-        <p class="hint">This permanently deletes your account and game progress. It cannot be undone.</p>
+        <button type="button" class="btn btn-outline btn-danger" id="btn-delete-account" data-i18n="ui.delete_my_account">Delete my account</button>
+        <p class="hint" data-i18n="ui.this_permanently_deletes_your_account_and">This permanently deletes your account and game progress. It cannot be undone.</p>
       </div>
     </div>
   </section>
@@ -598,16 +600,16 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <section class="clubs-page profile-page" id="clubs-page" hidden>
     <div class="lobby-head">
       <div>
-        <h2>Clubs</h2>
-        <p class="hint">Team up for a weekly coin chest. Coins have no cash value.</p>
+        <h2 data-i18n="ui.clubs">Clubs</h2>
+        <p class="hint" data-i18n="ui.team_up_for_a_weekly_coin">Team up for a weekly coin chest. Coins have no cash value.</p>
       </div>
       <div class="lobby-head-actions">
-        <a class="btn btn-outline" href="#/lobby">Games</a>
-        <a class="btn btn-outline" href="#/home">← Home</a>
+        <a class="btn btn-outline" href="#/lobby" data-i18n="ui.games">Games</a>
+        <a class="btn btn-outline" href="#/home" data-i18n="ui.home_2">← Home</a>
       </div>
     </div>
     <div id="clubs-body">
-      <div class="clubs-card"><p class="hint">Loading clubs…</p></div>
+      <div class="clubs-card"><p class="hint" data-i18n="ui.loading_clubs">Loading clubs…</p></div>
     </div>
   </section>
 
@@ -615,16 +617,16 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <section class="season-page" id="season-page" hidden>
     <div class="lobby-head">
       <div>
-        <h2>Season pass</h2>
-        <p class="hint">A 4-week free track. Coins and cosmetics have no cash value and cannot be transferred.</p>
+        <h2 data-i18n="ui.season_pass">Season pass</h2>
+        <p class="hint" data-i18n="ui.a_4_week_free_track_coins">A 4-week free track. Coins and cosmetics have no cash value and cannot be transferred.</p>
       </div>
       <div class="lobby-head-actions">
-        <a class="btn btn-outline" href="#/lobby">Games</a>
-        <a class="btn btn-outline" href="#/home">← Home</a>
+        <a class="btn btn-outline" href="#/lobby" data-i18n="ui.games">Games</a>
+        <a class="btn btn-outline" href="#/home" data-i18n="ui.home_2">← Home</a>
       </div>
     </div>
     <div id="season-body">
-      <div class="season-card"><p class="hint">Loading the season pass…</p></div>
+      <div class="season-card"><p class="hint" data-i18n="ui.loading_the_season_pass">Loading the season pass…</p></div>
     </div>
   </section>
 
@@ -632,25 +634,25 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <section class="events-page" id="events-page" hidden>
     <div class="lobby-head">
       <div>
-        <h2>Live events</h2>
-        <p class="hint">A server-side calendar of coin events. Boosts never change game payouts. Rewards have no cash value. Times are Australia/Perth.</p>
+        <h2 data-i18n="ui.live_events">Live events</h2>
+        <p class="hint" data-i18n="ui.a_server_side_calendar_of_coin">A server-side calendar of coin events. Boosts never change game payouts. Rewards have no cash value. Times are Australia/Perth.</p>
       </div>
       <div class="lobby-head-actions">
-        <a class="btn btn-outline" href="#/lobby">Games</a>
-        <a class="btn btn-outline" href="#/home">← Home</a>
+        <a class="btn btn-outline" href="#/lobby" data-i18n="ui.games">Games</a>
+        <a class="btn btn-outline" href="#/home" data-i18n="ui.home_2">← Home</a>
       </div>
     </div>
     <div id="events-body">
-      <div class="events-card"><p class="hint">Loading live events…</p></div>
+      <div class="events-card"><p class="hint" data-i18n="ui.loading_live_events">Loading live events…</p></div>
     </div>
   </section>
 
   <!-- Full-screen table / game stage -->
   <section class="game-stage" id="game-stage" hidden>
     <div class="stage-head">
-      <a class="btn btn-outline" href="#/lobby" id="btn-stage-back">← Games</a>
-      <h2 id="stage-title">Game</h2>
-      <div class="stage-balance"><small>COINS</small><strong data-bind="coins">0</strong></div>
+      <a class="btn btn-outline" href="#/lobby" id="btn-stage-back" data-i18n="ui.games_2">← Games</a>
+      <h2 id="stage-title" data-i18n="ui.game">Game</h2>
+      <div class="stage-balance"><small data-i18n="ui.coins">COINS</small><strong data-bind="coins">0</strong></div>
     </div>
     <div class="stage-body" id="stage-body"></div>
   </section>
@@ -660,18 +662,18 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="modal-backdrop" data-close="info"></div>
     <div class="modal-card wide" role="dialog" aria-labelledby="info-title">
       <header>
-        <h2 id="info-title">Game info</h2>
-        <button class="icon-btn" type="button" data-close="info" aria-label="Close">✕</button>
+        <h2 id="info-title" data-i18n="ui.game_info">Game info</h2>
+        <button class="icon-btn" type="button" data-close="info" aria-label="Close" data-i18n-attr="aria-label:ui.close">✕</button>
       </header>
       <div class="tabs" id="info-tabs">
-        <button type="button" class="active" data-tab="pays">Paytable</button>
-        <button type="button" data-tab="lines" id="tab-lines-btn">Paylines</button>
-        <button type="button" data-tab="minis">Mini games</button>
-        <button type="button" data-tab="features">Features</button>
+        <button type="button" class="active" data-tab="pays" data-i18n="ui.paytable">Paytable</button>
+        <button type="button" data-tab="lines" id="tab-lines-btn" data-i18n="ui.paylines">Paylines</button>
+        <button type="button" data-tab="minis" data-i18n="ui.mini_games">Mini games</button>
+        <button type="button" data-tab="features" data-i18n="ui.features">Features</button>
       </div>
       <div class="modal-body scroll">
         <div class="tab" data-tab="pays"><p class="hint" id="pays-hint"></p><div class="pay-grid" id="pay-grid"></div></div>
-        <div class="tab" data-tab="lines" hidden><p class="hint" id="lines-hint">Wins pay left to right on active lines, starting from reel 1. Only the highest win per line is paid.</p><div class="lines-grid" id="lines-grid"></div></div>
+        <div class="tab" data-tab="lines" hidden><p class="hint" id="lines-hint" data-i18n="ui.wins_pay_left_to_right_on">Wins pay left to right on active lines, starting from reel 1. Only the highest win per line is paid.</p><div class="lines-grid" id="lines-grid"></div></div>
         <div class="tab" data-tab="minis" hidden><div id="minis-info"></div></div>
         <div class="tab" data-tab="features" hidden><div id="features"></div></div>
       </div>
@@ -682,20 +684,20 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <div class="modal" id="modal-gamble" hidden>
     <div class="modal-backdrop"></div>
     <div class="modal-card gamble-card" role="dialog" aria-labelledby="gamble-title">
-      <header><h2 id="gamble-title">Gamble · Double up</h2></header>
+      <header><h2 id="gamble-title" data-i18n="ui.gamble_double_up">Gamble · Double up</h2></header>
       <div class="modal-body">
         <div class="gamble-meters">
-          <div><small>GAMBLE AMOUNT</small><strong id="g-stake">0</strong></div>
-          <div><small>WIN TO</small><strong id="g-to">0</strong></div>
+          <div><small data-i18n="ui.gamble_amount">GAMBLE AMOUNT</small><strong id="g-stake">0</strong></div>
+          <div><small data-i18n="ui.win_to">WIN TO</small><strong id="g-to">0</strong></div>
         </div>
         <div class="card-stage"><div class="playing-card" id="g-card"><div class="card-back"></div><div class="card-face" id="g-face"></div></div></div>
         <div class="g-history" id="g-history"></div>
-        <p class="hint center" id="g-msg">Pick a colour. Red or black — 50/50.</p>
+        <p class="hint center" id="g-msg" data-i18n="ui.pick_a_colour_red_or_black">Pick a colour. Red or black — 50/50.</p>
         <div class="gamble-actions">
-          <button id="g-red" class="btn g-red" type="button">RED</button>
-          <button id="g-black" class="btn g-black" type="button">BLACK</button>
+          <button id="g-red" class="btn g-red" type="button" data-i18n="ui.red">RED</button>
+          <button id="g-black" class="btn g-black" type="button" data-i18n="ui.black">BLACK</button>
         </div>
-        <button id="g-collect" class="btn btn-gold btn-block" type="button">COLLECT</button>
+        <button id="g-collect" class="btn btn-gold btn-block" type="button" data-i18n="ui.collect">COLLECT</button>
       </div>
     </div>
   </div>
@@ -704,12 +706,12 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <div class="modal mini" id="modal-mini" hidden>
     <div class="modal-backdrop"></div>
     <div class="mini-card" id="mini-card" role="dialog" aria-labelledby="mini-title">
-      <div class="mini-badge" id="mini-badge">MYSTERY BONUS</div>
-      <div class="mini-title" id="mini-title">CRYSTAL PICK</div>
+      <div class="mini-badge" id="mini-badge" data-i18n="ui.mystery_bonus">MYSTERY BONUS</div>
+      <div class="mini-title" id="mini-title" data-i18n="ui.crystal_pick">CRYSTAL PICK</div>
       <div class="mini-sub" id="mini-sub"></div>
       <div class="mini-stage" id="mini-stage"></div>
-      <div class="mini-total"><small>BONUS WIN</small><b id="mini-total">0</b></div>
-      <button class="btn btn-gold btn-block" id="mini-btn" type="button">START</button>
+      <div class="mini-total"><small data-i18n="ui.bonus_win">BONUS WIN</small><b id="mini-total">0</b></div>
+      <button class="btn btn-gold btn-block" id="mini-btn" type="button" data-i18n="ui.start">START</button>
     </div>
   </div>
 
@@ -717,20 +719,20 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <div class="modal" id="modal-auto" hidden>
     <div class="modal-backdrop" data-close="auto"></div>
     <div class="modal-card" role="dialog" aria-labelledby="auto-title">
-      <header><h2 id="auto-title">Auto spin</h2><button class="icon-btn" type="button" data-close="auto" aria-label="Close">✕</button></header>
+      <header><h2 id="auto-title" data-i18n="ui.auto_spin">Auto spin</h2><button class="icon-btn" type="button" data-close="auto" aria-label="Close" data-i18n-attr="aria-label:ui.close">✕</button></header>
       <div class="modal-body">
-        <label>Number of spins</label>
+        <label data-i18n="ui.number_of_spins">Number of spins</label>
         <div class="seg seg-5" id="auto-count">
           <button type="button" data-count="10">10</button><button type="button" data-count="25" class="active">25</button>
           <button type="button" data-count="50">50</button><button type="button" data-count="100">100</button>
           <button type="button" data-count="Infinity">∞</button>
         </div>
-        <label class="check"><input type="checkbox" id="auto-stop-bonus" checked /> Stop when free spins or a mini game trigger</label>
-        <label class="check"><input type="checkbox" id="auto-stop-bigwin" checked /> Stop on a big win (15× total bet or more)</label>
-        <label class="check"><input type="checkbox" id="auto-stop-balance-on" /> Stop if balance drops below</label>
-        <input id="auto-stop-balance" type="number" min="0" step="1" placeholder="e.g. 5000 coins" />
-        <label class="check"><input type="checkbox" id="auto-turbo" /> Turbo (fast reels)</label>
-        <button id="auto-start" class="btn btn-primary btn-block" type="button">Start auto spin</button>
+        <label class="check"><input type="checkbox" id="auto-stop-bonus" checked /> <span data-i18n="ui.stop_when_free_spins_or_a">Stop when free spins or a mini game trigger</span></label>
+        <label class="check"><input type="checkbox" id="auto-stop-bigwin" checked /> <span data-i18n="ui.stop_on_a_big_win_15">Stop on a big win (15× total bet or more)</span></label>
+        <label class="check"><input type="checkbox" id="auto-stop-balance-on" /> <span data-i18n="ui.stop_if_balance_drops_below">Stop if balance drops below</span></label>
+        <input id="auto-stop-balance" type="number" min="0" step="1" placeholder="e.g. 5000 coins" data-i18n-attr="placeholder:ui.e_g_5000_coins" />
+        <label class="check"><input type="checkbox" id="auto-turbo" /> <span data-i18n="ui.turbo_fast_reels">Turbo (fast reels)</span></label>
+        <button id="auto-start" class="btn btn-primary btn-block" type="button" data-i18n="ui.start_auto_spin">Start auto spin</button>
       </div>
     </div>
   </div>
@@ -741,47 +743,47 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="modal-backdrop" data-close="prizes"></div>
     <div class="modal-card wide prizes-card" role="dialog" aria-labelledby="prizes-title">
       <header>
-        <h2 id="prizes-title">Prizes</h2>
-        <button class="icon-btn" type="button" data-close="prizes" aria-label="Close">✕</button>
+        <h2 id="prizes-title" data-i18n="ui.prizes">Prizes</h2>
+        <button class="icon-btn" type="button" data-close="prizes" aria-label="Close" data-i18n-attr="aria-label:ui.close">✕</button>
       </header>
       <div class="tabs" id="prizes-tabs">
-        <button type="button" data-ptab="trophies" class="active">Trophies</button>
-        <button type="button" data-ptab="missions">Missions</button>
-        <button type="button" data-ptab="leaders">Leaders</button>
-        <button type="button" data-ptab="themes">Themes</button>
+        <button type="button" data-ptab="trophies" class="active" data-i18n="ui.trophies">Trophies</button>
+        <button type="button" data-ptab="missions" data-i18n="ui.missions">Missions</button>
+        <button type="button" data-ptab="leaders" data-i18n="ui.leaders">Leaders</button>
+        <button type="button" data-ptab="themes" data-i18n="ui.themes">Themes</button>
       </div>
       <div class="modal-body scroll">
-        <p class="legal-note" id="prize-legal">All in-game prizes are for entertainment only. Trophies, themes, badges and bonus coins have no cash or real-world value and cannot be redeemed for money or prizes.</p>
+        <p class="legal-note" id="prize-legal" data-i18n="ui.all_in_game_prizes_are_for">All in-game prizes are for entertainment only. Trophies, themes, badges and bonus coins have no cash or real-world value and cannot be redeemed for money or prizes.</p>
         <section class="ptab" data-ptab="trophies">
           <form class="nick-row" id="nick-form">
-            <label for="nickname">Player name</label>
-            <input id="nickname" name="nickname" maxlength="16" autocomplete="off" placeholder="Your nickname" />
-            <button type="submit" class="btn btn-gold" id="btn-nick-save">Save</button>
+            <label for="nickname" data-i18n="ui.player_name">Player name</label>
+            <input id="nickname" name="nickname" maxlength="16" autocomplete="off" placeholder="Your nickname" data-i18n-attr="placeholder:ui.your_nickname" />
+            <button type="submit" class="btn btn-gold" id="btn-nick-save" data-i18n="ui.save">Save</button>
           </form>
-          <p class="hint">2–16 letters or numbers. This name appears on leaderboards.</p>
+          <p class="hint" data-i18n="ui.2_16_letters_or_numbers_this">2–16 letters or numbers. This name appears on leaderboards.</p>
           <div class="trophy-grid" id="trophy-grid"></div>
         </section>
         <section class="ptab" data-ptab="missions" hidden>
-          <p class="hint">Three daily missions (Australia/Perth). Claim virtual coin or cosmetic rewards once each.</p>
+          <p class="hint" data-i18n="ui.three_daily_missions_australia_perth_claim">Three daily missions (Australia/Perth). Claim virtual coin or cosmetic rewards once each.</p>
           <div class="mission-list" id="mission-list"></div>
         </section>
         <section class="ptab" data-ptab="leaders" hidden>
           <div class="leader-controls">
             <div class="seg" id="lb-period">
-              <button type="button" data-period="daily" class="active">Daily</button>
-              <button type="button" data-period="weekly">Weekly</button>
+              <button type="button" data-period="daily" class="active" data-i18n="ui.daily_2">Daily</button>
+              <button type="button" data-period="weekly" data-i18n="ui.weekly">Weekly</button>
             </div>
             <div class="seg" id="lb-board">
-              <button type="button" data-board="biggest" class="active">Biggest win</button>
-              <button type="button" data-board="total">Total won</button>
+              <button type="button" data-board="biggest" class="active" data-i18n="ui.biggest_win">Biggest win</button>
+              <button type="button" data-board="total" data-i18n="ui.total_won">Total won</button>
             </div>
           </div>
-          <p class="hint" id="lb-hint">Top 3 at the end of each Perth day or week earn bonus coins and an exclusive badge. Coins only — no cash value.</p>
+          <p class="hint" id="lb-hint" data-i18n="ui.top_3_at_the_end_of">Top 3 at the end of each Perth day or week earn bonus coins and an exclusive badge. Coins only — no cash value.</p>
           <ol class="leader-list" id="leader-list"></ol>
           <p class="hint" id="lb-me"></p>
         </section>
         <section class="ptab" data-ptab="themes" hidden>
-          <p class="hint">Unlock extra reel skins as you level up. Crystal is yours from the start.</p>
+          <p class="hint" data-i18n="ui.unlock_extra_reel_skins_as_you">Unlock extra reel skins as you level up. Crystal is yours from the start.</p>
           <div class="theme-grid" id="theme-grid"></div>
         </section>
       </div>
@@ -791,7 +793,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <div class="trophy-toast" id="trophy-toast" hidden>
     <div class="trophy-toast-inner">
       <div class="trophy-toast-icon" id="trophy-toast-icon">🏆</div>
-      <div class="trophy-toast-kicker">TROPHY UNLOCKED</div>
+      <div class="trophy-toast-kicker" data-i18n="ui.trophy_unlocked">TROPHY UNLOCKED</div>
       <div class="trophy-toast-title" id="trophy-toast-title"></div>
       <div class="trophy-toast-sub" id="trophy-toast-sub"></div>
     </div>
@@ -802,12 +804,12 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="modal-backdrop" data-close="shop"></div>
     <div class="modal-card wide" role="dialog" aria-labelledby="shop-title">
       <header>
-        <h2 id="shop-title">Buy Coins</h2>
-        <button class="icon-btn" type="button" data-close="shop" aria-label="Close">✕</button>
+        <h2 id="shop-title" data-i18n="ui.buy_coins">Buy Coins</h2>
+        <button class="icon-btn" type="button" data-close="shop" aria-label="Close" data-i18n-attr="aria-label:ui.close">✕</button>
       </header>
       <div class="modal-body">
-        <p class="legal-note" id="shop-legal">Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Practice or success at social casino gaming does not imply future success at real money gambling. Coins have no real-world value and cannot be redeemed. 18+ only.</p>
-        <p class="hint" id="shop-hint">TEST MODE. Web coin packs use Stripe test card 4242 4242 4242 4242. On a future Android app, coin packs will use Google Play Billing only. You can also claim free daily and hourly coins — buying is never required to play.</p>
+        <p class="legal-note" id="shop-legal" data-i18n="shop.legal">Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Coins have no real-world value and cannot be redeemed. Practice or success at social casino gaming does not imply future success at real money gambling. Crystal Casino is a social casino for entertainment. 18+ only. You must be 18 or older to play.</p>
+        <p class="hint" id="shop-hint" data-i18n="ui.test_mode_web_coin_packs_use">TEST MODE. Web coin packs use Stripe test card 4242 4242 4242 4242. On a future Android app, coin packs will use Google Play Billing only. You can also claim free daily and hourly coins — buying is never required to play.</p>
         <div class="pack-grid" id="pack-grid"></div>
         <p class="modal-note" id="shop-note"></p>
       </div>
@@ -821,12 +823,12 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="celebrate-burst" aria-hidden="true"></div>
     <div class="celebrate-panel">
       <div class="celebrate-inner">
-        <div class="celebrate-kicker" id="celebrate-kicker">GREEN TEA</div>
-        <div class="celebrate-title" id="celebrate-title">BIG WIN</div>
+        <div class="celebrate-kicker" id="celebrate-kicker" data-i18n="ui.green_tea">GREEN TEA</div>
+        <div class="celebrate-title" id="celebrate-title" data-i18n="ui.big_win">BIG WIN</div>
         <div class="celebrate-amount" id="celebrate-amount"></div>
         <div class="celebrate-sub" id="celebrate-sub"></div>
-        <div class="celebrate-legal">A social-casino win — coins have no cash value</div>
-        <div class="celebrate-hint">Tap to continue</div>
+        <div class="celebrate-legal" data-i18n="ui.a_social_casino_win_coins_have">A social-casino win — coins have no cash value</div>
+        <div class="celebrate-hint" data-i18n="ui.tap_to_continue">Tap to continue</div>
       </div>
     </div>
   </div>
@@ -835,7 +837,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   <div class="sting" id="sting" hidden>
     <div class="sting-rays" aria-hidden="true"></div>
     <div class="sting-inner">
-      <div class="sting-kicker" id="sting-kicker">FEATURE</div>
+      <div class="sting-kicker" id="sting-kicker" data-i18n="ui.feature">FEATURE</div>
       <div class="sting-title" id="sting-title"></div>
       <div class="sting-mult" id="sting-mult" hidden></div>
       <div class="sting-sub" id="sting-sub"></div>
@@ -848,37 +850,37 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="celebrate-rays" aria-hidden="true"></div>
     <div class="celebrate-panel">
       <div class="celebrate-inner">
-        <div class="celebrate-kicker">CRYSTAL HOPPER</div>
-        <div class="celebrate-title">LEVEL UP</div>
+        <div class="celebrate-kicker" data-i18n="ui.crystal_hopper">CRYSTAL HOPPER</div>
+        <div class="celebrate-title" data-i18n="ui.level_up">LEVEL UP</div>
         <div class="celebrate-amount" id="level-up-val">2</div>
-        <div class="celebrate-sub">Keep spinning, crystal hopper</div>
-        <p class="celebrate-legal">A social-casino milestone — coins have no cash value</p>
-        <div class="celebrate-hint">TAP TO CONTINUE</div>
+        <div class="celebrate-sub" data-i18n="ui.keep_spinning_crystal_hopper">Keep spinning, crystal hopper</div>
+        <p class="celebrate-legal" data-i18n="ui.a_social_casino_milestone_coins_have">A social-casino milestone — coins have no cash value</p>
+        <div class="celebrate-hint" data-i18n="ui.tap_to_continue_2">TAP TO CONTINUE</div>
       </div>
     </div>
   </div>
 
-  <nav class="bottom-nav" aria-label="Main">
+  <nav class="bottom-nav" aria-label="Main" data-i18n-attr="aria-label:ui.main">
     <a href="#/home" data-nav="home" id="bnav-home">
-      <span class="bnav-ic" aria-hidden="true">⌂</span><span>Home</span>
+      <span class="bnav-ic" aria-hidden="true">⌂</span><span data-i18n="ui.home">Home</span>
     </a>
     <a href="#/lobby" data-nav="lobby" id="bnav-games">
-      <span class="bnav-ic" aria-hidden="true">◆</span><span>Games</span>
+      <span class="bnav-ic" aria-hidden="true">◆</span><span data-i18n="ui.games">Games</span>
     </a>
     <button type="button" class="js-prizes" data-nav="prizes" id="bnav-prizes">
-      <span class="bnav-ic" aria-hidden="true">★</span><span>Prizes</span>
+      <span class="bnav-ic" aria-hidden="true">★</span><span data-i18n="ui.prizes">Prizes</span>
     </button>
     <button type="button" class="js-shop" data-nav="shop" id="bnav-shop">
-      <span class="bnav-ic" aria-hidden="true">+</span><span>Shop</span>
+      <span class="bnav-ic" aria-hidden="true">+</span><span data-i18n="ui.shop">Shop</span>
     </button>
   </nav>
 
   <footer class="site-footer">
-    <p id="footer-legal">Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Coins have no real-world value and cannot be redeemed. 18+ only.</p>
-    <p id="footer-simulated">Practice or success at social casino gaming does not imply future success at real money gambling.</p>
-    <p id="footer-responsible">Play for fun. This is a social casino, not real-money gambling. If you need a break, step away. 18+ only. DEMO · TEST MODE.</p>
-    <p id="footer-rp-link"><a href="/responsible-play">Responsible play: reminders and taking a break</a></p>
-    <p id="footer-privacy">Signed-in accounts store your Google name, email, avatar and game progress. You can review or delete this from your profile. <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a>.</p>
+    <p id="footer-legal" data-i18n="footer.legal">Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Coins have no real-world value and cannot be redeemed. 18+ only.</p>
+    <p id="footer-simulated" data-i18n="legal.simulated">Practice or success at social casino gaming does not imply future success at real money gambling.</p>
+    <p id="footer-responsible" data-i18n="footer.responsible">Play for fun. This is a social casino, not real-money gambling. If you need a break, step away. 18+ only. DEMO · TEST MODE.</p>
+    <p id="footer-rp-link"><a href="/responsible-play" data-i18n="footer.rp_link">Responsible play: reminders and taking a break</a></p>
+    <p id="footer-privacy" data-i18n-html="footer.privacy">Signed-in accounts store your Google name, email, avatar and game progress. You can review or delete this from your profile. <a href="/privacy" data-i18n="ui.privacy_policy">Privacy Policy</a> · <a href="/terms" data-i18n="ui.terms_of_use">Terms of Use</a>.</p>
   </footer>
 
   <!-- First-time tutorial (skippable coach marks) -->
@@ -886,12 +888,12 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="tut-dim" aria-hidden="true"></div>
     <div class="tut-spot" id="tut-spot" aria-hidden="true"></div>
     <div class="tut-card" id="tut-card" role="dialog" aria-labelledby="tut-title" aria-modal="true">
-      <p class="tut-kicker" id="tut-kicker">TUTORIAL</p>
-      <h2 id="tut-title">Welcome</h2>
+      <p class="tut-kicker" id="tut-kicker" data-i18n="ui.tutorial">TUTORIAL</p>
+      <h2 id="tut-title" data-i18n="ui.welcome">Welcome</h2>
       <p id="tut-body"></p>
       <div class="tut-actions">
-        <button type="button" class="btn btn-outline" id="tut-skip">Skip</button>
-        <button type="button" class="btn btn-gold" id="tut-next">Next</button>
+        <button type="button" class="btn btn-outline" id="tut-skip" data-i18n="ui.skip">Skip</button>
+        <button type="button" class="btn btn-gold" id="tut-next" data-i18n="ui.next">Next</button>
       </div>
     </div>
   </div>
@@ -902,23 +904,23 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="modal-card age-card" role="dialog" aria-labelledby="age-title" aria-modal="true">
       <div class="modal-body">
         <div class="age-badge">18+</div>
-        <h2 id="age-title">Are you 18 or older?</h2>
-        <p>Crystal Casino is a social casino for entertainment. You must be 18 or older to play.</p>
-        <p>Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Coins have no real-world value and cannot be redeemed.</p>
-        <p id="age-simulated">Practice or success at social casino gaming does not imply future success at real money gambling.</p>
-        <p class="hint">Play for fun. This is not real-money gambling. If you need a break, step away.</p>
-        <p class="legal-links">By continuing you also agree to our <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy Policy</a>.</p>
+        <h2 id="age-title" data-i18n="age.title">Are you 18 or older?</h2>
+        <p data-i18n="age.intro">Crystal Casino is a social casino for entertainment. You must be 18 or older to play.</p>
+        <p data-i18n="age.coins">Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes. Coins have no real-world value and cannot be redeemed.</p>
+        <p id="age-simulated" data-i18n="legal.simulated">Practice or success at social casino gaming does not imply future success at real money gambling.</p>
+        <p class="hint" data-i18n="age.hint">Play for fun. This is not real-money gambling. If you need a break, step away.</p>
+        <p class="legal-links" data-i18n-html="age.legal_links">By continuing you also agree to our <a href="/terms" data-i18n="ui.terms_of_use">Terms of Use</a> and <a href="/privacy" data-i18n="ui.privacy_policy">Privacy Policy</a>.</p>
         <div class="age-actions">
-          <button id="age-yes" class="btn btn-gold" type="button">I am 18 or older</button>
-          <button id="age-no" class="btn btn-outline" type="button">Leave</button>
+          <button id="age-yes" class="btn btn-gold" type="button" data-i18n="age.yes">I am 18 or older</button>
+          <button id="age-no" class="btn btn-outline" type="button" data-i18n="age.leave">Leave</button>
         </div>
       </div>
     </div>
   </div>
   <div class="age-blocked" id="age-blocked" hidden>
     <div>
-      <h2>18+ only</h2>
-      <p>You must be 18 or older to play Crystal Casino.</p>
+      <h2 data-i18n="age.blocked_title">18+ only</h2>
+      <p data-i18n="age.blocked_body">You must be 18 or older to play Crystal Casino.</p>
     </div>
   </div>
 
@@ -926,11 +928,11 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="modal-backdrop" data-close="signin"></div>
     <div class="modal-card" role="dialog" aria-labelledby="signin-title" aria-modal="true">
       <div class="modal-body">
-        <h2 id="signin-title">Sign in</h2>
-        <p>Use Google to save your coins, VIP, trophies and bonuses across devices. Coins have no cash value.</p>
+        <h2 id="signin-title" data-i18n="ui.sign_in">Sign in</h2>
+        <p data-i18n="ui.use_google_to_save_your_coins">Use Google to save your coins, VIP, trophies and bonuses across devices. Coins have no cash value.</p>
         <div class="google-slot" id="google-btn-modal"></div>
-        <p class="hint" id="signin-unavailable" hidden>Google sign-in is not configured. You can keep playing as a guest.</p>
-        <button type="button" class="btn btn-outline" data-close="signin" id="btn-signin-cancel">Not now</button>
+        <p class="hint" id="signin-unavailable" hidden data-i18n="ui.google_sign_in_is_not_configured_2">Google sign-in is not configured. You can keep playing as a guest.</p>
+        <button type="button" class="btn btn-outline" data-close="signin" id="btn-signin-cancel" data-i18n="ui.not_now">Not now</button>
       </div>
     </div>
   </div>
@@ -938,12 +940,12 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="modal-backdrop" data-close="merge"></div>
     <div class="modal-card" role="dialog" aria-labelledby="merge-title" aria-modal="true">
       <div class="modal-body">
-        <h2 id="merge-title">Add progress from this device?</h2>
-        <p>We found guest progress on this device. You can add it to your account once. Bonuses already claimed on either side stay claimed, and coin-pack purchases are not credited twice.</p>
+        <h2 id="merge-title" data-i18n="ui.add_progress_from_this_device">Add progress from this device?</h2>
+        <p data-i18n="ui.we_found_guest_progress_on_this">We found guest progress on this device. You can add it to your account once. Bonuses already claimed on either side stay claimed, and coin-pack purchases are not credited twice.</p>
         <div class="merge-compare" id="merge-compare"></div>
         <div class="age-actions">
-          <button type="button" class="btn btn-gold" id="btn-merge-yes">Add device progress</button>
-          <button type="button" class="btn btn-outline" id="btn-merge-no">Not now</button>
+          <button type="button" class="btn btn-gold" id="btn-merge-yes" data-i18n="ui.add_device_progress">Add device progress</button>
+          <button type="button" class="btn btn-outline" id="btn-merge-no" data-i18n="ui.not_now">Not now</button>
         </div>
       </div>
     </div>
@@ -952,11 +954,11 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="modal-backdrop" data-close="delete"></div>
     <div class="modal-card" role="dialog" aria-labelledby="delete-title" aria-modal="true">
       <div class="modal-body">
-        <h2 id="delete-title">Delete your account?</h2>
-        <p>This permanently deletes your account and game progress. Coins have no cash value. This cannot be undone.</p>
+        <h2 id="delete-title" data-i18n="ui.delete_your_account">Delete your account?</h2>
+        <p data-i18n="ui.this_permanently_deletes_your_account_and_2">This permanently deletes your account and game progress. Coins have no cash value. This cannot be undone.</p>
         <div class="age-actions">
-          <button type="button" class="btn btn-outline btn-danger" id="btn-delete-yes">Delete account</button>
-          <button type="button" class="btn btn-gold" id="btn-delete-no">Keep account</button>
+          <button type="button" class="btn btn-outline btn-danger" id="btn-delete-yes" data-i18n="ui.delete_account">Delete account</button>
+          <button type="button" class="btn btn-gold" id="btn-delete-no" data-i18n="ui.keep_account">Keep account</button>
         </div>
       </div>
     </div>
@@ -966,78 +968,89 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="modal-backdrop" data-close="settings"></div>
     <div class="modal-card" role="dialog" aria-labelledby="settings-title" aria-modal="true">
       <div class="modal-body">
-        <h2 id="settings-title">Settings</h2>
+        <h2 id="settings-title" data-i18n="ui.settings">Settings</h2>
+        <div class="settings-row settings-row-select">
+          <label for="set-language" data-i18n="lang.name">Language</label>
+          <select id="set-language" aria-label="Language" data-i18n-attr="aria-label:lang.name">
+            <option value="auto" data-i18n="lang.auto">Automatic (device language)</option>
+            <option value="en" lang="en">English</option>
+            <option value="es" lang="es">Español</option>
+            <option value="pt-BR" lang="pt-BR">Português (Brasil)</option>
+            <option value="de" lang="de">Deutsch</option>
+          </select>
+        </div>
+        <p class="hint graphics-hint" data-i18n="lang.hint">Changes the language of the app. The page reloads to apply it.</p>
         <div class="settings-row">
-          <label for="set-master">Master volume</label>
+          <label for="set-master" data-i18n="ui.master_volume">Master volume</label>
           <input id="set-master" type="range" min="0" max="100" step="1" value="70" />
         </div>
         <div class="settings-row">
-          <label for="set-sfx">Sound effects</label>
+          <label for="set-sfx" data-i18n="ui.sound_effects">Sound effects</label>
           <input id="set-sfx" class="switch" type="checkbox" checked />
         </div>
         <div class="settings-row">
-          <label for="set-music">Music</label>
+          <label for="set-music" data-i18n="ui.music">Music</label>
           <input id="set-music" class="switch" type="checkbox" checked />
         </div>
         <div class="settings-row">
-          <label for="set-ambience">Table ambience</label>
+          <label for="set-ambience" data-i18n="ui.table_ambience">Table ambience</label>
           <input id="set-ambience" class="switch" type="checkbox" />
         </div>
-        <p class="hint" id="settings-ambience-hint">A quiet room tone under the games, off by default. It follows the Music volume and mute.</p>
+        <p class="hint" id="settings-ambience-hint" data-i18n="ui.a_quiet_room_tone_under_the">A quiet room tone under the games, off by default. It follows the Music volume and mute.</p>
         <div class="settings-row">
-          <label for="set-haptics">Haptic feedback</label>
+          <label for="set-haptics" data-i18n="ui.haptic_feedback">Haptic feedback</label>
           <input id="set-haptics" class="switch" type="checkbox" checked />
         </div>
         <div class="settings-row">
-          <label for="set-reduce">Reduce effects</label>
+          <label for="set-reduce" data-i18n="ui.reduce_effects">Reduce effects</label>
           <input id="set-reduce" class="switch" type="checkbox" />
         </div>
-        <p class="hint" id="settings-reduce-hint">Turns off extra motion, particles and parallax. Your device setting for reduced motion is also respected.</p>
+        <p class="hint" id="settings-reduce-hint" data-i18n="ui.turns_off_extra_motion_particles_and">Turns off extra motion, particles and parallax. Your device setting for reduced motion is also respected.</p>
         <div class="settings-row settings-row-select">
-          <label for="set-art">Art style</label>
-          <select id="set-art" aria-label="Art style">
-            <option value="auto">Automatic</option>
-            <option value="premium">Premium (current)</option>
-            <option value="flat">Crystal flat (V12)</option>
+          <label for="set-art" data-i18n="ui.art_style">Art style</label>
+          <select id="set-art" aria-label="Art style" data-i18n-attr="aria-label:ui.art_style">
+            <option value="auto" data-i18n="ui.automatic">Automatic</option>
+            <option value="premium" data-i18n="ui.premium_current">Premium (current)</option>
+            <option value="flat" data-i18n="ui.crystal_flat_v12">Crystal flat (V12)</option>
           </select>
         </div>
-        <p class="hint" id="art-hint">Cards, chips, slot gems and table felt. Automatic is Premium, and Crystal flat on the Low graphics preset or with Data Saver. Applies from the next round.</p>
+        <p class="hint" id="art-hint" data-i18n="ui.cards_chips_slot_gems_and_table">Cards, chips, slot gems and table felt. Automatic is Premium, and Crystal flat on the Low graphics preset or with Data Saver. Applies from the next round.</p>
         <div class="settings-row">
-          <label for="set-showcase">3D gem showcase</label>
+          <label for="set-showcase" data-i18n="ui.3d_gem_showcase">3D gem showcase</label>
           <input id="set-showcase" class="switch" type="checkbox" checked />
         </div>
-        <p class="hint" id="showcase-hint">A small decorative 3D preview under Crystal Slots, only after a spin that paid more than the stake. It is not a result display. Off on the Low preset, Data Saver and reduced motion.</p>
+        <p class="hint" id="showcase-hint" data-i18n="ui.a_small_decorative_3d_preview_under">A small decorative 3D preview under Crystal Slots, only after a spin that paid more than the stake. It is not a result display. Off on the Low preset, Data Saver and reduced motion.</p>
         <section class="casino-graphics-settings" aria-labelledby="graphics-title">
-          <h3 id="graphics-title">Graphics quality</h3>
-          <select id="set-graphics" aria-label="Graphics quality">
-            <option value="auto">Auto (recommended)</option>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-            <option value="ultra">Ultra</option>
+          <h3 id="graphics-title" data-i18n="ui.graphics_quality">Graphics quality</h3>
+          <select id="set-graphics" aria-label="Graphics quality" data-i18n-attr="aria-label:ui.graphics_quality">
+            <option value="auto" data-i18n="ui.auto_recommended">Auto (recommended)</option>
+            <option value="low" data-i18n="ui.low">Low</option>
+            <option value="medium" data-i18n="ui.medium">Medium</option>
+            <option value="high" data-i18n="ui.high">High</option>
+            <option value="ultra" data-i18n="ui.ultra">Ultra</option>
           </select>
-          <p class="hint graphics-hint" id="graphics-hint">For the 3D roulette wheel. Higher settings add photographic textures, reflections, bloom and ambient occlusion.</p>
+          <p class="hint graphics-hint" id="graphics-hint" data-i18n="ui.for_the_3d_roulette_wheel_higher">For the 3D roulette wheel. Higher settings add photographic textures, reflections, bloom and ambient occlusion.</p>
           <div class="graphics-stats" id="graphics-stats" aria-live="off"></div>
         </section>
         <section class="casino-graphics-settings responsible-settings" aria-labelledby="rp-title" id="rp-settings">
-          <h3 id="rp-title">Responsible play</h3>
-          <label for="set-reminder" class="rp-label">Session reminder</label>
-          <select id="set-reminder" aria-label="Session reminder">
-            <option value="30">After 30 minutes</option>
-            <option value="60" selected>After 60 minutes</option>
-            <option value="120">After 2 hours</option>
-            <option value="0">Off</option>
+          <h3 id="rp-title" data-i18n="ui.responsible_play">Responsible play</h3>
+          <label for="set-reminder" class="rp-label" data-i18n="ui.session_reminder">Session reminder</label>
+          <select id="set-reminder" aria-label="Session reminder" data-i18n-attr="aria-label:ui.session_reminder">
+            <option value="30" data-i18n="ui.after_30_minutes">After 30 minutes</option>
+            <option value="60" selected data-i18n="ui.after_60_minutes">After 60 minutes</option>
+            <option value="120" data-i18n="ui.after_2_hours">After 2 hours</option>
+            <option value="0" data-i18n="ui.off">Off</option>
           </select>
-          <p class="hint graphics-hint">An optional check-in showing how long you have played and your coin result for the session. Saved to your player profile.</p>
+          <p class="hint graphics-hint" data-i18n="ui.an_optional_check_in_showing_how">An optional check-in showing how long you have played and your coin result for the session. Saved to your player profile.</p>
           <div class="settings-row rp-break-row">
-            <label for="set-break">Take a break</label>
+            <label for="set-break" data-i18n="ui.take_a_break">Take a break</label>
             <input id="set-break" class="switch" type="checkbox" />
           </div>
-          <p class="hint graphics-hint" id="rp-break-status" role="status" aria-live="polite">Pause games, the coin shop and free bonuses for 24 hours or 7 days. A break cannot be cancelled early.</p>
-          <button type="button" class="btn btn-outline rp-extend" id="rp-extend" hidden>Extend break</button>
-          <p class="hint graphics-hint"><a href="/responsible-play">Responsible play information</a></p>
+          <p class="hint graphics-hint" id="rp-break-status" role="status" aria-live="polite" data-i18n="ui.pause_games_the_coin_shop_and">Pause games, the coin shop and free bonuses for 24 hours or 7 days. A break cannot be cancelled early.</p>
+          <button type="button" class="btn btn-outline rp-extend" id="rp-extend" hidden data-i18n="ui.extend_break">Extend break</button>
+          <p class="hint graphics-hint"><a href="/responsible-play" data-i18n="ui.responsible_play_information">Responsible play information</a></p>
         </section>
-        <button type="button" class="btn btn-gold" id="btn-settings-done">Done</button>
+        <button type="button" class="btn btn-gold" id="btn-settings-done" data-i18n="ui.done">Done</button>
       </div>
     </div>
   </div>
@@ -1045,15 +1058,15 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="modal-backdrop"></div>
     <div class="modal-card" role="dialog" aria-labelledby="pt-reminder-title" aria-describedby="pt-reminder-text" aria-modal="true">
       <div class="modal-body">
-        <h2 id="pt-reminder-title">Time check</h2>
+        <h2 id="pt-reminder-title" data-i18n="ui.time_check">Time check</h2>
         <div id="pt-reminder-text">
           <p id="pt-reminder-duration"></p>
           <p id="pt-reminder-net"></p>
         </div>
-        <p class="hint">Session result is coins won minus coins bet since you started. Free coin grants and coin purchases are not counted. Coins are virtual and have no cash value. You can change or turn off reminders in Settings.</p>
+        <p class="hint" data-i18n="ui.session_result_is_coins_won_minus">Session result is coins won minus coins bet since you started. Free coin grants and coin purchases are not counted. Coins are virtual and have no cash value. You can change or turn off reminders in Settings.</p>
         <div class="pt-actions">
-          <button type="button" class="btn btn-outline" id="pt-keep">Keep playing</button>
-          <button type="button" class="btn btn-outline" id="pt-take-break">Take a break</button>
+          <button type="button" class="btn btn-outline" id="pt-keep" data-i18n="ui.keep_playing">Keep playing</button>
+          <button type="button" class="btn btn-outline" id="pt-take-break" data-i18n="ui.take_a_break">Take a break</button>
         </div>
       </div>
     </div>
@@ -1063,18 +1076,18 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="modal-backdrop" data-close="playtime-confirm"></div>
     <div class="modal-card" role="dialog" aria-labelledby="pt-confirm-title" aria-describedby="pt-confirm-text" aria-modal="true">
       <div class="modal-body">
-        <h2 id="pt-confirm-title">Take a break</h2>
+        <h2 id="pt-confirm-title" data-i18n="ui.take_a_break">Take a break</h2>
         <fieldset class="pt-lengths">
-          <legend>Break length</legend>
-          <label class="check"><input type="radio" name="pt-length" value="24h" checked /> 24 hours</label>
-          <label class="check"><input type="radio" name="pt-length" value="7d" /> 7 days</label>
+          <legend data-i18n="ui.break_length">Break length</legend>
+          <label class="check"><input type="radio" name="pt-length" value="24h" checked /> <span data-i18n="ui.24_hours">24 hours</span></label>
+          <label class="check"><input type="radio" name="pt-length" value="7d" /> <span data-i18n="ui.7_days">7 days</span></label>
         </fieldset>
         <p id="pt-confirm-text"></p>
-        <p class="hint">While a break is running you cannot play games, buy coins or claim free bonuses. Your coins and progress are kept. A break cannot be cancelled early.</p>
+        <p class="hint" data-i18n="ui.while_a_break_is_running_you">While a break is running you cannot play games, buy coins or claim free bonuses. Your coins and progress are kept. A break cannot be cancelled early.</p>
         <p class="pt-error" id="pt-confirm-error" role="alert" hidden></p>
         <div class="pt-actions">
-          <button type="button" class="btn btn-outline" id="pt-confirm-yes">Start break</button>
-          <button type="button" class="btn btn-outline" id="pt-confirm-no">Not now</button>
+          <button type="button" class="btn btn-outline" id="pt-confirm-yes" data-i18n="ui.start_break">Start break</button>
+          <button type="button" class="btn btn-outline" id="pt-confirm-no" data-i18n="ui.not_now">Not now</button>
         </div>
       </div>
     </div>
@@ -1084,11 +1097,11 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
     <div class="modal-backdrop" data-close="playtime-onbreak"></div>
     <div class="modal-card" role="dialog" aria-labelledby="pt-onbreak-title" aria-describedby="pt-onbreak-text" aria-modal="true">
       <div class="modal-body">
-        <h2 id="pt-onbreak-title">You're on a break</h2>
+        <h2 id="pt-onbreak-title" data-i18n="ui.you_re_on_a_break">You're on a break</h2>
         <p id="pt-onbreak-text"></p>
-        <p class="hint">Your coins and progress are safe. <a href="/responsible-play">Responsible play information</a></p>
+        <p class="hint"><span data-i18n="ui.your_coins_and_progress_are_safe">Your coins and progress are safe.</span> <a href="/responsible-play" data-i18n="ui.responsible_play_information">Responsible play information</a></p>
         <div class="pt-actions">
-          <button type="button" class="btn btn-outline" id="pt-onbreak-ok">OK</button>
+          <button type="button" class="btn btn-outline" id="pt-onbreak-ok" data-i18n="ui.ok">OK</button>
         </div>
       </div>
     </div>
@@ -1096,6 +1109,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
 
   <div id="toast" class="toast" hidden></div>
   <div id="table-win-toast" class="table-win-toast" hidden role="status" aria-live="polite"></div>
+  <script>if (window.CCI18N) CCI18N.apply();</script>
   <script defer src="gems.js"></script>
   <script defer src="settings.js"></script>
   <script defer src="/assets/v12/art.js"></script>

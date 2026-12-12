@@ -10,7 +10,7 @@ export async function preloadAssets(paths, onProgress = () => {}) {
 }
 export function mountLoadingScreen(host) {
  const el = document.createElement('section'); el.className='crystal-v12-loading';
- el.innerHTML='<img alt="" src="/assets/v12/icons/icon-192.png"><strong>CRYSTAL CASINO</strong><progress max="1" value="0" aria-label="Loading graphics"></progress>';
+ el.innerHTML='<img alt="" src="/assets/v12/icons/icon-192.png"><strong>CRYSTAL CASINO</strong><progress max="1" value="0" aria-label="' + (window.t ? window.t("assets.loading_graphics") : "Loading graphics") + '"></progress>';
  host.append(el);
  return { progress(done,total){el.querySelector('progress').value=total?done/total:1;}, dispose(){el.remove();} };
 }

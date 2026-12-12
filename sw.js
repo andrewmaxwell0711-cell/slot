@@ -5,14 +5,14 @@
 // game outcomes, coins and auth), legal pages, anything with an Authorization header, Range
 // requests, private/no-store responses, and other origins (the Three.js CDN keeps its own
 // HTTP cache).
-const CACHE = "crystal-graphics-v13";
+const CACHE = "crystal-graphics-v14";
 
 const STATIC_EXTENSIONS = /\.(css|js|mjs|webp|png|jpg|jpeg|svg|woff2|glb|ktx2|hdr|wasm|mp3|ogg|json|webmanifest)$/i;
 
 // Root files served by Flask (see ALLOWED_STATIC in server/app.py). sw.js itself is excluded.
 const ROOT_FILES = new Set([
     "/styles.css", "/fx.css", "/app.js", "/gems.js", "/lobby.js", "/casino.js", "/errors.js",
-    "/settings.js", "/fx.js", "/clubs.js", "/season.js", "/events.js", "/playtime.js", "/manifest.webmanifest"
+    "/settings.js", "/i18n.js", "/i18n-en.js", "/fx.js", "/clubs.js", "/season.js", "/events.js", "/playtime.js", "/manifest.webmanifest"
 ]);
 
 // App routes that all serve the same static index.html (SPA_PAGES in server/app.py).
@@ -22,11 +22,16 @@ const SHELL_KEY = "/";
 function isPublicAsset(pathname) {
     if (pathname.startsWith("/assets/")) return true;
     if (/^\/css\/[\w.-]+\.css$/.test(pathname)) return true;
+    if (/^\/i18n\/[\w-]+\.json$/.test(pathname)) return true; // string catalogs (offline language support)
     return ROOT_FILES.has(pathname);
 }
 
 self.addEventListener("install", (event) => {
-    event.waitUntil(caches.open(CACHE).then(() => self.skipWaiting()));
+    // Precache the string catalogs so a language chosen online still works offline.
+    const catalogs = ["/i18n/en.json", "/i18n/es.json", "/i18n/pt-BR.json", "/i18n/de.json"];
+    event.waitUntil(caches.open(CACHE)
+        .then((cache) => Promise.all(catalogs.map((u) => cache.add(u).catch(() => {}))))
+        .then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {

@@ -7,13 +7,13 @@
   function money(n) { return CC() && CC().money ? CC().money(n) : String(n); }
   function num(n) {
     if (CC() && CC().moneyShort) return CC().moneyShort(n);
-    return Math.round(Number(n) || 0).toLocaleString("en-US");
+    return Math.round(Number(n) || 0).toLocaleString(window.CCI18N.tag());
   }
   function toast(msg, err) {
     if (CC() && CC().toast) CC().toast(msg, !!err);
   }
   function api(path, opts) {
-    if (!CC() || !CC().api) return Promise.reject(new Error("Casino is still loading"));
+    if (!CC() || !CC().api) return Promise.reject(new Error(t("app.casino_loading")));
     return CC().api(path, opts);
   }
 
@@ -43,9 +43,9 @@
   }
   function daysLeft(iso) {
     const ms = new Date(iso).getTime() - Date.now();
-    if (!isFinite(ms) || ms <= 0) return "expires today";
+    if (!isFinite(ms) || ms <= 0) return t("clubs.expires_today");
     const d = Math.ceil(ms / 86400000);
-    return d <= 1 ? "expires today" : `expires in ${d} days`;
+    return d <= 1 ? t("clubs.expires_today") : t("clubs.expires_in_days", { d: d });
   }
   function renderGiftInbox(inClub) {
     const g = gifts();
@@ -55,17 +55,17 @@
     const items = inbox.map((it) =>
       `<li class="gift-item">` +
       `<span class="gift-icon" aria-hidden="true">&#127873;</span>` +
-      `<div><strong>${num(it.amount)} free coins</strong>` +
-      `<div class="club-meta">From ${esc(it.from)} · ${esc(daysLeft(it.expires_at))}</div></div>` +
-      `<button type="button" class="btn btn-gold js-gift-claim" data-id="${esc(it.id)}">Claim</button>` +
+      `<div><strong>${t("clubs.free_coins", { amount: num(it.amount) })}</strong>` +
+      `<div class="club-meta">${t("clubs.from", { from: esc(it.from), esc: esc(daysLeft(it.expires_at)) })}</div></div>` +
+      `<button type="button" class="btn btn-gold js-gift-claim" data-id="${esc(it.id)}">${t("app.claim")}</button>` +
       `</li>`
     ).join("");
     return `
       <div class="clubs-card gifts-card" id="club-gift-inbox">
-        <h3>Gift inbox</h3>
-        <ul class="gift-list">${items || `<li class="gift-empty hint">No gifts waiting.</li>`}</ul>
-        ${inbox.length ? `<div class="clubs-actions"><button type="button" class="btn btn-gold" id="btn-gift-claim-all">Claim all (${num(g.pending_total)} coins)</button></div>` : ""}
-        <p class="club-meta">Gifts are free coins and stay claimable for ${esc(g.expiry_days || 7)} days, even if someone leaves the club.</p>
+        <h3>${t("clubs.gift_inbox")}</h3>
+        <ul class="gift-list">${items || `<li class="gift-empty hint">${t("clubs.no_gifts_waiting")}</li>`}</ul>
+        ${inbox.length ? `<div class="clubs-actions"><button type="button" class="btn btn-gold" id="btn-gift-claim-all">${t("clubs.claim_all_coins", { pending_total: num(g.pending_total) })}</button></div>` : ""}
+        <p class="club-meta">${t("clubs.gifts_are_free_coins_and_stay", { esc: esc(g.expiry_days || 7) })}</p>
       </div>`;
   }
   function renderGiftSend(club) {
@@ -76,10 +76,10 @@
     const left = others.filter((m) => !sent.has(m.ref)).length;
     return `
       <div class="clubs-card gifts-card" id="club-gift-send">
-        <h3>Club gifts</h3>
-        <p class="hint">Send each club member a free gift of ${num(g.amount)} coins once a day. It costs you nothing and your balance doesn't change. Coins have no cash value. Resets at midnight, Australia/Perth.</p>
+        <h3>${t("clubs.club_gifts")}</h3>
+        <p class="hint">${t("clubs.send_each_club_member_a_free", { amount: num(g.amount) })}</p>
         <div class="clubs-actions">
-          <button type="button" class="btn btn-gold" id="btn-gift-all" ${left ? "" : "disabled"}>${left ? `Send to all (${left})` : "Sent to everyone today"}</button>
+          <button type="button" class="btn btn-gold" id="btn-gift-all" ${left ? "" : "disabled"}>${left ? t("clubs.send_to_all", { left: left }) : t("clubs.sent_to_everyone_today")}</button>
         </div>
       </div>`;
   }
@@ -88,7 +88,7 @@
     const g = gifts();
     if (g.available === false) return "";
     const done = (g.sent_today || []).indexOf(m.ref) !== -1;
-    return `<button type="button" class="btn btn-outline js-gift-send" data-ref="${esc(m.ref)}" ${done ? "disabled" : ""}>${done ? "Sent today" : "Send gift"}</button>`;
+    return `<button type="button" class="btn btn-outline js-gift-send" data-ref="${esc(m.ref)}" ${done ? "disabled" : ""}>${done ? t("clubs.sent_today") : t("clubs.send_gift")}</button>`;
   }
   async function giftCall(path, body, btn, okMsg) {
     if (btn) btn.disabled = true;
@@ -101,24 +101,24 @@
     } catch (e) {
       if (e && e.data && e.data.club !== undefined) { state = e.data; applySnap(e.data); render(); }
       else if (btn) btn.disabled = false;
-      toast((e && e.message) || "Something went wrong", true);
+      toast((e && e.message) || t("clubs.something_went_wrong"), true);
     }
   }
   function onGiftSend(btn) {
     return giftCall("/api/clubs/gifts/send", { ref: btn.getAttribute("data-ref") }, btn,
-      () => `Gift sent. It costs you nothing.`);
+      () => t("clubs.gift_sent_it_costs_you_nothing"));
   }
   function onGiftAll(btn) {
     return giftCall("/api/clubs/gifts/send-all", {}, btn, (r) =>
-      r.sent ? `Sent ${r.sent} gift${r.sent === 1 ? "" : "s"}.` : "No new gifts to send today.");
+      r.sent ? t("app.gifts_sent", { count: r.sent }) : t("clubs.no_new_gifts_to_send_today"));
   }
   function onGiftClaim(btn) {
     return giftCall("/api/clubs/gifts/claim", { gift_id: btn.getAttribute("data-id") }, btn, (r) =>
-      r.awarded ? `${num(r.awarded)} free coins added. Virtual coins, no cash value.` : "That gift was already claimed.");
+      r.awarded ? t("clubs.free_coins_added_virtual_coins_no", { awarded: num(r.awarded) }) : t("clubs.that_gift_was_already_claimed"));
   }
   function onGiftClaimAll(btn) {
     return giftCall("/api/clubs/gifts/claim-all", {}, btn, (r) =>
-      r.awarded ? `${num(r.awarded)} free coins added. Virtual coins, no cash value.` : "Nothing to claim.");
+      r.awarded ? t("clubs.free_coins_added_virtual_coins_no", { awarded: num(r.awarded) }) : t("clubs.nothing_to_claim"));
   }
 
 
@@ -126,18 +126,19 @@
   function league() { return (state && state.league) || {}; }
   function timeLeft(iso) {
     const ms = new Date(iso).getTime() - Date.now();
-    if (!isFinite(ms) || ms <= 0) return "ending now";
+    if (!isFinite(ms) || ms <= 0) return t("clubs.ending_now");
     const mins = Math.floor(ms / 60000);
     const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
-    if (d > 0) return `${d}d ${h}h left`;
-    if (h > 0) return `${h}h ${m}m left`;
-    return `${Math.max(1, m)}m left`;
+    if (d > 0) return t("clubs.time_left_dh", { d: d, h: h });
+    if (h > 0) return t("clubs.time_left_hm", { h: h, m: m });
+    return t("clubs.time_left_m", { m: Math.max(1, m) });
   }
   function ordinal(n) {
+    if (window.CCI18N && window.CCI18N.locale() !== "en") return t("app.ordinal", { n: n });
     const v = n % 100, suf = ["th", "st", "nd", "rd"];
     return n + (suf[(v - 20) % 10] || suf[v] || suf[0]);
   }
-  const ZONE_TEXT = { promote: "Promotion zone", demote: "Demotion zone", safe: "" };
+  const ZONE_TEXT = { promote: t("clubs.promotion_zone"), demote: t("clubs.demotion_zone"), safe: "" };
   function leagueCrest(tier) {
     const id = (tier && tier.id) || "bronze";
     return `<span class="league-crest tier-${esc(id)}" aria-hidden="true"><i></i></span>`;
@@ -145,22 +146,22 @@
   function renderLastWeek(lw) {
     if (!lw) return "";
     if (lw.ready === false) {
-      return `<div class="league-last"><h4>Last week</h4><p class="club-meta">Results are being finalised. Check back in a moment.</p></div>`;
+      return `<div class="league-last"><h4>${t("clubs.last_week")}</h4><p class="club-meta">${t("clubs.results_are_being_finalised_check_back")}</p></div>`;
     }
-    const outcome = lw.result === "promoted" ? `Promoted to ${esc(lw.next_tier_label)}`
-      : lw.result === "demoted" ? `Moved down to ${esc(lw.next_tier_label)}` : `Staying in ${esc(lw.next_tier_label)}`;
+    const outcome = lw.result === "promoted" ? t("clubs.promoted_to", { next_tier_label: esc(lw.next_tier_label) })
+      : lw.result === "demoted" ? t("clubs.moved_down_to", { next_tier_label: esc(lw.next_tier_label) }) : t("clubs.staying_in", { next_tier_label: esc(lw.next_tier_label) });
     let action = "";
     if (lw.claimed) {
-      action = `<p class="league-claimed">Claimed ${num(lw.claimed_amount)} free coins${lw.badge ? " · Badge: " + esc(lw.badge) : ""}.</p>`;
+      action = `<p class="league-claimed">${t("clubs.claimed_free_coins", { claimed_amount: num(lw.claimed_amount), p2: lw.badge ? t("clubs.badge") + esc(lw.badge) : "" })}</p>`;
     } else if (lw.claimable) {
-      action = `<div class="clubs-actions"><button type="button" class="btn btn-gold" id="btn-league-claim">Claim ${num(lw.reward_coins)} free coins${lw.badge ? " + " + esc(lw.badge) + " badge" : ""}</button></div>`;
+      action = `<div class="clubs-actions"><button type="button" class="btn btn-gold" id="btn-league-claim">${t("clubs.claim_free_coins", { reward_coins: num(lw.reward_coins), p2: lw.badge ? t("clubs.plus_badge", { badge: esc(lw.badge) }) : "" })}</button></div>`;
     } else if (lw.min_note) {
       action = `<p class="club-meta">${esc(lw.min_note)}</p>`;
     }
     return `
       <div class="league-last">
-        <h4>Last week's result</h4>
-        <p class="club-meta"><strong>${esc(lw.tier_label)} League</strong> · ${ordinal(lw.rank)} of ${lw.league_size} · ${num(lw.club_points)} club pts · ${outcome}</p>
+        <h4>${t("clubs.last_week_s_result")}</h4>
+        <p class="club-meta"><strong>${t("clubs.league", { tier_label: esc(lw.tier_label) })}</strong> ${t("clubs.of_club_pts", { rank: ordinal(lw.rank), league_size: lw.league_size, club_points: num(lw.club_points), outcome: outcome })}</p>
         ${action}
       </div>`;
   }
@@ -170,15 +171,15 @@
     const cat = L.catalog || {};
     const pts = cat.points || {};
     const lastWeek = renderLastWeek(L.last_week);
-    const legal = esc(cat.legal || "League rewards are virtual coins with no cash value.");
+    const legal = esc(cat.legal || t("clubs.league_rewards_are_virtual_coins_with"));
     const rules = `
       <details class="league-rules">
-        <summary>How league points work</summary>
+        <summary>${t("clubs.how_league_points_work")}</summary>
         <ul>
-          <li>${num(pts.round)} points for each round you play (up to ${num(pts.round_cap)} a week). The size of your bet makes no difference.</li>
-          <li>${num(pts.mission)} points for each season mission you complete (up to ${num(pts.mission_cap)}).</li>
-          <li>${num(pts.active_day)} points for each different day you play.</li>
-          <li>Buying coins never earns points, and neither does winning more.</li>
+          <li>${t("clubs.points_for_each_round_you_play", { round: num(pts.round), round_cap: num(pts.round_cap) })}</li>
+          <li>${t("clubs.points_for_each_season_mission_you", { mission: num(pts.mission), mission_cap: num(pts.mission_cap) })}</li>
+          <li>${t("clubs.points_for_each_different_day_you", { active_day: num(pts.active_day) })}</li>
+          <li>${t("clubs.buying_coins_never_earns_points_and")}</li>
         </ul>
       </details>`;
     if (!L.placed) {
@@ -187,40 +188,40 @@
         <div class="clubs-card league-card" id="club-league" role="region" aria-labelledby="league-h">
           <div class="league-head">
             ${leagueCrest(L.next_tier)}
-            <div><h3 id="league-h">Weekly League</h3>
-            <p class="club-meta">${esc(nt)} League · <time datetime="${esc(L.week_ends_at)}">${esc(timeLeft(L.week_ends_at))}</time></p></div>
+            <div><h3 id="league-h">${t("clubs.weekly_league")}</h3>
+            <p class="club-meta">${t("clubs.league_2", { nt: esc(nt) })} <time datetime="${esc(L.week_ends_at)}">${esc(timeLeft(L.week_ends_at))}</time></p></div>
           </div>
-          <p>Play a round this week to enter the ${esc(nt)} League with your club.</p>
+          <p>${t("clubs.play_a_round_this_week_to", { nt: esc(nt) })}</p>
           ${lastWeek}${rules}
           <p class="club-legal">${legal}</p>
         </div>`;
     }
     const lg = L.league;
     const standings = (lg.standings || []).map((r) => {
-      const z = [r.is_me ? "Your club" : "", ZONE_TEXT[r.zone] || ""].filter(Boolean).join(" · ");
+      const z = [r.is_me ? t("clubs.your_club") : "", ZONE_TEXT[r.zone] || ""].filter(Boolean).join(" · ");
       return `<li class="league-row zone-${esc(r.zone)}${r.is_me ? " is-me" : ""}"${r.is_me ? ' aria-current="true"' : ""}>` +
         `<span class="league-rank">${r.rank}</span>` +
         `<img src="${esc(r.emblem_src)}" alt="" width="32" height="32">` +
         `<span class="league-name"><strong>${esc(r.name)}</strong>${z ? `<span class="league-zone">${esc(z)}</span>` : ""}</span>` +
-        `<strong class="league-pts">${num(r.points)}<small> pts</small></strong></li>`;
+        `<strong class="league-pts">${num(r.points)}<small> ${t("clubs.pts")}</small></strong></li>`;
     }).join("");
     const me = L.me || {};
     const rewards = (L.rewards || []).map((r) => `<li><span>${esc(r.label)}</span><strong>${num(r.coins)}</strong></li>`).join("");
     const zoneNote = [];
-    if (lg.promote_places) zoneNote.push(`Top ${lg.promote_places} move up`);
-    if (lg.demote_places) zoneNote.push(`bottom ${lg.demote_places} move down`);
+    if (lg.promote_places) zoneNote.push(t("clubs.top_move_up", { promote_places: lg.promote_places }));
+    if (lg.demote_places) zoneNote.push(t("clubs.bottom_move_down", { demote_places: lg.demote_places }));
     return `
       <div class="clubs-card league-card" id="club-league" role="region" aria-labelledby="league-h">
         <div class="league-head">
           ${leagueCrest(L.tier)}
-          <div><h3 id="league-h">Weekly League</h3>
-          <p class="club-meta">${esc(L.tier.label)} League ${lg.number} · ${lg.size} club${lg.size === 1 ? "" : "s"}</p></div>
-          <div class="league-time"><strong><time datetime="${esc(L.week_ends_at)}">${esc(timeLeft(L.week_ends_at))}</time></strong><span>Resets Mon 00:00 Perth</span></div>
+          <div><h3 id="league-h">${t("clubs.weekly_league")}</h3>
+          <p class="club-meta">${t("clubs.league_club", { label: esc(L.tier.label), number: lg.number, size: lg.size, count: lg.size })}</p></div>
+          <div class="league-time"><strong><time datetime="${esc(L.week_ends_at)}">${esc(timeLeft(L.week_ends_at))}</time></strong><span>${t("clubs.resets_mon_00_00_perth")}</span></div>
         </div>
-        <p class="league-summary">Your club is <strong>${ordinal(lg.my_rank || 1)}</strong> of ${lg.size} with <strong>${num(lg.my_club_points)} pts</strong>.${zoneNote.length ? " " + esc(zoneNote.join(", ")) + " at week end." : ""}</p>
-        <ol class="league-standings" id="league-standings" tabindex="0" aria-label="League standings, ${lg.size} clubs">${standings}</ol>
-        <p class="league-you">You: <strong>${num(me.points)} pts</strong> · ${num(me.rounds)} rounds, ${num(me.active_days)} active day${me.active_days === 1 ? "" : "s"}</p>
-        <div class="league-rewards"><h4>Week-end rewards <span class="club-meta">(free coins, ${esc(L.tier.label)} League)</span></h4><ul>${rewards}</ul></div>
+        <p class="league-summary">${t("clubs.your_club_is")} <strong>${ordinal(lg.my_rank || 1)}</strong> ${t("clubs.of_with", { size: lg.size })} <strong>${t("clubs.pts_2", { my_club_points: num(lg.my_club_points) })}</strong>.${zoneNote.length ? " " + esc(zoneNote.join(", ")) + t("clubs.at_week_end") : ""}</p>
+        <ol class="league-standings" id="league-standings" tabindex="0" aria-label="${t("clubs.league_standings_clubs", { size: lg.size })}">${standings}</ol>
+        <p class="league-you">${t("clubs.you")} <strong>${t("clubs.pts_3", { points: num(me.points) })}</strong> ${t("clubs.rounds_active_day", { rounds: num(me.rounds), active_days: num(me.active_days), count: me.active_days })}</p>
+        <div class="league-rewards"><h4>${t("clubs.week_end_rewards")} <span class="club-meta">${t("clubs.free_coins_league", { label: esc(L.tier.label) })}</span></h4><ul>${rewards}</ul></div>
         <div id="league-status" class="sr-only" role="status" aria-live="polite"></div>
         ${lastWeek}${rules}
         <p class="club-legal">${legal}</p>
@@ -235,14 +236,14 @@
       state = res;
       render();
       const msg = res && res.awarded
-        ? `${num(res.awarded)} free coins added. Virtual coins, no cash value.`
-        : "Already claimed last week's league reward.";
+        ? t("clubs.free_coins_added_virtual_coins_no", { awarded: num(res.awarded) })
+        : t("clubs.already_claimed_last_week_s_league");
       toast(msg);
       const l2 = $("#league-status"); if (l2) l2.textContent = msg;
     } catch (e) {
       if (e && e.data && e.data.club !== undefined) { state = e.data; applySnap(e.data); render(); }
       else if (btn) btn.disabled = false;
-      const msg = (e && e.message) || "Could not claim the league reward";
+      const msg = (e && e.message) || t("clubs.could_not_claim_the_league_reward");
       toast(msg, true);
       const l2 = $("#league-status"); if (l2) l2.textContent = msg;
     }
@@ -277,52 +278,52 @@
       ? open.map((c) =>
           `<li>` +
           `<img src="${esc(c.emblem_src)}" alt="">` +
-          `<div><strong>${esc(c.name)}</strong><div class="club-meta">${c.member_count}/${c.cap} · ${num(c.points)} pts this week</div></div>` +
-          `<button type="button" class="btn btn-gold js-join-open" data-id="${esc(c.id)}" ${c.full ? "disabled" : ""}>${c.full ? "Full" : "Join"}</button>` +
+          `<div><strong>${esc(c.name)}</strong><div class="club-meta">${t("clubs.pts_this_week", { member_count: c.member_count, cap: c.cap, points: num(c.points) })}</div></div>` +
+          `<button type="button" class="btn btn-gold js-join-open" data-id="${esc(c.id)}" ${c.full ? "disabled" : ""}>${c.full ? t("clubs.full") : t("clubs.join")}</button>` +
           `</li>`
         ).join("")
-      : `<li><div>No open clubs yet. Create one and invite friends.</div></li>`;
+      : `<li><div>${t("clubs.no_open_clubs_yet_create_one")}</div></li>`;
     const boardItems = board.length
       ? board.map((c) =>
           `<li>` +
           `<img src="${esc(c.emblem_src)}" alt="">` +
-          `<div><strong>#${c.rank} ${esc(c.name)}</strong><div class="club-meta">${c.member_count} members</div></div>` +
+          `<div><strong>#${c.rank} ${esc(c.name)}</strong><div class="club-meta">${t("app.n_members", { count: c.member_count })}</div></div>` +
           `<strong>${num(c.points)} pts</strong>` +
           `</li>`
         ).join("")
-      : `<li><div>No club scores yet this week.</div></li>`;
+      : `<li><div>${t("clubs.no_club_scores_yet_this_week")}</div></li>`;
     return `
       <div class="clubs-card" id="club-create-card">
-        <h3>Create a club</h3>
-        <p class="hint">Pick a name and emblem. Clubs hold up to 30 members. Coins cannot be sent between players. Members can exchange free daily gifts issued by the house.</p>
-        <label for="club-name">Club name</label>
-        <input id="club-name" type="text" maxlength="24" minlength="3" autocomplete="off" placeholder="Crystal Guild">
-        <label>Emblem</label>
+        <h3>${t("clubs.create_a_club")}</h3>
+        <p class="hint">${t("clubs.pick_a_name_and_emblem_clubs")}</p>
+        <label for="club-name">${t("clubs.club_name")}</label>
+        <input id="club-name" type="text" maxlength="24" minlength="3" autocomplete="off" placeholder="${t("clubs.crystal_guild")}">
+        <label>${t("clubs.emblem")}</label>
         <div class="emblem-row" id="club-emblems">${emblemBtns}</div>
-        <label>Visibility</label>
+        <label>${t("clubs.visibility")}</label>
         <div class="club-vis-row">
-          <button type="button" class="btn btn-outline js-vis ${pickedVis === "open" ? "is-on" : ""}" data-vis="open">Open</button>
-          <button type="button" class="btn btn-outline js-vis ${pickedVis === "invite" ? "is-on" : ""}" data-vis="invite">Invite only</button>
+          <button type="button" class="btn btn-outline js-vis ${pickedVis === "open" ? "is-on" : ""}" data-vis="open">${t("clubs.open")}</button>
+          <button type="button" class="btn btn-outline js-vis ${pickedVis === "invite" ? "is-on" : ""}" data-vis="invite">${t("clubs.invite_only")}</button>
         </div>
         <div class="clubs-actions">
-          <button type="button" class="btn btn-gold" id="btn-club-create">Create club</button>
+          <button type="button" class="btn btn-gold" id="btn-club-create">${t("clubs.create_club")}</button>
         </div>
       </div>
       <div class="clubs-card">
-        <h3>Join with an invite code</h3>
-        <label for="club-invite">Invite code</label>
-        <input id="club-invite" type="text" maxlength="12" autocomplete="off" placeholder="ABC123" spellcheck="false">
+        <h3>${t("clubs.join_with_an_invite_code")}</h3>
+        <label for="club-invite">${t("clubs.invite_code")}</label>
+        <input id="club-invite" type="text" maxlength="12" autocomplete="off" placeholder="${t("clubs.abc123")}" spellcheck="false">
         <div class="clubs-actions">
-          <button type="button" class="btn btn-gold" id="btn-club-join-code">Join club</button>
+          <button type="button" class="btn btn-gold" id="btn-club-join-code">${t("clubs.join_club")}</button>
         </div>
       </div>
       <div class="clubs-card">
-        <h3>Open clubs</h3>
+        <h3>${t("clubs.open_clubs")}</h3>
         <ul class="club-open-list">${openItems}</ul>
       </div>
       <div class="clubs-card">
-        <h3>Weekly club leaderboard</h3>
-        <p class="hint">Resets Monday 00:00, Australia/Perth. ${esc(cat.week_id || "")}</p>
+        <h3>${t("clubs.weekly_club_leaderboard")}</h3>
+        <p class="hint">${t("clubs.resets_monday_00_00_australia_perth", { esc: esc(cat.week_id || "") })}</p>
         <ul class="club-board">${boardItems}</ul>
       </div>
     `;
@@ -341,8 +342,8 @@
     const members = (club.members || []).map((m, i) =>
       `<li>` +
       `<img src="${esc(club.emblem_src)}" alt="">` +
-      `<div><strong>${i + 1}. ${esc(m.nickname)}</strong><div class="club-meta">${esc(m.role)} · ${m.spins} plays</div></div>` +
-      `<div class="club-member-side"><strong>${num(m.points)} pts</strong>${giftButton(m)}</div>` +
+      `<div><strong>${i + 1}. ${esc(m.nickname)}</strong><div class="club-meta">${t("clubs.plays", { role: esc(m.role), spins: m.spins })}</div></div>` +
+      `<div class="club-member-side"><strong>${t("clubs.pts_3", { points: num(m.points) })}</strong>${giftButton(m)}</div>` +
       `</li>`
     ).join("");
     const phrases = (cat.phrases || []).map((p) =>
@@ -350,29 +351,29 @@
     ).join("");
     const chat = (club.chat || []).map((c) =>
       `<li><strong>${esc(c.nickname)}</strong> ${esc(c.text)}</li>`
-    ).join("") || `<li class="hint">No messages yet. Use a preset phrase.</li>`;
+    ).join("") || `<li class="hint">${t("clubs.no_messages_yet_use_a_preset")}</li>`;
     const board = (state.board && state.board.clubs) || [];
     const boardItems = board.map((c) =>
       `<li>` +
       `<img src="${esc(c.emblem_src)}" alt="">` +
-      `<div><strong>#${c.rank} ${esc(c.name)}</strong><div class="club-meta">${c.member_count} members</div></div>` +
+      `<div><strong>#${c.rank} ${esc(c.name)}</strong><div class="club-meta">${t("app.n_members", { count: c.member_count })}</div></div>` +
       `<strong>${num(c.points)} pts</strong>` +
       `</li>`
-    ).join("") || `<li><div>No club scores yet this week.</div></li>`;
+    ).join("") || `<li><div>${t("clubs.no_club_scores_yet_this_week")}</div></li>`;
     const claimLabel = club.claimed
-      ? `Claimed ${num(club.claimed_amount)} coins`
-      : (club.can_claim ? `Claim ${num(prog.reward_coins)} coins` : "Reward locked");
+      ? t("clubs.claimed_coins", { claimed_amount: num(club.claimed_amount) })
+      : (club.can_claim ? t("clubs.claim_coins", { reward_coins: num(prog.reward_coins) }) : t("clubs.reward_locked"));
     return `
       <div class="clubs-card">
         <div class="club-identity">
           <img class="club-emblem" src="${esc(club.emblem_src)}" alt="" width="64" height="64">
           <div>
             <h3>${esc(club.name)}</h3>
-            <p class="club-meta">${club.member_count}/${club.cap} members · ${club.visibility === "invite" ? "Invite only" : "Open"}</p>
+            <p class="club-meta">${t("clubs.members", { member_count: club.member_count, cap: club.cap, p5: club.visibility === "invite" ? t("clubs.invite_only") : t("clubs.open") })}</p>
           </div>
         </div>
         <div class="club-progress">
-          <p class="club-meta">Weekly goal · ${esc(prog.week_id || "")} · ${num(prog.points)} pts</p>
+          <p class="club-meta">${t("clubs.weekly_goal_pts", { esc: esc(prog.week_id || ""), points: num(prog.points) })}</p>
           <div class="club-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
             <span class="club-progress-fill" style="width:${pct}%"></span>
           </div>
@@ -380,25 +381,25 @@
         </div>
         <div class="clubs-actions">
           <button type="button" class="btn btn-gold" id="btn-club-claim" ${club.can_claim ? "" : "disabled"}>${claimLabel}</button>
-          <button type="button" class="btn btn-outline" id="btn-club-leave">Leave club</button>
+          <button type="button" class="btn btn-outline" id="btn-club-leave">${t("clubs.leave_club")}</button>
         </div>
-        <p class="club-meta">Invite code: <span class="invite-code">${esc(club.invite_code)}</span></p>
+        <p class="club-meta">${t("clubs.invite_code_2")} <span class="invite-code">${esc(club.invite_code)}</span></p>
       </div>
       ${renderLeague(club)}
       ${renderGiftInbox(true)}
       ${renderGiftSend(club)}
       <div class="clubs-card">
-        <h3>This week's contributions</h3>
+        <h3>${t("clubs.this_week_s_contributions")}</h3>
         <ul class="club-members">${members}</ul>
       </div>
       <div class="clubs-card">
-        <h3>Quick chat</h3>
-        <p class="hint">Preset phrases only — no free text.</p>
+        <h3>${t("clubs.quick_chat")}</h3>
+        <p class="hint">${t("clubs.preset_phrases_only_no_free_text")}</p>
         <ul class="club-chat-log">${chat}</ul>
         <div class="phrase-row">${phrases}</div>
       </div>
       <div class="clubs-card">
-        <h3>Weekly club leaderboard</h3>
+        <h3>${t("clubs.weekly_club_leaderboard")}</h3>
         <ul class="club-board">${boardItems}</ul>
       </div>
     `;
@@ -408,12 +409,12 @@
     const root = $("#clubs-body");
     if (!root) return;
     const legal = (state.catalog && state.catalog.legal)
-      || "Club rewards are virtual coins issued by the house. Coins have no cash value and cannot be transferred between players.";
+      || t("clubs.club_rewards_are_virtual_coins_issued");
     if (!state.available && state.catalog) {
       /* available may be missing on older payloads; treat as true when catalog exists */
     }
     if (state.available === false) {
-      root.innerHTML = `<div class="clubs-card"><p class="hint">Clubs are not available on this database yet.</p></div><p class="club-legal">${esc(legal)}</p>`;
+      root.innerHTML = `<div class="clubs-card"><p class="hint">${t("clubs.clubs_are_not_available_on_this")}</p></div><p class="club-legal">${esc(legal)}</p>`;
       return;
     }
     root.innerHTML = (state.club ? renderMine() : renderGiftInbox(false) + renderBrowse()) + `<p class="club-legal">${esc(legal)}</p>`;
@@ -473,9 +474,9 @@
       if (res && res.error) { toast(res.error, true); return; }
       state = res;
       render();
-      toast("Club created. Coins have no cash value.");
+      toast(t("clubs.club_created_coins_have_no_cash"));
     } catch (e) {
-      toast((e && e.message) || "Could not create the club", true);
+      toast((e && e.message) || t("clubs.could_not_create_the_club"), true);
     }
   }
 
@@ -490,22 +491,22 @@
       if (res && res.error) { toast(res.error, true); return; }
       state = res;
       render();
-      toast("Welcome to the club.");
+      toast(t("clubs.welcome_to_the_club"));
     } catch (e) {
-      toast((e && e.message) || "Could not join that club", true);
+      toast((e && e.message) || t("clubs.could_not_join_that_club"), true);
     }
   }
 
   async function onLeave() {
-    if (!window.confirm("Leave this club? You can rejoin if a seat is free, but you cannot claim this week's reward twice.")) return;
+    if (!window.confirm(t("clubs.leave_this_club_you_can_rejoin"))) return;
     try {
       const res = await api("/api/clubs/leave", { method: "POST", body: "{}" });
       if (res && res.error) { toast(res.error, true); return; }
       state = res;
       render();
-      toast("You left the club.");
+      toast(t("clubs.you_left_the_club"));
     } catch (e) {
-      toast((e && e.message) || "Could not leave the club", true);
+      toast((e && e.message) || t("clubs.could_not_leave_the_club"), true);
     }
   }
 
@@ -515,14 +516,14 @@
       applySnap(res);
       if (res && res.error && !res.already_claimed) { toast(res.error, true); return; }
       if (res && res.already_claimed) {
-        toast("Already claimed this week's club reward.");
+        toast(t("clubs.already_claimed_this_week_s_club"));
       } else if (res && res.awarded) {
-        toast(`Club reward: ${num(res.awarded)} coins. Virtual coins, no cash value.`);
+        toast(t("clubs.club_reward_coins_virtual_coins_no", { awarded: num(res.awarded) }));
       }
       state = res;
       render();
     } catch (e) {
-      toast((e && e.message) || "Could not claim the reward", true);
+      toast((e && e.message) || t("clubs.could_not_claim_the_reward"), true);
     }
   }
 
@@ -533,7 +534,7 @@
       state = res;
       render();
     } catch (e) {
-      toast((e && e.message) || "Could not send that phrase", true);
+      toast((e && e.message) || t("clubs.could_not_send_that_phrase"), true);
     }
   }
 

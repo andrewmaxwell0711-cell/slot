@@ -34,7 +34,7 @@
   try { refreshReduce(); } catch (e) { /* settings may load later */ }
   const ENGAGE_KEY = "crystal-reels-engage-v5";
   const AGE_KEY = "crystal-casino-age-ok-v1";
-  const LEGAL_DEFAULT = "Coins are for entertainment only, have no monetary value and cannot be redeemed for cash or prizes.";
+  const LEGAL_DEFAULT = t("app.coins_are_for_entertainment_only_have");
 
   let SYMBOLS = [];
   let SLOT_THEMES = [];
@@ -56,13 +56,13 @@
   let MINIS = { pick_tiles: 12, pick_prizes: [], wheel_wedges: [], wheel_min_scatters: { classic: 2, megaways: 3 } };
   let PACKS = [];
   let LEGAL = LEGAL_DEFAULT;
-  let SIMULATED = "Practice or success at social casino gaming does not imply future success at real money gambling.";
+  let SIMULATED = t("legal.simulated");
   let DISCLOSURE = "";
   const TUT_KEY = "crystal-casino-tutorial-v1";
   let tutorialState = { status: "pending", slots: false, table: false };
   let tutorialStep = -1;
   const TUTORIAL_STEPS = [];
-  let RESPONSIBLE = "Play for fun. This is a social casino, not real-money gambling. If you need a break, step away. 18+ only.";
+  let RESPONSIBLE = t("app.play_for_fun_this_is_a");
   const lineColor = (n) => `hsl(${((n - 1) * 137.5) % 360}, 95%, 62%)`;
   const SYM_COLORS = { quartz: ["#ffc2e6", "#ff7fc8"], citrine: ["#fff1a6", "#f3c441"], topaz: ["#ffd0a0", "#ff9a3d"], amethyst: ["#e0c2ff", "#a855f7"],
     emerald: ["#b8ffcf", "#22c55e"], sapphire: ["#bfe0ff", "#3b82f6"], ruby: ["#ffb3c0", "#ef233c"], greentea: ["#eaffd0", "#8ff06b"], wild: ["#f5d0fe", "#c084fc", "#f3c441"], shard: ["#e0f2fe"] };
@@ -80,7 +80,7 @@
   let trophies = { unlocked: [], new: [], items: [] };
   let missions = [];
   let themes = [];
-  let prizeLegal = "All in-game prizes are for entertainment only. Trophies, themes, badges and bonus coins have no cash or real-world value and cannot be redeemed for money or prizes.";
+  let prizeLegal = t("ui.all_in_game_prizes_are_for");
   let prizeEvents = { newTrophies: [], levelUp: 0 };
   let progressiveCoins = 0;
   let lastProgHit = 0;
@@ -174,10 +174,10 @@
   const scatterWinOf = (s) => field(s, "scatter_win", "scatter_win_aud");
   function money(n) {
     const v = Math.round(Number(n) || 0);
-    return `${v.toLocaleString("en-US")} coins`;
+    return t("app.n_coins", { count: v, n: v.toLocaleString(window.CCI18N.tag()) });
   }
   function moneyShort(n) {
-    return Math.round(Number(n) || 0).toLocaleString("en-US");
+    return Math.round(Number(n) || 0).toLocaleString(window.CCI18N.tag());
   }
   const lines = () => LINE_OPTIONS[Math.min(lineIdx, LINE_OPTIONS.length - 1)];
   const bpl = () => BPL[Math.min(bplIdx, BPL.length - 1)];
@@ -201,8 +201,8 @@
     const res = await fetch(path, { credentials: "same-origin", ...options, headers });
     let data = null;
     try { data = await res.json(); } catch { data = null; }
-    if (!res.ok) { const e = new Error((data && data.error) || `Request failed (${res.status})`); e.status = res.status; e.data = data; throw e; }
-    return data;
+    if (!res.ok) { const e = new Error(window.CCI18N.msg((data && data.error) || t("app.request_failed_2", { status: res.status }))); e.status = res.status; e.data = data; throw e; }
+    return window.CCI18N ? window.CCI18N.content(data) : data;
   }
   function applySnapshot(s) {
     if (!s) return;
@@ -250,11 +250,7 @@
   function setPrivacyCopy(text) {
     const el = $("#privacy-copy");
     if (!el) return;
-    el.textContent = text || "";
-    el.append(" ");
-    const a1 = document.createElement("a"); a1.href = "/privacy"; a1.textContent = "Privacy Policy";
-    const a2 = document.createElement("a"); a2.href = "/terms"; a2.textContent = "Terms of Use";
-    el.append(a1, document.createTextNode(" and "), a2, document.createTextNode("."));
+    el.innerHTML = t("privacy.copy"); // catalog HTML (links to /privacy and /terms); the server's English copy is not shown
   }
   async function loadTutorialState() {
     try {
@@ -291,16 +287,16 @@
   }
   function slotsTutorialSteps() {
     return [
-      { title: "Welcome to Crystal Casino", body: "This is a social casino for entertainment. Coins have no real-world value and cannot be redeemed. " + SIMULATED + " You can skip this tour at any time.", target: null, route: "/home" },
-      { title: "Your first spin", body: "Every spin is decided on the server. Tap Spin when you are ready — buying coins is never required to play.", target: "#btn-spin", route: "/slots" },
-      { title: "Your bet and balance", body: "Set your bet here. Free daily and hourly coins are on the home screen so you can keep playing without a purchase.", target: ".console .meters", route: "/slots" },
-      { title: "Try a table game", body: "When you are ready, open Games and pick a table such as Baccarat or Keno. We will show a short tip the first time you sit down.", target: "#bnav-games", route: "/slots" },
+      { title: t("app.welcome_to_crystal_casino"), body: t("app.tut_welcome_body", { simulated: t("legal.simulated") }), target: null, route: "/home" },
+      { title: t("app.your_first_spin"), body: t("app.every_spin_is_decided_on_the"), target: "#btn-spin", route: "/slots" },
+      { title: t("app.your_bet_and_balance"), body: t("app.set_your_bet_here_free_daily"), target: ".console .meters", route: "/slots" },
+      { title: t("app.try_a_table_game"), body: t("app.when_you_are_ready_open_games"), target: "#bnav-games", route: "/slots" },
     ];
   }
   function tableTutorialSteps() {
     return [
-      { title: "Your first table", body: "Table games use the same virtual coins. Place a listed stake, then deal or draw. Outcomes come from the server. Coins cannot be cashed out.", target: ".felt-table", route: null },
-      { title: "Chips and actions", body: "Choose a coin chip, then Deal or Draw. Rules are behind the ? button. You can leave any time with the Games back button.", target: ".chip-rack", route: null },
+      { title: t("app.your_first_table"), body: t("app.table_games_use_the_same_virtual"), target: ".felt-table", route: null },
+      { title: t("app.chips_and_actions"), body: t("app.choose_a_coin_chip_then_deal"), target: ".chip-rack", route: null },
     ];
   }
   function paintTutorial() {
@@ -317,7 +313,7 @@
     document.body.classList.add("tutorial-on");
     $("#tut-title").textContent = step.title;
     $("#tut-body").textContent = step.body;
-    $("#tut-next").textContent = tutorialStep >= steps.length - 1 ? "Done" : "Next";
+    $("#tut-next").textContent = tutorialStep >= steps.length - 1 ? t("ui.done") : t("ui.next");
     requestAnimationFrame(() => placeTutorialSpot(step.target));
   }
   function startTutorial(kind) {
@@ -363,16 +359,14 @@
   }
 
   function applyDisclosure(cfg) {
-    if (cfg && cfg.legal) LEGAL = cfg.legal;
-    if (cfg && cfg.simulated_gambling) SIMULATED = cfg.simulated_gambling;
-    if (cfg && cfg.disclosure) DISCLOSURE = cfg.disclosure;
-    const shopText = DISCLOSURE || (LEGAL + " " + SIMULATED + " Coins have no real-world value and cannot be redeemed. 18+ only.");
-    const shop = $("#shop-legal"); if (shop) shop.textContent = shopText;
-    const foot = $("#footer-legal"); if (foot) foot.textContent = LEGAL + " Coins have no real-world value and cannot be redeemed. 18+ only.";
-    const sim = $("#footer-simulated"); if (sim) sim.textContent = SIMULATED;
-    const ageSim = $("#age-simulated"); if (ageSim) ageSim.textContent = SIMULATED;
-    const resp = $("#footer-responsible");
-    if (resp && cfg && cfg.responsible_play) resp.textContent = cfg.responsible_play + " DEMO · TEST MODE.";
+    // Compliance copy comes from the reviewed i18n catalogs (en = the server's legal.py wording),
+    // never from the server's English strings, so it is always shown in the player's language.
+    const setText = (sel, key) => { const el = $(sel); if (el) el.textContent = t(key); };
+    setText("#shop-legal", "shop.legal");
+    setText("#footer-legal", "footer.legal");
+    setText("#footer-simulated", "legal.simulated");
+    setText("#age-simulated", "legal.simulated");
+    setText("#footer-responsible", "footer.responsible");
   }
   function applyConfig(cfg) {
     stripeEnabled = !!cfg.stripe_enabled;
@@ -427,7 +421,7 @@
       });
     }
     applyDisclosure();
-    const resp = $("#footer-responsible"); if (resp) resp.textContent = RESPONSIBLE + " DEMO · TEST MODE.";
+    const resp = $("#footer-responsible"); if (resp) resp.textContent = t("footer.responsible");
     cabinetEl.classList.toggle("mw", mode === "megaways");
     cabinetEl.classList.toggle("classic", mode === "classic");
     document.querySelectorAll("#mode-toggle button").forEach((b) => { b.classList.toggle("active", b.dataset.mode === mode); b.setAttribute("aria-pressed", String(b.dataset.mode === mode)); });
@@ -473,7 +467,7 @@
         const b = document.createElement("button");
         b.type = "button"; b.className = "line-badge"; b.dataset.line = String(i + 1); b.textContent = String(i + 1);
         b.style.background = lineColor(i + 1); b.style.color = "#1a0633";
-        b.title = `Line ${i + 1}`;
+        b.title = t("app.line", { p1: i + 1 });
         el.appendChild(b);
       });
     });
@@ -598,7 +592,7 @@
 
   // ---- Megaways reels ----
   const hasTop = (c) => MW.top_reels.includes(c);
-  const fmtWays = (n) => Math.round(n).toLocaleString("en-US");
+  const fmtWays = (n) => Math.round(n).toLocaleString(window.CCI18N.tag());
   let mwCols = null; // current combined columns (top cell first on reels 2-5)
   function mwColH() { const r = mwReelsEl.querySelector(".mw-reel"); return r ? r.getBoundingClientRect().height : 300; }
   function mwCell(id) {
@@ -619,7 +613,7 @@
       const strip = document.createElement("div"); strip.className = "mw-strip";
       reel.appendChild(strip); mwReelsEl.appendChild(reel);
       const top = document.createElement("div"); top.className = "mw-topslot" + (hasTop(c) ? "" : " cap");
-      if (!hasTop(c)) top.innerHTML = c === 0 ? '<span class="cap-l">◀</span>' : '<span class="cap-r">▶</span>';
+      if (!hasTop(c)) top.innerHTML = c === 0 ? `<span class="cap-l">◀</span>` : `<span class="cap-r">▶</span>`;
       mwTopEl.appendChild(top);
     }
     setMwBoard(cols);
@@ -762,7 +756,7 @@
     mwCols = cols.map((c) => c.slice());
     $("#ways-counter").classList.remove("scramble");
     await setWays(stage.ways);
-    if (stage.ways >= MW.max_ways) { toast("MAXIMUM 117,649 WAYS!"); sfx.bonusSting(); }
+    if (stage.ways >= MW.max_ways) { toast(t("app.maximum_117_649_ways")); sfx.bonusSting(); }
   }
   function mwHighlight(wins) {
     clearHighlights();
@@ -783,9 +777,9 @@
     sfx.shatter(seen.size);
     return seen;
   }
-  const symName = (id) => ({ greentea: "GREEN TEA", wild: "WILD" }[id] || symbolName(id).toUpperCase());
+  const symName = (id) => ({ greentea: t("ui.green_tea"), wild: t("app.wild") }[id] || symbolName(id).toUpperCase());
   function mwDescribe(w, k) {
-    return `${w.count} × ${symName(w.symbol)} · ${fmtWays(w.ways)} WAY${w.ways > 1 ? "S" : ""}${w.multiplier > 1 ? ` · ×${w.multiplier}` : ""} · ${money(winOf(w) * k)}`;
+    return `${w.count} × ${symName(w.symbol)} · ${t("app.n_ways", { count: w.ways, n: fmtWays(w.ways) })}${w.multiplier > 1 ? ` · ×${w.multiplier}` : ""} · ${money(winOf(w) * k)}`;
   }
 
   /** Present one Megaways spin (paid or free). Returns the amount shown. */
@@ -805,8 +799,8 @@
       if (st.wins[0] && st.wins[0].cells[0]) flyWin(mwCellEl(...st.wins[0].cells[0]), amt);
       const x = amt / ctx.bet;
       sfx.winScaled(x, i);
-      const tumble = i > 0 ? `TUMBLE ${i} · ` : "";
-      setMsg(st.wins.length === 1 ? `${tumble}${mwDescribe(st.wins[0], k)}` : `${tumble}${st.wins.length} WINS · ${money(amt)}${st.multiplier > 1 ? ` · ×${st.multiplier}` : ""}`);
+      const tumble = i > 0 ? t("app.tumble", { i: i }) : "";
+      setMsg(st.wins.length === 1 ? `${tumble}${mwDescribe(st.wins[0], k)}` : t("app.wins", { tumble: tumble, length: st.wins.length, amt: money(amt), p4: st.multiplier > 1 ? ` · ×${st.multiplier}` : "" }));
       document.querySelectorAll("#mw-reels .symbol.win").forEach((el, j) => { if (j % 3 === 0) burstAt(el, 6); });
       if (window.CrystalMotion) CrystalMotion.gemSpin(document.querySelectorAll("#mw-reels .symbol.win"), { payout: shown + amt - spinBase, bet: ctx.bet }); // V13: net wins only
       if (window.CrystalPreview) CrystalPreview.showWin(document.querySelectorAll("#mw-reels .symbol.win"), { payout: shown + amt - spinBase, bet: ctx.bet });
@@ -832,18 +826,18 @@
       (step.scatter_pos || []).forEach(([c, r]) => { const el = mwCellEl(c, r); if (el) el.classList.add("scatter-hit"); });
       if (scatterWinOf(step) > 0) {
         const amt = scatterWinOf(step) * k;
-        setMsg(`${step.scatters} × BONUS · ${money(amt)}`);
+        setMsg(t("app.bonus", { scatters: step.scatters, amt: money(amt) }));
         await rollUp(shown, shown + amt, speed(700)); shown += amt; ctx.onShown(shown);
       }
       await sleep(speed(700));
     }
-    if (step.cascades >= 3) toast(`${step.cascades} TUMBLES IN A ROW!`);
+    if (step.cascades >= 3) toast(t("app.tumbles_in_a_row", { cascades: step.cascades }));
     return shown;
   }
   function setMult(n, bump) {
     mwMultEl.hidden = false;
     mwMultEl.textContent = `×${n}`;
-    $("#fs-mult").textContent = mode === "megaways" ? `MULTIPLIER ×${n}` : `ALL WINS ×${FEATURES.free_spin_mult}`;
+    $("#fs-mult").textContent = mode === "megaways" ? t("app.multiplier", { n: n }) : t("app.all_wins", { free_spin_mult: FEATURES.free_spin_mult });
     if (bump) { mwMultEl.classList.remove("bump"); void mwMultEl.offsetWidth; mwMultEl.classList.add("bump"); sfx.multUp(n); burstAt(mwMultEl, 22); }
   }
   function clearHighlights() {
@@ -854,7 +848,7 @@
 
   // ---- Presentation ----
   function describe(w, mult = 1) {
-    return `LINE ${w.line} · ${w.count} × ${symbolName(w.symbol)}${w.wild ? " (WILD ×2)" : ""}${mult > 1 ? ` · ×${mult}` : ""} · ${money(winOf(w))}`;
+    return t("app.line_2", { line: w.line, count: w.count, symbol: symbolName(w.symbol), p4: w.wild ? t("app.wild_2") : "", p5: mult > 1 ? ` · ×${mult}` : "", money: money(winOf(w)) });
   }
   function showAllWins(step) {
     clearLines(); clearHighlights();
@@ -879,7 +873,7 @@
       if (step.scatters >= 3 && token === presentToken) {
         clearLines(); clearHighlights(); reelsEl.classList.add("symbols-dim");
         (step.scatter_pos || []).forEach(([c, r]) => { const el = cellEl(c, r); if (el) el.classList.add("scatter-hit"); });
-        setMsg(`${step.scatters} × PRISM SCATTER · ${money(scatterWinOf(step))}`);
+        setMsg(t("app.prism_scatter", { scatters: step.scatters, money: money(scatterWinOf(step)) }));
         await sleep(turbo ? 500 : 1100);
       }
     } while (loop && token === presentToken && wins.length + (step.scatters >= 3 ? 1 : 0) > 1);
@@ -1314,7 +1308,7 @@
       celebrateEl.className = cls.join(" ");
       const kickEl = $("#celebrate-kicker");
       if (kickEl) {
-        const kick = kicker || (kind === "jackpot" ? "JACKPOT" : (kind === "bonus" || kind === "pick") ? "FEATURE" : kind === "table" ? "TABLE" : kind === "chest" ? "FREE COINS" : "GREEN TEA");
+        const kick = kicker || (kind === "jackpot" ? t("app.jackpot") : (kind === "bonus" || kind === "pick") ? t("ui.feature") : kind === "table" ? t("app.table") : kind === "chest" ? t("app.free_coins") : t("ui.green_tea"));
         kickEl.textContent = kick;
         kickEl.hidden = !kick;
       }
@@ -1400,11 +1394,11 @@
       celebrateResolve = done;
     });
   }
-  const bigTitle = (x) => (x >= EPIC_WIN_X ? "EPIC WIN" : x >= MEGA_WIN_X ? "MEGA WIN" : "BIG WIN");
+  const bigTitle = (x) => (x >= EPIC_WIN_X ? t("app.epic_win") : x >= MEGA_WIN_X ? t("app.mega_win") : t("ui.big_win"));
   const winTier = (x) => (x >= EPIC_WIN_X ? "epic" : x >= MEGA_WIN_X ? "mega" : "big");
 
   let stingResolve = null;
-  function showSting({ kicker = "FEATURE", title, sub = "", mult = "", kind = "", hold = 2200 }) {
+  function showSting({ kicker = t("ui.feature"), title, sub = "", mult = "", kind = "", hold = 2200 }) {
     return new Promise((resolve) => {
       const el = $("#sting");
       el.className = "sting" + (kind ? " " + kind : "");
@@ -1461,7 +1455,7 @@
       document.body.appendChild(el);
     }
     const pay = payoutCoins(amountAud);
-    el.innerHTML = `<img class="twt-chip" src="/assets/chips/chip-1000.webp" alt="" /><div class="twt-copy"><strong class="twt-title">${title || "YOU WIN"}</strong><b class="twt-amt">${money(pay)}</b><small>Coins have no cash value</small></div>`;
+    el.innerHTML = `<img class="twt-chip" src="/assets/chips/chip-1000.webp" alt="" /><div class="twt-copy"><strong class="twt-title">${title || t("app.you_win")}</strong><b class="twt-amt">${money(pay)}</b><small>${t("app.coins_have_no_cash_value")}</small></div>`;
     el.hidden = false;
     el.classList.add("is-on");
     el.dataset.game = game || "";
@@ -1473,7 +1467,7 @@
     }, ms);
   }
 
-  function tableWinBeat({ amountAud, net = 0, title = "YOU WIN", hold = 2200, bet = 0, natural = false, game = "" } = {}) {
+  function tableWinBeat({ amountAud, net = 0, title = t("app.you_win"), hold = 2200, bet = 0, natural = false, game = "" } = {}) {
     const payout = payoutCoins(amountAud);
     if (!(payout > 0) || !(net > 0)) return Promise.resolve();
     const from = document.querySelector(".felt-table, .wheel-box, .game-stage, #stage-body");
@@ -1481,7 +1475,7 @@
     if (!REDUCE && window.CrystalFX && CrystalFX.payoutSlide && from && to) CrystalFX.payoutSlide(from, to, 4);
     const pres = (window.CrystalFX && CrystalFX.tableWinPresentation)
       ? CrystalFX.tableWinPresentation({ payout, net, bet, natural, game, title })
-      : { mode: "overlay", game, title, kicker: "TABLE" };
+      : { mode: "overlay", game, title, kicker: t("app.table") };
     if (pres.mode !== "overlay") {
       tableWinToast({ title: pres.title || title, amountAud: payout, game: pres.game || game });
       return Promise.resolve();
@@ -1491,15 +1485,15 @@
       tier: (pres.natural || (pres.multiple && pres.multiple >= 15)) ? "big" : null,
       title: pres.title || title,
       amountAud: payout,
-      kicker: pres.kicker || "TABLE",
+      kicker: pres.kicker || t("app.table"),
       game: pres.game || game,
-      sub: "A social-casino win — coins have no cash value",
+      sub: t("ui.a_social_casino_win_coins_have"),
       hold: REDUCE || turbo ? Math.min(hold, 900) : hold,
       syncMeters: true,
     });
   }
 
-  function celebrateChest({ amountAud, title = "DAILY CHEST", kicker = "FREE COINS", sub = "Daily bonus credited" } = {}) {
+  function celebrateChest({ amountAud, title = t("app.daily_chest"), kicker = t("app.free_coins"), sub = t("app.daily_bonus_credited") } = {}) {
     const payout = payoutCoins(amountAud);
     if (!(payout > 0)) return Promise.resolve();
     return celebrate({
@@ -1520,14 +1514,14 @@
     const streak = profile.current_streak ?? engage.streak;
     const lvl = $("#xp-level"), lab = $("#xp-label"), fill = $("#xp-fill");
     if (!lvl) return;
-    lvl.textContent = `LV ${level}`;
+    lvl.textContent = t("app.lv_n", { n: level });
     lab.textContent = `${Math.floor(have)} / ${need}`;
     fill.style.width = `${Math.min(100, (have / Math.max(need, 1)) * 100)}%`;
     const st = $("#streak");
     if (streak >= 2) { st.hidden = false; $("#streak-val").textContent = String(streak); }
     else st.hidden = true;
     const nickEl = $("#profile-nick"); if (nickEl) nickEl.textContent = profile.nickname || "Hopper";
-    const plvl = $("#profile-level"); if (plvl) plvl.textContent = `LV ${level}`;
+    const plvl = $("#profile-level"); if (plvl) plvl.textContent = t("app.lv_n", { n: level });
     const dailyReady = !!bonuses.daily_available;
     const hourlyReady = !!bonuses.hourly_available;
     const dbtns = [$("#btn-daily"), $("#btn-daily-panel")].filter(Boolean);
@@ -1536,7 +1530,7 @@
       btn.classList.toggle("claimed", !dailyReady);
       btn.disabled = !dailyReady || busy;
     });
-    $("#daily-label").textContent = dailyReady ? "BONUS" : "CLAIMED";
+    $("#daily-label").textContent = dailyReady ? t("ui.bonus") : t("app.claimed");
     const hbtns = [$("#btn-hourly"), $("#btn-hourly-panel")].filter(Boolean);
     hbtns.forEach((btn) => {
       btn.classList.toggle("ready", hourlyReady);
@@ -1544,7 +1538,7 @@
       btn.disabled = !hourlyReady || busy;
     });
     const hlab = $("#hourly-label");
-    if (hlab) hlab.textContent = hourlyReady ? "BONUS" : formatRemain(bonuses.hourly_seconds || 0);
+    if (hlab) hlab.textContent = hourlyReady ? t("ui.bonus") : formatRemain(bonuses.hourly_seconds || 0);
   }
   function addXp(n) {
     if (!(n > 0)) return;
@@ -1565,7 +1559,7 @@
     const streak = profile.current_streak || 0;
     if (streak >= 2) {
       if ([3, 5, 8, 10, 15, 20].includes(streak)) {
-        toast(`${streak} WIN STREAK!`);
+        toast(t("app.win_streak", { streak: streak }));
         sfx.streak();
         const st = $("#streak"); if (st) { st.classList.remove("pop"); void st.offsetWidth; st.classList.add("pop"); }
       }
@@ -1596,10 +1590,10 @@
       render();
       const dailyAmt = bonuses.daily_coins || 0;
       if (!REDUCE && btn) { burstAt(btn, 36); coinBurst(40, btn); }
-      await celebrateChest({ amountAud: dailyAmt, title: "DAILY CHEST", kicker: "FREE COINS", sub: "Daily coins for entertainment only — coins have no cash value" });
+      await celebrateChest({ amountAud: dailyAmt, title: t("app.daily_chest"), kicker: t("app.free_coins"), sub: t("app.daily_coins_for_entertainment_only_coins") });
       addXp(20);
     } catch (e) {
-      toast((e && e.message) || "Daily bonus unavailable", true);
+      toast((e && e.message) || t("app.daily_bonus_unavailable"), true);
     } finally {
       if (btn) setTimeout(() => btn.classList.remove("opening"), 600);
       renderEngage();
@@ -1616,10 +1610,10 @@
       render();
       const hourlyAmt = bonuses.hourly_coins || 0;
       if (!REDUCE && btn) { burstAt(btn, 28); coinBurst(24, btn); }
-      await celebrateChest({ amountAud: hourlyAmt, title: "HOURLY CHEST", kicker: "FREE COINS", sub: "Hourly coins for entertainment only — coins have no cash value" });
+      await celebrateChest({ amountAud: hourlyAmt, title: t("app.hourly_chest"), kicker: t("app.free_coins"), sub: t("app.hourly_coins_for_entertainment_only_coins") });
       addXp(8);
     } catch (e) {
-      toast((e && e.message) || "Hourly bonus not ready yet", true);
+      toast((e && e.message) || t("app.hourly_bonus_not_ready_yet"), true);
     } finally {
       if (btn) setTimeout(() => btn.classList.remove("opening"), 600);
       renderEngage();
@@ -1634,7 +1628,7 @@
         bonuses.hourly_seconds = Math.max(0, bonuses.hourly_seconds - 1);
         if (bonuses.hourly_seconds === 0) bonuses.hourly_available = true;
         const hlab = $("#hourly-label");
-        if (hlab) hlab.textContent = bonuses.hourly_available ? "BONUS" : formatRemain(bonuses.hourly_seconds);
+        if (hlab) hlab.textContent = bonuses.hourly_available ? t("ui.bonus") : formatRemain(bonuses.hourly_seconds);
         if (bonuses.hourly_available) renderEngage();
       }
     }, 1000);
@@ -1667,11 +1661,11 @@
   }
   const PICK_GEMS = ["amethyst", "sapphire", "emerald", "ruby", "topaz", "citrine", "quartz"];
   async function playPick(g, bet) {
-    miniOpen("pick", "MYSTERY BONUS", "CRYSTAL PICK", "A mystery crystal bonus! Pick crystals to reveal cash prizes — keep picking until you find COLLECT.");
+    miniOpen("pick", t("ui.mystery_bonus"), t("ui.crystal_pick"), t("app.a_mystery_crystal_bonus_pick_crystals"));
     miniStage.innerHTML = `<div class="mini-intro">${["amethyst", "greentea", "sapphire"].map((id, i) => `<img style="animation-delay:${i * 0.2}s" class="${id === "greentea" ? "tea" : ""}" src="${Gems.url(id)}" alt="" />`).join("")}</div>`;
     sfx.bonusSting(); startMusic("bonus"); rain(60);
-    await miniWait("START PICKING", 1300);
-    $("#mini-sub").textContent = "Pick a crystal!";
+    await miniWait(t("app.start_picking"), 1300);
+    $("#mini-sub").textContent = t("app.pick_a_crystal");
     const grid = document.createElement("div"); grid.className = "pick-grid";
     const tiles = [];
     for (let i = 0; i < g.tiles; i++) {
@@ -1691,9 +1685,9 @@
         tile.classList.add("revealed");
         const face = tile.querySelector(".face");
         if (p.collect) {
-          face.innerHTML = "<b>COLLECT</b>"; tile.classList.add("collect");
+          face.innerHTML = `<b>${t("ui.collect")}</b>`; tile.classList.add("collect");
           sfx.collect(); burstAt(tile, 30);
-          $("#mini-sub").textContent = "COLLECT!";
+          $("#mini-sub").textContent = t("app.collect");
           clearInterval(autoT); setTimeout(done, 700);
           return;
         }
@@ -1701,7 +1695,7 @@
         face.innerHTML = `<b>${money(amt)}</b><small>${p.prize_mult}×</small>`;
         if (p.prize_mult >= 5) tile.classList.add("big");
         sfx.reveal(idx); burstAt(tile, p.prize_mult >= 5 ? 40 : 18);
-        $("#mini-sub").textContent = idx === 1 ? "Nice! Pick another crystal" : `${idx} prizes found — keep going!`;
+        $("#mini-sub").textContent = idx === 1 ? t("app.nice_pick_another_crystal") : t("app.prizes_found_keep_going", { idx: idx });
         await miniRoll(total, total + amt, 450); total += amt;
         locked = false;
       };
@@ -1712,22 +1706,22 @@
     const rest = tiles.filter((t) => !t.classList.contains("revealed"));
     rest.forEach((t, i) => {
       const d = g.decoys[i]; if (!d) return;
-      setTimeout(() => { t.classList.add("revealed", "decoy"); t.querySelector(".face").innerHTML = d.collect ? "<b>COLLECT</b>" : `<b>${money(bet * d.prize_mult)}</b>`; }, i * 70);
+      setTimeout(() => { t.classList.add("revealed", "decoy"); t.querySelector(".face").innerHTML = d.collect ? `<b>${window.t("ui.collect")}</b>` : `<b>${money(bet * d.prize_mult)}</b>`; }, i * 70);
     });
     await sleep(speed(700) + rest.length * 70);
     const paid = winOf(g) + jackpotOf(g);
-    $("#mini-title").textContent = "CRYSTAL PICK COMPLETE";
-    $("#mini-sub").textContent = `${g.picks.length - 1} prize${g.picks.length - 1 === 1 ? "" : "s"} found${g.limited ? " · TABLE LIMIT APPLIED" : ""}`;
+    $("#mini-title").textContent = t("app.crystal_pick_complete");
+    $("#mini-sub").textContent = `${t("app.prizes_found", { count: g.picks.length - 1 })}${g.limited ? t("app.table_limit_applied") : ""}`;
     miniTotal.textContent = money(paid);
     miniModal.classList.add("summary"); sfx.winScaled(paid / bet); rain(50);
-    await miniWait("COLLECT", 2200);
+    await miniWait(t("ui.collect"), 2200);
     stopMusic(); miniModal.hidden = true; miniModal.classList.remove("summary");
     return paid;
   }
 
   // Tea Wheel
   const WEDGE_COLORS = ["#5b21b6", "#7c2d92", "#4c1d95", "#9d174d", "#5b21b6", "#0e7490", "#6d28d9", "#b45309", "#4c1d95", "#7c2d92", "#5b21b6", "#15803d"];
-  function wedgeLabel(w) { return w.type === "mult" ? `${w.value}×` : w.type === "free_spins" ? `${w.value} FS` : "JACKPOT"; }
+  function wedgeLabel(w) { return w.type === "mult" ? `${w.value}×` : w.type === "free_spins" ? `${w.value} FS` : t("app.jackpot"); }
   function wedgeAngles(wedges) {
     const given = wedges.map((w) => Number(w.weight) || 0);
     const total = given.reduce((a, b) => a + b, 0);
@@ -1744,7 +1738,7 @@
       const fill = w.type === "jackpot" ? "#f3c441" : WEDGE_COLORS[i % WEDGE_COLORS.length];
       const thin = angs[i] < 2;
       const label = w.type === "jackpot"
-        ? (thin ? `<text y="${-R - 8}" class="wl jp" font-size="8">JP</text>` : `<image href="${teaImg()}" x="-17" y="${-R * 0.9}" width="34" height="34" /><text y="${-R * 0.55}" class="wl jp">JACKPOT</text>`)
+        ? (thin ? `<text y="${-R - 8}" class="wl jp" font-size="8">${t("app.jp")}</text>` : `<image href="${teaImg()}" x="-17" y="${-R * 0.9}" width="34" height="34" /><text y="${-R * 0.55}" class="wl jp">${t("app.jackpot")}</text>`)
         : `<text y="${-R * 0.7}" class="wl${w.value >= 10 || w.type === "free_spins" ? " hi" : ""}">${wedgeLabel(w)}</text>`;
       const stroke = thin ? 3 : 2;
       return `<path d="M0,0 L${pt(a0)} A${R},${R} 0 0 1 ${pt(a1)} Z" fill="${fill}" stroke="#f3c441" stroke-width="${stroke}"/><g transform="rotate(${ac})">${label}</g>`;
@@ -1754,7 +1748,7 @@
       const a = cursor; cursor += seg;
       return `<circle cx="${pt(a, R + 9).split(",")[0]}" cy="${pt(a, R + 9).split(",")[1]}" r="4" class="bulb" style="animation-delay:${(i % 2) * 0.4}s"/>`;
     }).join("");
-    return `<svg class="wheel-svg" viewBox="-160 -160 320 320" aria-label="Tea Wheel">
+    return `<svg class="wheel-svg" viewBox="-160 -160 320 320" aria-label="${t("app.tea_wheel")}">
       <defs><radialGradient id="whub"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#b8860b"/></radialGradient></defs>
       <circle r="${R + 16}" fill="#2a0a5c" stroke="#f3c441" stroke-width="5"/>${bulbs}
       <g id="wheel-rot">${slices}<circle r="${R}" fill="none" stroke="#fff3b0" stroke-width="3"/></g>
@@ -1788,12 +1782,12 @@
   async function playWheel(g, bet) {
     const wedges = g.wedges || MINIS.wheel_wedges;
     const angles = g.angles || wedgeAngles(wedges);
-    miniOpen("wheel", "BONUS + WILD", "TEA WHEEL", "The wheel stops where the server decided — wedge sizes match the true odds.");
+    miniOpen("wheel", t("app.bonus_wild"), t("app.tea_wheel_2"), t("app.the_wheel_stops_where_the_server"));
     wheelRot = 0;
     miniStage.innerHTML = `<div class="wheel-wrap">${wheelSvg(wedges, angles)}</div>`;
     sfx.bonusSting(); startMusic("wheel"); rain(50);
-    await miniWait("SPIN THE WHEEL", 1200);
-    $("#mini-sub").textContent = "Round and round…";
+    await miniWait(t("app.spin_the_wheel"), 1200);
+    $("#mini-sub").textContent = t("app.round_and_round");
     const jitter = (Math.random() - 0.5);
     const base = rotForIndex(g.index, angles, jitter);
     const turns = (turbo ? 3 : 6) * 360;
@@ -1803,19 +1797,19 @@
     const paid = winOf(g) + jackpotOf(g);
     miniModal.classList.add("summary");
     if (g.jackpot) {
-      $("#mini-title").textContent = "GREEN TEA JACKPOT!"; $("#mini-sub").textContent = `The wheel stopped on the jackpot — ${Number(JACKPOT_MULT).toLocaleString("en-US")}× your total bet!`;
+      $("#mini-title").textContent = t("app.green_tea_jackpot"); $("#mini-sub").textContent = t("app.the_wheel_stopped_on_the_jackpot", { p1: Number(JACKPOT_MULT).toLocaleString(window.CCI18N.tag()) });
       sfx.jackpot(); rain(200, ["#8ff06b", "#eaffd0", "#fff3b0", "#f3c441"]);
     } else if (w.type === "free_spins") {
-      $("#mini-title").textContent = `${g.free_spins} FREE SPINS!`; $("#mini-sub").textContent = mode === "megaways" ? "Free spins with a multiplier that grows on every tumble" : `Free spins with every win ×${FEATURES.free_spin_mult}`;
+      $("#mini-title").textContent = t("app.n_free_spins_bang", { count: g.free_spins }); $("#mini-sub").textContent = mode === "megaways" ? t("app.free_spins_with_a_multiplier_that") : t("app.free_spins_with_every_win", { free_spin_mult: FEATURES.free_spin_mult });
       sfx.bonus(); rain(80);
     } else {
-      $("#mini-title").textContent = `${g.prize_mult}× TOTAL BET`; $("#mini-sub").textContent = "Tea Wheel prize";
+      $("#mini-title").textContent = t("app.total_bet", { prize_mult: g.prize_mult }); $("#mini-sub").textContent = t("app.tea_wheel_prize");
       sfx.winScaled(g.prize_mult); burstAt(miniStage, 40);
     }
     await miniRoll(0, paid, paid > 0 ? 900 : 1);
-    await miniWait(w.type === "free_spins" && !g.jackpot ? "PLAY FREE SPINS" : "COLLECT", 2200);
+    await miniWait(w.type === "free_spins" && !g.jackpot ? t("app.play_free_spins") : t("ui.collect"), 2200);
     stopMusic(); miniModal.hidden = true; miniModal.classList.remove("summary");
-    if (g.jackpot) await celebrate({ kind: "jackpot", title: "GREEN TEA JACKPOT!", amountAud: jackpotOf(g), sub: `Tea Wheel jackpot — ${Number(JACKPOT_MULT).toLocaleString("en-US")}× your total bet!`, hold: 4500 });
+    if (g.jackpot) await celebrate({ kind: "jackpot", title: t("app.green_tea_jackpot"), amountAud: jackpotOf(g), sub: t("app.tea_wheel_jackpot_your_total_bet", { p1: Number(JACKPOT_MULT).toLocaleString(window.CCI18N.tag()) }), hold: 4500 });
     return paid;
   }
 
@@ -1836,7 +1830,7 @@
       if (window.CrystalPreview) CrystalPreview.showWin(reelsEl.querySelectorAll(".symbol.win"), { payout: w, bet: ctx.bet }); // V14: after the server result, net wins only
       sfx.winScaled(w / ctx.bet);
       const n = (step.line_wins || []).length;
-      setMsg(`${label}${n ? `${n} WINNING LINE${n > 1 ? "S" : ""}` : "PRISM SCATTER"} · ${money(w)}${step.limited ? " · TABLE LIMIT" : ""}`);
+      setMsg(`${label}${n ? t("app.winning_lines", { count: n }) : t("app.prism_scatter_2")} · ${money(w)}${step.limited ? t("app.table_limit") : ""}`);
       await rollUp(shown, shown + w, speed(Math.min(ctx.free ? 1400 : 3200, rollMs(w, ctx.bet))));
       shown += w; ctx.onShown(shown);
     }
@@ -1844,7 +1838,7 @@
   }
   async function playRound() {
     const bet = totalBet();
-    if (totalCoins() < bet - 1e-9) { toast("Not enough coins — claim a free bonus or buy coins in the shop", true); if (!auto.running) openModal("shop"); return null; }
+    if (totalCoins() < bet - 1e-9) { toast(t("app.not_enough_coins_claim_a_free"), true); if (!auto.running) openModal("shop"); return null; }
     ensureAudio();
     presentToken++;
     const token = presentToken;
@@ -1854,7 +1848,7 @@
     if (window.CrystalPreview) CrystalPreview.idle(); // V14: never keep a previous win, never show a guess mid-spin
     clearLines(); clearHighlights(); mwMultEl.hidden = true;
     winMeter.textContent = money(0);
-    setMsg("GOOD LUCK!");
+    setMsg(t("app.good_luck"));
     const body = mode === "megaways"
       ? { mode, bet_index: mwBetIdx }
       : { mode, lines: lines(), bet_per_line_index: bplIdx };
@@ -1862,7 +1856,7 @@
     try {
       res = await api("/api/spin", { method: "POST", body: JSON.stringify(body) });
     } catch (err) {
-      setBusy(false); toast(err.message || "Spin failed", true);
+      setBusy(false); toast(err.message || t("app.spin_failed"), true);
       if (/coins|shop|bonus/i.test(err.message || "") && !auto.running) openModal("shop");
       return null;
     }
@@ -1881,19 +1875,19 @@
     ctx.onShown(shown);
     winMeter.textContent = money(shown);
     if (baseWin > 0) {
-      if (isMw) setMsg(`WIN ${money(baseWin)}${base.cascades ? ` · ${base.cascades} TUMBLE${base.cascades > 1 ? "S" : ""}` : ""}${base.limited ? " · TABLE LIMIT" : ""}`);
+      if (isMw) setMsg(t("app.win", { baseWin: money(baseWin), p2: base.cascades ? ` · ${t("app.n_tumbles", { count: base.cascades })}` : "", p3: base.limited ? t("app.table_limit") : "" }));
       else if ((base.line_wins || []).length > 1 && !auto.running && !(res.free_spins || []).length && !games.length) await cycleWins(base, token, false);
     } else {
       const trig = isMw ? 4 : 3;
       if (base.scatters === trig - 1 && !games.some((g) => g.kind === "wheel")) {
-        setMsg(`${base.scatters} BONUS — ${trig} trigger free spins`, true);
+        setMsg(t("app.bonus_trigger_free_spins", { scatters: base.scatters, trig: trig }), true);
         sfx.lose();
-      } else { setMsg(isMw ? `${fmtWays(base.ways)} WAYS · NO WIN — SPIN AGAIN` : `${lines()} LINE${lines() > 1 ? "S" : ""} · NO WIN — SPIN AGAIN`, true); sfx.lose(); }
+      } else { setMsg(isMw ? t("app.ways_no_win_spin_again", { ways: fmtWays(base.ways) }) : t("app.no_win_spin_again", { text: t("app.n_lines", { count: lines() }) }), true); sfx.lose(); }
     }
 
     if (jackpotOf(base) > 0) {
       const sign = $("#jackpot-sign"); sign.classList.remove("hit"); void sign.offsetWidth; sign.classList.add("hit");
-      await celebrate({ kind: "jackpot", title: "GREEN TEA JACKPOT!", amountAud: jackpotOf(base), sub: `You hit the Green Tea Jackpot — ${Number(JACKPOT_MULT).toLocaleString("en-US")}× your total bet!`, hold: 4800 });
+      await celebrate({ kind: "jackpot", title: t("app.green_tea_jackpot"), amountAud: jackpotOf(base), sub: t("app.you_hit_the_green_tea_jackpot", { p1: Number(JACKPOT_MULT).toLocaleString(window.CCI18N.tag()) }), hold: 4800 });
       await rollUp(shown, shown + jackpotOf(base), 600);
       shown += jackpotOf(base); ctx.onShown(shown);
     }
@@ -1903,11 +1897,11 @@
     for (const g of games) {
       await sleep(speed(400));
       clearHighlights();
-      const titles = { pick: "CRYSTAL PICK", wheel: "TEA WHEEL", hold_spin: "HOLD & SPIN" };
+      const titles = { pick: t("ui.crystal_pick"), wheel: t("app.tea_wheel_2"), hold_spin: t("app.hold_spin") };
       await showSting({
-        kicker: "FEATURE",
-        title: titles[g.kind] || "BONUS",
-        sub: g.kind === "pick" ? "Pick crystals for coin prizes — until COLLECT" : g.kind === "hold_spin" ? "Lock Crystal Coins and respin" : "Spin for multipliers, free spins or the jackpot",
+        kicker: t("ui.feature"),
+        title: titles[g.kind] || t("ui.bonus"),
+        sub: g.kind === "pick" ? t("app.pick_crystals_for_coin_prizes_until") : g.kind === "hold_spin" ? t("app.lock_crystal_coins_and_respin") : t("app.spin_for_multipliers_free_spins_or"),
         kind: "mini",
         hold: 1600,
       });
@@ -1921,9 +1915,9 @@
       await sleep(speed(400));
       const awarded = (base.free_spins_awarded || 0) + wheelFs;
       await showSting({
-        kicker: "FREE SPINS",
-        title: `${awarded} FREE SPINS`,
-        sub: isMw ? "Unlimited win multiplier · +1 on every tumble" : `Same ${res.lines} lines · all wins ×${FEATURES.free_spin_mult}`,
+        kicker: t("ui.free_spins"),
+        title: t("app.n_free_spins", { count: awarded }),
+        sub: isMw ? t("app.unlimited_win_multiplier_1_on_every") : t("app.same_lines_all_wins", { lines: res.lines, free_spin_mult: FEATURES.free_spin_mult }),
         mult: isMw ? "×1" : `×${FEATURES.free_spin_mult}`,
         kind: "intro",
         hold: 2400,
@@ -1931,26 +1925,26 @@
       cabinetEl.classList.add("in-bonus"); fsBanner.hidden = false;
       startMusic("bonus");
       let total = awarded, bonus = 0;
-      if (isMw) setMult(fs[0].multiplier || 1, false); else $("#fs-mult").textContent = `ALL WINS ×${FEATURES.free_spin_mult}`;
+      if (isMw) setMult(fs[0].multiplier || 1, false); else $("#fs-mult").textContent = t("app.all_wins", { free_spin_mult: FEATURES.free_spin_mult });
       for (let i = 0; i < fs.length; i++) {
         $("#fs-count").textContent = `${i + 1} / ${total}`; $("#fs-total").textContent = money(bonus);
-        setMsg(`FREE SPIN ${i + 1} OF ${total}`);
+        setMsg(t("app.free_spin_of", { p1: i + 1, total: total }));
         const fctx = { ...ctx, free: true, shown };
-        if (isMw) await presentMw(fs[i], fctx); else await presentClassic(fs[i], fctx, `FREE SPIN ${i + 1} · `);
+        if (isMw) await presentMw(fs[i], fctx); else await presentClassic(fs[i], fctx, t("app.free_spin", { p1: i + 1 }));
         const w = winOf(fs[i]);
-        if (w <= 0) setMsg(`FREE SPIN ${i + 1} · NO WIN`, true);
-        else if (isMw) setMsg(`FREE SPIN ${i + 1} · ${money(w)}${fs[i].cascades ? ` · ${fs[i].cascades} TUMBLES` : ""} · ×${fs[i].multiplier_end}`);
+        if (w <= 0) setMsg(t("app.free_spin_no_win", { p1: i + 1 }), true);
+        else if (isMw) setMsg(t("app.free_spin_2", { p1: i + 1, w: money(w), p3: fs[i].cascades ? ` · ${t("app.n_tumbles", { count: fs[i].cascades })}` : "", multiplier_end: fs[i].multiplier_end }));
         bonus += w; shown += w; ctx.onShown(shown); winMeter.textContent = money(shown);
         $("#fs-total").textContent = money(bonus);
-        if (fs[i].free_spins_awarded > 0) { total += fs[i].free_spins_awarded; toast(`+${fs[i].free_spins_awarded} FREE SPINS!`); sfx.bonus(); }
+        if (fs[i].free_spins_awarded > 0) { total += fs[i].free_spins_awarded; toast(t("app.plus_free_spins", { count: fs[i].free_spins_awarded })); sfx.bonus(); }
         await sleep(speed(w > 0 ? 700 : 280));
       }
       stopMusic();
       cabinetEl.classList.remove("in-bonus"); fsBanner.hidden = true; mwMultEl.hidden = true;
       await showSting({
-        kicker: "BONUS COMPLETE",
+        kicker: t("app.bonus_complete"),
         title: money(bonus),
-        sub: `${fs.length} free spins${isMw ? ` · multiplier reached ×${fs[fs.length - 1].multiplier_end}` : ""}`,
+        sub: `${t("app.n_free_spins_lc", { count: fs.length })}${isMw ? t("app.multiplier_reached", { multiplier_end: fs[fs.length - 1].multiplier_end }) : ""}`,
         mult: isMw ? `×${fs[fs.length - 1].multiplier_end}` : "",
         kind: "outro",
         hold: 2600,
@@ -1960,10 +1954,10 @@
     if (res.progressive_hit && (res.progressive_paid || 0) > 0) {
       const sign = $("#prog-ticker"); if (sign) { sign.classList.remove("hit"); void sign.offsetWidth; sign.classList.add("hit"); }
       sfx.progressive();
-      await celebrate({ kind: "jackpot", title: "CRYSTAL CROWN!", amountAud: res.progressive_paid, sub: "Progressive jackpot — the live ticker pot", hold: 4000 });
+      await celebrate({ kind: "jackpot", title: t("app.crystal_crown"), amountAud: res.progressive_paid, sub: t("app.progressive_jackpot_the_live_ticker_pot"), hold: 4000 });
     }
     if (res.collection && res.collection.completed) {
-      toast(`Crystal Collection complete — ${money(res.collection.paid)} (${res.collection.completed})`);
+      toast(t("app.crystal_collection_complete", { paid: money(res.collection.paid), completed: res.collection.completed }));
       sfx.collect();
     }
     const x = bet ? totalWin / bet : 0;
@@ -1972,13 +1966,13 @@
     const willCelebrate = netWin && x >= BIG_WIN_X && !field(res, "jackpot_paid", "jackpot_paid_aud") && !res.progressive_hit;
     if (willCelebrate) {
       const tier = winTier(x);
-      await celebrate({ kind: "big", tier, title: bigTitle(x), amountAud: totalWin, sub: `${Math.round(x)}× your total bet`, hold: tier === "epic" ? 4400 : tier === "mega" ? 4000 : 3400, syncMeters: true });
+      await celebrate({ kind: "big", tier, title: bigTitle(x), amountAud: totalWin, sub: t("app.your_total_bet", { x: Math.round(x) }), hold: tier === "epic" ? 4400 : tier === "mega" ? 4000 : 3400, syncMeters: true });
     } else {
       pendingWinAud = 0;
       winMeter.textContent = moneyShort(totalWin);
       render();
     }
-    if (totalWin > 0) setMsg(`${netWin ? "TOTAL WIN" : "RETURN"} ${money(totalWin)}${fs.length ? ` · ${fs.length} FREE SPINS` : ""}${games.length ? ` · ${games.map((g) => (g.kind === "pick" ? "PICK" : g.kind === "hold_spin" ? "HOLD" : "WHEEL")).join(" + ")}` : ""}${field(res, "jackpot_paid", "jackpot_paid_aud") ? " · JACKPOT" : ""}${res.progressive_hit ? " · CROWN" : ""}${!auto.running && netWin ? " · GAMBLE OR SPIN" : ""}`);
+    if (totalWin > 0) setMsg(`${netWin ? t("app.total_win") : t("app.return")} ${money(totalWin)}${fs.length ? ` · ${t("app.n_free_spins", { count: fs.length })}` : ""}${games.length ? ` · ${games.map((g) => (g.kind === "pick" ? t("app.pick") : g.kind === "hold_spin" ? t("app.hold") : t("app.wheel"))).join(" + ")}` : ""}${field(res, "jackpot_paid", "jackpot_paid_aud") ? t("app.jackpot_2") : ""}${res.progressive_hit ? t("app.crown") : ""}${!auto.running && netWin ? t("app.gamble_or_spin") : ""}`);
 
     history.unshift({ t: Date.now(), bet, mode: isMw ? "MW" : "L", lines: res.lines, win: totalWin, fs: fs.length, jp: !!field(res, "jackpot_paid", "jackpot_paid_aud"), mini: games.map((g) => g.kind) });
     history = history.slice(0, 40); saveHistory(); renderHistory();
@@ -1994,21 +1988,21 @@
     if (!ready) return;
     if (celebrateResolve) { celebrateResolve(); return; }
     if (stingResolve) { stingResolve(); return; }
-    if (auto.running) { stopAuto("Auto spin stopped"); return; }
+    if (auto.running) { stopAuto(t("app.auto_spin_stopped")); return; }
     if (busy) return;
     await playRound();
   }
 
   function renderHistory() {
     const ul = $("#history");
-    if (!history.length) { ul.innerHTML = '<li class="empty">No spins yet</li>'; return; }
+    if (!history.length) { ul.innerHTML = `<li class="empty">${t("ui.no_spins_yet")}</li>`; return; }
     ul.innerHTML = history.map((h) => {
       const x = h.bet ? h.win / h.bet : 0;
       const cls = h.win <= 0 ? "lose" : x >= BIG_WIN_X ? "big" : "win";
-      const tags = [h.mode === "MW" ? '<span class="tag mw">MW</span>' : h.lines ? `<span class="tag">${h.lines}L</span>` : "",
-        h.fs ? `<span class="tag fs">${h.fs} FS</span>` : "", ...(h.mini || []).map((k) => `<span class="tag fs">${k === "pick" ? "PICK" : "WHEEL"}</span>`),
-        h.jp ? '<span class="tag jp">JACKPOT</span>' : "", h.g ? `<span class="tag">GAMBLE ${h.g}</span>` : ""].join("");
-      const t = new Date(h.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const tags = [h.mode === "MW" ? `<span class="tag mw">${window.t("app.mw")}</span>` : h.lines ? `<span class="tag">${h.lines}L</span>` : "",
+        h.fs ? `<span class="tag fs">${window.t("app.fs", { fs: h.fs })}</span>` : "", ...(h.mini || []).map((k) => `<span class="tag fs">${k === "pick" ? window.t("app.pick") : window.t("app.wheel")}</span>`),
+        h.jp ? `<span class="tag jp">${window.t("app.jackpot")}</span>` : "", h.g ? `<span class="tag">${window.t("app.gamble", { g: h.g })}</span>` : ""].join("");
+      const t = new Date(h.t).toLocaleTimeString(window.CCI18N.tag(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       return `<li class="${cls}"><span class="t">${t}</span><span class="tags">${money(h.bet)} ${tags}</span><span class="amt">${h.win > 0 ? "+" + money(h.win) : "—"}</span></li>`;
     }).join("");
   }
@@ -2020,7 +2014,7 @@
     if (!(gambleAud > 0) || busy || auto.running) return;
     presentToken++;
     gHistory = [];
-    renderGamble("Pick a colour. Red or black — 50/50.");
+    renderGamble(t("ui.pick_a_colour_red_or_black"));
     $("#g-card").classList.remove("flipped");
     openModal("gamble");
   }
@@ -2030,7 +2024,7 @@
     $("#g-history").innerHTML = gHistory.map((c) => `<span class="${c.colour}">${SUIT[c.suit]}</span>`).join("");
     const can = gambleAud > 0;
     $("#g-red").disabled = !can; $("#g-black").disabled = !can;
-    $("#g-collect").textContent = can ? `COLLECT ${money(gambleAud)}` : "CLOSE";
+    $("#g-collect").textContent = can ? t("app.collect_2", { gambleAud: money(gambleAud) }) : t("app.close");
   }
   async function gambleChoose(choice) {
     $("#g-red").disabled = true; $("#g-black").disabled = true;
@@ -2045,8 +2039,8 @@
     if (res.__err) {
       const e = res.__err;
       if (e.data && e.data.balances) applySnapshot(e.data);
-      gambleAud = 0; render(); renderGamble(e.message || "Gamble unavailable");
-      toast(e.message || "Gamble unavailable", true);
+      gambleAud = 0; render(); renderGamble(e.message || t("app.gamble_unavailable"));
+      toast(e.message || t("app.gamble_unavailable"), true);
       return;
     }
     const c = res.card;
@@ -2065,15 +2059,15 @@
       sfx.win(); burstAt(card, 40);
       const payout = field(res, "gamble_payout", "gamble_payout_aud");
       winMeter.textContent = moneyShort(payout);
-      history.unshift({ t: Date.now(), bet: stakeWas, win: payout, g: "WIN" });
-      renderGamble(gambleAud > 0 ? `${c.colour.toUpperCase()}! You won ${money(payout)}. Gamble again or collect.` : `${c.colour.toUpperCase()}! You won ${money(payout)} — max gambles reached, collected.`);
-      setMsg(`GAMBLE WIN ${money(payout)}`);
+      history.unshift({ t: Date.now(), bet: stakeWas, win: payout, g: t("ui.win") });
+      renderGamble(gambleAud > 0 ? t("app.you_won_gamble_again_or_collect", { text: t(c.colour === "red" ? "ui.red" : "ui.black"), payout: money(payout) }) : t("app.you_won_max_gambles_reached_collected", { text: t(c.colour === "red" ? "ui.red" : "ui.black"), payout: money(payout) }));
+      setMsg(t("app.gamble_win", { payout: money(payout) }));
     } else {
       sfx.lose();
       winMeter.textContent = money(0);
-      history.unshift({ t: Date.now(), bet: stakeWas, win: 0, g: "LOSE" });
-      renderGamble(`${c.colour.toUpperCase()} — gamble lost.`);
-      setMsg("GAMBLE LOST", true);
+      history.unshift({ t: Date.now(), bet: stakeWas, win: 0, g: t("app.lose") });
+      renderGamble(t("app.gamble_lost", { text: t(c.colour === "red" ? "ui.red" : "ui.black") }));
+      setMsg(t("app.gamble_lost_2"), true);
       setTimeout(() => closeModal("gamble"), 1500);
     }
     saveHistory(); renderHistory();
@@ -2086,14 +2080,14 @@
   // ---- Auto ----
   function updateAutoUI() {
     if (auto.running) {
-      btnAuto.textContent = `STOP ${auto.remaining === Infinity ? "∞" : auto.remaining}`;
+      btnAuto.textContent = t("app.stop", { p1: auto.remaining === Infinity ? "∞" : auto.remaining });
       btnAuto.classList.add("auto-on");
-      btnSpin.querySelector("span").textContent = "STOP"; btnSpin.classList.add("stop-mode"); btnSpin.disabled = false;
+      btnSpin.querySelector("span").textContent = t("app.stop_2"); btnSpin.classList.add("stop-mode"); btnSpin.disabled = false;
       autoStatus.hidden = false;
-      autoStatus.textContent = `AUTO SPIN ${auto.total === Infinity ? auto.played : `${auto.played} / ${auto.total}`}${turbo ? " · TURBO" : ""}`;
+      autoStatus.textContent = t("app.auto_spin", { p1: auto.total === Infinity ? auto.played : `${auto.played} / ${auto.total}`, p2: turbo ? t("app.turbo") : "" });
     } else {
-      btnAuto.textContent = "AUTO"; btnAuto.classList.remove("auto-on");
-      btnSpin.querySelector("span").textContent = "SPIN"; btnSpin.classList.remove("stop-mode");
+      btnAuto.textContent = t("ui.auto"); btnAuto.classList.remove("auto-on");
+      btnSpin.querySelector("span").textContent = t("ui.spin"); btnSpin.classList.remove("stop-mode");
       autoStatus.hidden = true;
     }
   }
@@ -2109,16 +2103,16 @@
     if (gambleAud > 0) await gambleCollect();
     auto.running = true; updateAutoUI(); render();
     while (auto.running && auto.remaining > 0) {
-      if (auto.stopBelowAud != null && totalCoins() < auto.stopBelowAud) { stopAuto(`Auto spin stopped: balance below ${money(auto.stopBelowAud)}`); break; }
+      if (auto.stopBelowAud != null && totalCoins() < auto.stopBelowAud) { stopAuto(t("app.auto_spin_stopped_balance_below", { stopBelowAud: money(auto.stopBelowAud) })); break; }
       const r = await playRound();
-      if (!r) { stopAuto("Auto spin stopped"); break; }
+      if (!r) { stopAuto(t("app.auto_spin_stopped")); break; }
       auto.played++; if (auto.remaining !== Infinity) auto.remaining--;
       updateAutoUI();
-      if (auto.stopBonus && r.bonus) { stopAuto("Auto spin stopped: bonus triggered"); break; }
-      if (auto.stopBig && r.bigWin) { stopAuto("Auto spin stopped: big win"); break; }
+      if (auto.stopBonus && r.bonus) { stopAuto(t("app.auto_spin_stopped_bonus_triggered")); break; }
+      if (auto.stopBig && r.bigWin) { stopAuto(t("app.auto_spin_stopped_big_win")); break; }
       await sleep(turbo ? 150 : 600);
     }
-    if (auto.running) stopAuto("Auto spin finished");
+    if (auto.running) stopAuto(t("app.auto_spin_finished"));
   }
 
 
@@ -2133,7 +2127,7 @@
     const nick = $("#profile-nick"); if (nick && profile.nickname) nick.textContent = profile.nickname;
     updateSiteNotice({
       weekend: weekend && weekend.active
-        ? "Weekend tournament is on — biggest slot wins can earn a coin prize."
+        ? t("app.weekend_tournament_is_on_biggest_slot")
         : "",
     });
     const tracks = $("#coll-tracks");
@@ -2150,7 +2144,7 @@
   }
 
   function applySlotTheme(id) {
-    const t = (SLOT_THEMES || []).find((x) => x.id === id) || { id: id || "crystal", name: "Crystal Slots", jackpot: "Green Tea Jackpot" };
+    const t = (SLOT_THEMES || []).find((x) => x.id === id) || { id: id || "crystal", name: window.t("ui.crystal_slots"), jackpot: window.t("app.green_tea_jackpot_2") };
     slotTheme = t.id || "crystal";
     document.body.setAttribute("data-slot-theme", slotTheme);
     if (cabinetEl) cabinetEl.setAttribute("data-slot-theme", slotTheme);
@@ -2168,7 +2162,7 @@
     const title = document.querySelector(".marquee-title");
     if (title) title.textContent = t.name || "Crystal Casino";
     const jp = document.querySelector("#jackpot-sign span");
-    if (jp) jp.textContent = String(t.jackpot || "Green Tea Jackpot").toUpperCase() + " · 5,000×";
+    if (jp) jp.textContent = String(t.jackpot || window.t("app.green_tea_jackpot_2")).toUpperCase() + " · 5,000×";
     document.querySelectorAll("#jackpot-sign img").forEach((img) => { img.src = Gems.url("greentea"); });
     const names = (t.symbols && Object.keys(t.symbols).length) ? t.symbols : BASE_SYMBOL_NAMES;
     SYMBOLS.forEach((s) => { if (names[s.id] || BASE_SYMBOL_NAMES[s.id]) s.name = names[s.id] || BASE_SYMBOL_NAMES[s.id]; });
@@ -2189,7 +2183,7 @@
   }
 
   async function playHoldSpin(g, betAmt) {
-    miniOpen("hold", "HOLD & SPIN", "CRYSTAL HOLD & SPIN", "Locked coins stay. New coins reset the 3 respins. Fill every cell for the grand prize.");
+    miniOpen("hold", t("app.hold_spin"), t("app.crystal_hold_spin"), t("app.locked_coins_stay_new_coins_reset"));
     const stage = $("#mini-stage");
     const values = g.values || [];
     const rounds = g.rounds || [];
@@ -2202,23 +2196,23 @@
     };
     paint(first);
     sfx.bonusSting();
-    await miniWait("Start", 900);
+    await miniWait(t("app.start"), 900);
     let last = first;
     for (const rnd of rounds) {
       paint(rnd.cells, rnd.added || []);
       if ((rnd.added || []).length) sfx.collect();
       else sfx.tick();
-      $("#mini-sub").textContent = `${rnd.respins_left} respin${rnd.respins_left === 1 ? "" : "s"} left`;
+      $("#mini-sub").textContent = t("app.respins_left", { count: rnd.respins_left });
       await sleep(speed(500));
       last = rnd.cells;
     }
     const paid = winOf(g) || (g.raw_win || 0);
     if (g.filled || g.grand) {
-      $("#mini-title").textContent = "GRAND FILL!";
+      $("#mini-title").textContent = t("app.grand_fill");
       sfx.jackpot();
     } else sfx.winScaled((paid || 0) / (betAmt || 1));
     miniTotal.textContent = money(paid);
-    await miniWait("Collect", 1400);
+    await miniWait(t("app.collect_3"), 1400);
     closeModal("mini");
     stopMusic();
     return paid;
@@ -2228,51 +2222,51 @@
   function renderInfo() {
     const isMw = mode === "megaways";
     const sp = FEATURES.scatter_pays || {}, msp = MW.scatter_pays || {};
-    $("#tab-lines-btn").textContent = isMw ? "Megaways" : "Paylines";
+    $("#tab-lines-btn").textContent = isMw ? t("app.megaways") : t("ui.paylines");
     if (isMw) {
       const b = mwBet();
-      $("#pays-hint").textContent = `MEGAWAYS pays for a ${money(b)} bet, per way. Win = pay × number of ways (matching symbols multiplied reel by reel).`;
+      $("#pays-hint").textContent = t("app.megaways_pays_for_a_bet_per", { b: money(b) });
       const order = Object.keys(MW.pays || {}).sort((a, c) => (MW.pays[c][6] || 0) - (MW.pays[a][6] || 0));
       $("#pay-grid").innerHTML = order.map((id) => `<div class="pay-item${id === "greentea" ? " top" : ""}"><img class="${id === "greentea" ? "tea" : ""}" src="${Gems.url(id)}" alt="" /><span><span class="nm">${symbolName(id)}</span>
-        ${[6, 5, 4, 3].map((k) => `<span class="row">${k} × <b>${money(b * (MW.pays[id][k] || 0))}</b> <small>/way</small></span>`).join("")}</span></div>`).join("");
-      $("#lines-hint").textContent = `6 reels land ${MW.min_rows}–${MW.max_rows} symbols every spin, plus a horizontal top reel above reels 2–5. Ways = symbols on reel 1 × reel 2 × … × reel 6 — up to ${fmtWays(MW.max_ways)} WAYS. Wins pay left to right on adjacent reels from reel 1.`;
+        ${[6, 5, 4, 3].map((k) => `<span class="row">${k} × <b>${money(b * (MW.pays[id][k] || 0))}</b> <small>${t("app.way")}</small></span>`).join("")}</span></div>`).join("");
+      $("#lines-hint").textContent = t("app.6_reels_land_symbols_every_spin", { min_rows: MW.min_rows, max_rows: MW.max_rows, max_ways: fmtWays(MW.max_ways) });
       $("#lines-grid").classList.add("block");
-      $("#lines-grid").innerHTML = `<div class="ways-demo">${[2, 7, 4, 7, 3, 6].map((n, c) => `<div class="wd-col">${hasTop(c) ? '<span class="t"></span>' : '<span class="t cap"></span>'}${Array.from({ length: n - (hasTop(c) ? 1 : 0) }, () => "<span></span>").join("")}<small>${n}</small></div>`).join("")}</div>
-        <p class="hint center">Example: 2 × 7 × 4 × 7 × 3 × 6 = <b>${fmtWays(2 * 7 * 4 * 7 * 3 * 6)} WAYS</b></p>
-        <p class="hint"><b>Tumbling reels:</b> winning symbols shatter like crystal and new ones drop in from above. Tumbles repeat until there is no new win — one paid spin can win again and again.</p>`;
+      $("#lines-grid").innerHTML = `<div class="ways-demo">${[2, 7, 4, 7, 3, 6].map((n, c) => `<div class="wd-col">${hasTop(c) ? `<span class="t"></span>` : `<span class="t cap"></span>`}${Array.from({ length: n - (hasTop(c) ? 1 : 0) }, () => "<span></span>").join("")}<small>${n}</small></div>`).join("")}</div>
+        <p class="hint center">${t("app.example_2_7_4_7_3")} <b>${t("app.ways", { fmtWays: fmtWays(2 * 7 * 4 * 7 * 3 * 6) })}</b></p>
+        <p class="hint"><b>${t("app.tumbling_reels")}</b> ${t("app.winning_symbols_shatter_like_crystal_and")}</p>`;
     } else {
       const b = bpl();
-      $("#pays-hint").textContent = `Pays shown for ${money(b)} per line (multiplier × bet per line). Scatter pays × total bet (${money(totalBet())}).`;
+      $("#pays-hint").textContent = t("app.pays_shown_for_per_line_multiplier", { b: money(b), money: money(totalBet()) });
       const order = SYMBOLS.filter((s) => !s.scatter && !s.blank).sort((a, c) => (c.pays[5] || 0) - (a.pays[5] || 0));
       $("#pay-grid").innerHTML = order.map((s) => `<div class="pay-item${s.id === "greentea" ? " top" : ""}"><img class="${s.id === "greentea" ? "tea" : ""}" src="${Gems.url(s.id)}" alt="" /><span><span class="nm">${s.name}</span>
         ${[5, 4, 3].map((k) => `<span class="row">${k} × <b>${money(b * (s.pays[k] || 0))}</b> <small>(${s.pays[k]}×)</small></span>`).join("")}</span></div>`).join("");
       $("#lines-grid").classList.remove("block");
-      $("#lines-hint").textContent = "Wins pay left to right on active lines, starting from reel 1. Only the highest win per line is paid.";
+      $("#lines-hint").textContent = t("ui.wins_pay_left_to_right_on");
       $("#lines-grid").innerHTML = PAYLINES.map((p, i) => {
         const cells = [];
         for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) cells.push(`<span class="${p[c] === r ? "on" : ""}"></span>`);
-        return `<div class="mini-line" style="--lc:${lineColor(i + 1)}"><span style="color:${lineColor(i + 1)}">LINE ${i + 1}</span><div class="g">${cells.join("")}</div></div>`;
+        return `<div class="mini-line" style="--lc:${lineColor(i + 1)}"><span style="color:${lineColor(i + 1)}">${t("app.line_3", { p3: i + 1 })}</span><div class="g">${cells.join("")}</div></div>`;
       }).join("");
     }
     $("#features").innerHTML = `
-      <div class="feat"><img class="tea" src="${teaImg()}" alt="" /><div><b>Green Tea Jackpot.</b> Can drop on any paid spin in either mode, and can also land on the Tea Wheel. When it hits, it pays <b>${Number(JACKPOT_MULT).toLocaleString("en-US")}× your total bet</b>.</div></div>
-      ${isMw ? `<div class="feat"><img src="${Gems.url("wild")}" alt="" /><div><b>Crystal Wild</b> lands on reels 2–5 (including the top reel) and substitutes for every gem except the BONUS scatter.</div></div>
-      <div class="feat"><img src="${Gems.url("scatter")}" alt="" /><div><b>BONUS scatter</b> on the main reels: ${Object.keys(msp).map((k) => `${k}${k === "6" ? "+" : ""} pay ${msp[k].pay}× + ${msp[k].free_spins} free spins`).join(" · ")}. In free spins the <b>win multiplier starts at ×1 and rises by +1 on every tumble — with no upper limit</b> — and it never resets during the bonus. 3+ BONUS retrigger extra spins (max ${FEATURES.max_free_spins}).</div></div>`
-        : `<div class="feat"><img src="${Gems.url("wild")}" alt="" /><div><b>Crystal Wild</b> lands on reels 2–4, substitutes for every gem except the Prism Scatter, and <b>doubles</b> any line win it completes.</div></div>
-      <div class="feat"><img src="${Gems.url("scatter")}" alt="" /><div><b>Prism Scatter</b> pays anywhere: 3/4/5 pay ${Object.keys(sp).map((k) => sp[k].pay + "×").join(" / ")} total bet and award <b>${Object.keys(sp).map((k) => sp[k].free_spins).join(" / ")} free spins</b> with every win ×${FEATURES.free_spin_mult}. Free spins can retrigger (max ${FEATURES.max_free_spins}).</div></div>`}
-      <div class="feat"><img src="${Gems.url("ruby")}" alt="" /><div><b>Gamble / Double up.</b> After any win, pick red or black. Guess right to double, wrong and the win is lost. Up to ${FEATURES.gamble_max_rounds} times in a row. The card is drawn on the server.</div></div>
-      <div class="feat"><img src="${Gems.url("coin")}" alt="" /><div><b>Hold &amp; Spin.</b> Land <b>${HOLD.trigger || 6}+ Crystal Coins</b> on a paid spin to lock their values and play 3 respins. Each new coin resets the respin count. Fill every cell for a <b>${HOLD.grand_mult || 50}×</b> grand prize on top of the locked coins.</div></div>
-      <div class="feat"><img src="${Gems.url("ruby")}" alt="" /><div><b>Crystal Collection.</b> Over spins you gather ruby, emerald and sapphire charms. Completing a set of ${collection.set_size || 10} pays <b>${collection.pay_mult || 2}×</b> your total bet.</div></div>
-      <div class="feat"><img src="${Gems.url("wild")}" alt="" /><div><b>Surprise wilds.</b> On a paid spin, one or two symbols may flip into Crystal Wilds before the win is counted. The flip you see is the server outcome.</div></div>
-      <div class="feat"><img class="tea" src="${teaImg()}" alt="" /><div><b>Crystal Crown progressive.</b> A small share of every slot bet feeds a live jackpot ticker. When it drops, the pot is paid in full and reseeds. Funded inside the ~95% RTP budget.</div></div>
-      <div class="feat"><img src="${Gems.url("shard")}" alt="" /><div><b>Social casino · TEST MODE.</b> Malfunction voids all pays and plays. Coins have no cash value and cannot be redeemed for money or prizes. VIP perks (bigger hourly bonus) unlock with level, never with a purchase.</div></div>`;
+      <div class="feat"><img class="tea" src="${teaImg()}" alt="" /><div><b>${t("app.green_tea_jackpot_3")}</b> ${t("app.can_drop_on_any_paid_spin")} <b>${t("app.your_total_bet_2", { p2: Number(JACKPOT_MULT).toLocaleString(window.CCI18N.tag()) })}</b>.</div></div>
+      ${isMw ? `<div class="feat"><img src="${Gems.url("wild")}" alt="" /><div><b>${t("app.crystal_wild")}</b> ${t("app.lands_on_reels_2_5_including")}</div></div>
+      <div class="feat"><img src="${Gems.url("scatter")}" alt="" /><div><b>${t("app.bonus_scatter")}</b> ${t("app.on_the_main_reels_in_free", { p3: Object.keys(msp).map((k) => t("app.pay_free_spins", { k: k, p2: k === "6" ? "+" : "", pay: msp[k].pay, free_spins: msp[k].free_spins })).join(" · ") })} <b>${t("app.win_multiplier_starts_at_1_and")}</b> ${t("app.and_it_never_resets_during_the", { max_free_spins: FEATURES.max_free_spins })}</div></div>`
+        : `<div class="feat"><img src="${Gems.url("wild")}" alt="" /><div><b>${t("app.crystal_wild")}</b> ${t("app.lands_on_reels_2_4_substitutes")} <b>${t("app.doubles")}</b> ${t("app.any_line_win_it_completes")}</div></div>
+      <div class="feat"><img src="${Gems.url("scatter")}" alt="" /><div><b>${t("app.prism_scatter_3")}</b> ${t("app.pays_anywhere_3_4_5_pay", { p3: Object.keys(sp).map((k) => sp[k].pay + "×").join(" / ") })} <b>${t("app.free_spins", { p4: Object.keys(sp).map((k) => sp[k].free_spins).join(" / ") })}</b> ${t("app.with_every_win_free_spins_can", { free_spin_mult: FEATURES.free_spin_mult, max_free_spins: FEATURES.max_free_spins })}</div></div>`}
+      <div class="feat"><img src="${Gems.url("ruby")}" alt="" /><div><b>${t("app.gamble_double_up")}</b> ${t("app.after_any_win_pick_red_or", { gamble_max_rounds: FEATURES.gamble_max_rounds })}</div></div>
+      <div class="feat"><img src="${Gems.url("coin")}" alt="" /><div><b>${t("app.hold_amp_spin")}</b> ${t("app.land")} <b>${t("app.crystal_coins", { p7: HOLD.trigger || 6 })}</b> ${t("app.on_a_paid_spin_to_lock")} <b>${HOLD.grand_mult || 50}×</b> ${t("app.grand_prize_on_top_of_the")}</div></div>
+      <div class="feat"><img src="${Gems.url("ruby")}" alt="" /><div><b>${t("app.crystal_collection")}</b> ${t("app.over_spins_you_gather_ruby_emerald", { p10: collection.set_size || 10 })} <b>${collection.pay_mult || 2}×</b> ${t("app.your_total_bet_3")}</div></div>
+      <div class="feat"><img src="${Gems.url("wild")}" alt="" /><div><b>${t("app.surprise_wilds")}</b> ${t("app.on_a_paid_spin_one_or")}</div></div>
+      <div class="feat"><img class="tea" src="${teaImg()}" alt="" /><div><b>${t("app.crystal_crown_progressive")}</b> ${t("app.a_small_share_of_every_slot")}</div></div>
+      <div class="feat"><img src="${Gems.url("shard")}" alt="" /><div><b>${t("app.social_casino_test_mode")}</b> ${t("app.malfunction_voids_all_pays_and_plays")}</div></div>`;
     const wedges = MINIS.wheel_wedges || [];
     $("#minis-info").innerHTML = `
-      <div class="feat"><img src="${Gems.url("amethyst")}" alt="" /><div><b>Crystal Pick</b> — a <b>mystery bonus</b> that can start after any paid spin. Pick crystals from a grid of ${MINIS.pick_tiles}: each one reveals a coin prize (${(MINIS.pick_prizes || []).map((p) => p + "×").join(", ")} total bet) until you find a COLLECT crystal.</div></div>
-      <div class="feat"><img class="tea" src="${teaImg()}" alt="" /><div><b>Tea Wheel</b> — land <b>${(MINIS.wheel_min_scatters || {})[mode] || 2}+ BONUS together with a WILD</b> (without triggering free spins) to spin the wheel. Wedge sizes match their true weights; the jackpot is a thin sliver, and landing on it always pays the Green Tea Jackpot. There are no staged near misses.</div></div>
-      <div class="feat"><img src="${Gems.url("coin")}" alt="" /><div><b>Hold &amp; Spin</b> — 6+ Crystal Coins start a respin bonus with locked values and a grand prize if the board fills.</div></div>
-      <div class="feat"><img src="${Gems.url("ruby")}" alt="" /><div><b>Red / Black Gamble</b> — after any win, double up on a card colour (50/50), up to ${FEATURES.gamble_max_rounds} times.</div></div>
-      <p class="hint">Every mini-game result is decided on the server the moment it triggers — your picks reveal it.</p>`;
+      <div class="feat"><img src="${Gems.url("amethyst")}" alt="" /><div><b>${t("app.crystal_pick")}</b> ${t("app.dash_a")} <b>${t("app.mystery_bonus")}</b> ${t("app.that_can_start_after_any_paid", { pick_tiles: MINIS.pick_tiles, p3: (MINIS.pick_prizes || []).map((p) => p + "×").join(", ") })}</div></div>
+      <div class="feat"><img class="tea" src="${teaImg()}" alt="" /><div><b>${t("app.tea_wheel")}</b> ${t("app.land_2")} <b>${t("app.bonus_together_with_a_wild", { p5: (MINIS.wheel_min_scatters || {})[mode] || 2 })}</b> ${t("app.without_triggering_free_spins_to_spin")}</div></div>
+      <div class="feat"><img src="${Gems.url("coin")}" alt="" /><div><b>${t("app.hold_amp_spin_2")}</b> ${t("app.6_crystal_coins_start_a_respin")}</div></div>
+      <div class="feat"><img src="${Gems.url("ruby")}" alt="" /><div><b>${t("app.red_black_gamble")}</b> ${t("app.after_any_win_double_up_on", { gamble_max_rounds: FEATURES.gamble_max_rounds })}</div></div>
+      <p class="hint">${t("app.every_mini_game_result_is_decided")}</p>`;
   }
 
   // ---- Modals / shop / age gate ----
@@ -2297,12 +2291,12 @@
       const el = $("#trophy-toast");
       if (!el) { resolve(); return; }
       $("#trophy-toast-icon").textContent = trophy.icon || "🏆";
-      $("#trophy-toast-title").textContent = trophy.name || "Trophy";
-      $("#trophy-toast-sub").textContent = trophy.desc || "Cosmetic prize — no cash value";
+      $("#trophy-toast-title").textContent = trophy.name || t("app.trophy");
+      $("#trophy-toast-sub").textContent = trophy.desc || t("app.cosmetic_prize_no_cash_value");
       el.hidden = false;
       sfx.trophy();
       if (!REDUCE) { rain(70, ["#fff3b0", "#f3c441", "#c792ff", "#ffffff"]); burst(innerWidth / 2, innerHeight * 0.42, 36); }
-      toast(`Trophy unlocked: ${trophy.name}`);
+      toast(t("app.trophy_unlocked", { name: trophy.name }));
       setTimeout(() => { el.hidden = true; resolve(); }, REDUCE || turbo ? 1100 : 2200);
     });
   }
@@ -2321,34 +2315,34 @@
           <div class="tico">${t.icon || "🏆"}</div>
           <h3>${t.name}</h3>
           <p>${t.desc}</p>
-        </article>`).join("") || '<p class="hint">No trophies in the catalogue.</p>';
+        </article>`).join("") || `<p class="hint">${t("app.no_trophies_in_the_catalogue")}</p>`;
     }
     const list = $("#mission-list");
     if (list) {
       list.innerHTML = (missions || []).map((m) => {
         const pct = Math.min(100, Math.round((m.progress / Math.max(m.target, 1)) * 100));
-        const reward = `${Number(m.reward_coins || 0).toLocaleString("en-US")} coins${m.reward_trophy ? " + badge" : ""}`;
+        const reward = t(m.reward_trophy ? "app.reward_coins_badge" : "app.reward_coins", { n: Number(m.reward_coins || 0).toLocaleString(window.CCI18N.tag()) });
         const btn = m.claimable
-          ? `<button type="button" class="btn btn-gold" data-claim="${m.id}">Claim</button>`
+          ? `<button type="button" class="btn btn-gold" data-claim="${m.id}">${t("app.claim")}</button>`
           : m.claimed
-            ? `<button type="button" class="btn" disabled>Claimed</button>`
-            : `<button type="button" class="btn" disabled>In progress</button>`;
+            ? `<button type="button" class="btn" disabled>${t("app.claimed_2")}</button>`
+            : `<button type="button" class="btn" disabled>${t("app.in_progress")}</button>`;
         return `<article class="mission-card">
           <header><h3>${m.title}</h3><span class="rew">${reward}</span></header>
           <div class="mission-track"><div class="mission-fill" style="width:${pct}%"></div></div>
           <div class="mission-meta"><span>${m.progress} / ${m.target}</span>${btn}</div>
         </article>`;
-      }).join("") || '<p class="hint">Daily missions will appear here.</p>';
+      }).join("") || `<p class="hint">${t("app.daily_missions_will_appear_here")}</p>`;
     }
     const tgrid = $("#theme-grid");
     if (tgrid) {
       tgrid.innerHTML = (themes || []).map((th) => {
-        const lock = th.unlocked ? "Unlocked" : `Unlocks at level ${th.unlock_level}`;
+        const lock = th.unlocked ? t("app.unlocked") : t("app.unlocks_at_level", { unlock_level: th.unlock_level });
         const sel = th.selected ? "selected" : "";
         return `<button type="button" class="theme-card ${sel}" data-theme="${th.id}" ${th.unlocked ? "" : "disabled"}>
           <div class="swatch"></div>
           <h3>${th.name}</h3>
-          <p>${lock}${th.selected ? " · Selected" : ""}</p>
+          <p>${lock}${th.selected ? t("app.selected") : ""}</p>
         </button>`;
       }).join("");
     }
@@ -2362,14 +2356,14 @@
       const rows = data.entries || [];
       list.innerHTML = rows.length
         ? rows.map((e) => `<li class="${e.me ? "me" : ""}"><span class="place">${e.place}</span><span class="name">${e.nickname}</span><span class="score">${money(e.score)}</span></li>`).join("")
-        : '<li class="empty">No scores yet — spin to join the board.</li>';
+        : `<li class="empty">${t("app.no_scores_yet_spin_to_join")}</li>`;
       if (me) {
-        const rewards = (data.rewards || []).map((r) => `#${r.place} ${Number(r.coins).toLocaleString("en-US")} coins`).join(" · ");
-        const place = data.me && data.me.place ? `You are #${data.me.place} with ${money(data.me.score)}.` : "You are not on this board yet.";
-        me.textContent = `${place} End-of-period rewards: ${rewards}. Coins only.`;
+        const rewards = (data.rewards || []).map((r) => t("app.board_reward", { place: r.place, n: Number(r.coins).toLocaleString(window.CCI18N.tag()) })).join(" · ");
+        const place = data.me && data.me.place ? t("app.you_are_with", { place: data.me.place, score: money(data.me.score) }) : t("app.you_are_not_on_this_board");
+        me.textContent = t("app.end_of_period_rewards_coins_only", { place: place, rewards: rewards });
       }
     } catch (e) {
-      list.innerHTML = `<li class="empty">${(e && e.message) || "Could not load leaderboard"}</li>`;
+      list.innerHTML = `<li class="empty">${(e && e.message) || t("app.could_not_load_leaderboard")}</li>`;
     }
   }
   async function saveNickname(ev) {
@@ -2378,28 +2372,28 @@
     try {
       applySnapshot(await api("/api/profile", { method: "POST", body: JSON.stringify({ nickname: (input && input.value) || "" }) }));
       render(); renderPrizes();
-      toast("Nickname saved");
+      toast(t("app.nickname_saved"));
     } catch (e) {
-      toast((e && e.message) || "Could not save nickname", true);
+      toast((e && e.message) || t("app.could_not_save_nickname"), true);
     }
   }
   async function chooseTheme(id) {
     try {
       applySnapshot(await api("/api/theme", { method: "POST", body: JSON.stringify({ theme: id }) }));
       render(); renderPrizes();
-      toast(`Theme: ${(themes.find((t) => t.id === id) || {}).name || id}`);
+      toast(t("app.theme", { p1: (themes.find((t) => t.id === id) || {}).name || id }));
     } catch (e) {
-      toast((e && e.message) || "Theme is still locked", true);
+      toast((e && e.message) || t("app.theme_is_still_locked"), true);
     }
   }
   async function claimMission(id) {
     try {
       applySnapshot(await api("/api/missions/claim", { method: "POST", body: JSON.stringify({ mission_id: id }) }));
       render(); renderPrizes();
-      toast(`Mission claimed: ${money(missions.find((m) => m.id === id)?.reward_coins || 0)}`);
+      toast(t("app.mission_claimed", { money: money(missions.find((m) => m.id === id)?.reward_coins || 0) }));
       sfx.chest();
     } catch (e) {
-      toast((e && e.message) || "Could not claim mission", true);
+      toast((e && e.message) || t("app.could_not_claim_mission"), true);
     }
   }
 
@@ -2410,28 +2404,28 @@
     const note = $("#shop-note");
     if (note) {
       note.textContent = stripeEnabled
-        ? "Stripe Checkout in TEST MODE. Use test card 4242 4242 4242 4242 (any future expiry, any CVC). Coins have no cash value."
-        : "Add a Stripe test key to enable the coin shop. You can still claim free daily and hourly coins.";
+        ? t("app.stripe_checkout_in_test_mode_use")
+        : t("app.add_a_stripe_test_key_to");
     }
     grid.innerHTML = PACKS.map((p) => {
       const tag = p.tag ? `<span class="pack-tag">${p.tag}</span>` : "";
       return `<button type="button" class="pack-card${p.tag ? " featured" : ""}" data-pack="${p.id}" ${stripeEnabled ? "" : "disabled"}>
         ${tag}
-        <h3 class="pack-label">${p.label || "Coin pack"}</h3>
-        <div class="pack-coins">${Number(p.coins || 0).toLocaleString("en-US")}</div>
-        <div class="pack-unit">coins</div>
+        <h3 class="pack-label">${p.label || t("app.coin_pack")}</h3>
+        <div class="pack-coins">${Number(p.coins || 0).toLocaleString(window.CCI18N.tag())}</div>
+        <div class="pack-unit">${t("app.coins")}</div>
         <div class="pack-price">${formatAudPrice(p.price)}</div>
-        <span class="pack-buy">Buy with Stripe</span>
+        <span class="pack-buy">${t("app.buy_with_stripe")}</span>
       </button>`;
     }).join("");
   }
   async function buyPack(packId) {
-    if (!stripeEnabled) return toast("Add a Stripe test key to enable the coin shop", true);
+    if (!stripeEnabled) return toast(t("app.add_a_stripe_test_key_to_2"), true);
     try {
       const d = await api("/api/shop/checkout", { method: "POST", body: JSON.stringify({ pack_id: packId }) });
       if (!d || !d.url) throw new Error("Checkout did not return a URL");
       window.location.href = d.url;
-    } catch (e) { toast((e && e.message) || "Shop checkout failed", true); }
+    } catch (e) { toast((e && e.message) || t("app.shop_checkout_failed"), true); }
   }
   function openModal(name) {
     const m = $(`#modal-${name}`); if (!m) return;
@@ -2465,7 +2459,7 @@
     mode = m; gambleAud = 0; presentToken++; clearLines(); clearHighlights(); savePrefs(); render();
     requestAnimationFrame(() => { if (mode === "classic") layoutBadges(); else if (mwCols) { setMwBoard(mwCols); setWays(mwCols.reduce((p, c) => p * c.length, 1), true); } });
     sfx.bonusSting();
-    setMsg(mode === "megaways" ? `MEGAWAYS · UP TO ${fmtWays(MW.max_ways)} WAYS · ${money(mwBet())}` : `${lines()} LINES × ${money(bpl())} = ${money(totalBet())}`);
+    setMsg(mode === "megaways" ? t("app.megaways_up_to_ways", { max_ways: fmtWays(MW.max_ways), money: money(mwBet()) }) : `${t("app.n_lines", { count: lines() })} × ${money(bpl())} = ${money(totalBet())}`);
   }
   function wire() {
     btnSpin.addEventListener("click", spin);
@@ -2474,7 +2468,7 @@
     const tutNext = $("#tut-next");
     if (tutNext) tutNext.addEventListener("click", () => advanceTutorial());
     window.addEventListener("resize", () => { if (tutorialStep >= 0) placeTutorialSpot((tutorialState._kind === "table" ? tableTutorialSteps() : slotsTutorialSteps())[tutorialStep] && (tutorialState._kind === "table" ? tableTutorialSteps() : slotsTutorialSteps())[tutorialStep].target); });
-    btnAuto.addEventListener("click", () => { if (auto.running) return stopAuto("Auto spin stopped"); if (!busy) openModal("auto"); });
+    btnAuto.addEventListener("click", () => { if (auto.running) return stopAuto(t("app.auto_spin_stopped")); if (!busy) openModal("auto"); });
     btnTurbo.addEventListener("click", () => { turbo = !turbo; savePrefs(); render(); updateAutoUI(); });
     btnGamble.addEventListener("click", openGamble);
     $("#btn-info").addEventListener("click", () => openModal("info"));
@@ -2482,9 +2476,9 @@
     $("#btn-max").addEventListener("click", () => {
       if (busy || auto.running) return;
       if (mode === "megaways") mwBetIdx = MW.bet_aud.length - 1; else { lineIdx = LINE_OPTIONS.length - 1; bplIdx = BPL.length - 1; }
-      savePrefs(); render(); sfx.big(); toast(`MAX BET ${money(totalBet())}`);
+      savePrefs(); render(); sfx.big(); toast(t("app.max_bet", { money: money(totalBet()) }));
     });
-    const step = (fn) => () => { if (busy || auto.running) return; fn(); savePrefs(); render(); presentToken++; clearLines(); clearHighlights(); if (mode === "classic") previewLines(); else setMsg(`BET ${money(mwBet())} · UP TO ${fmtWays(MW.max_ways)} WAYS`); };
+    const step = (fn) => () => { if (busy || auto.running) return; fn(); savePrefs(); render(); presentToken++; clearLines(); clearHighlights(); if (mode === "classic") previewLines(); else setMsg(t("app.bet_up_to_ways", { money: money(mwBet()), max_ways: fmtWays(MW.max_ways) })); };
     $("#lines-down").addEventListener("click", step(() => { lineIdx = Math.max(0, lineIdx - 1); }));
     $("#lines-up").addEventListener("click", step(() => { lineIdx = Math.min(LINE_OPTIONS.length - 1, lineIdx + 1); }));
     $("#bpl-down").addEventListener("click", step(() => { bplIdx = Math.max(0, bplIdx - 1); }));
@@ -2633,7 +2627,7 @@
       paintGraphics();
       const hint = $id("settings-reduce-hint");
       if (hint && CrystalSettings.osReduce()) {
-        hint.textContent = "Your device requested reduced motion. Extra effects stay off while that setting is on.";
+        hint.textContent = t("app.your_device_requested_reduced_motion_extra");
       }
     };
     const commit = () => {
@@ -2666,19 +2660,19 @@
       if (typeof render === "function") render();
     };
     // Graphics: show what Auto resolved to, plus live FPS while the 3D wheel is running.
-    const LABEL = { low: "Low", medium: "Medium", high: "High", ultra: "Ultra" };
+    const LABEL = { low: t("ui.low"), medium: t("ui.medium"), high: t("ui.high"), ultra: t("ui.ultra") };
     let statsTimer = 0;
     function paintGraphics() {
       const out = $id("graphics-stats");
       if (!out) return;
       const pref = $id("set-graphics") ? $id("set-graphics").value : "auto";
       const level = CrystalSettings.resolveGraphics ? CrystalSettings.resolveGraphics(pref) : pref;
-      let text = pref === "auto" ? "Auto is using " + (LABEL[level] || level) + " on this device." : "";
+      let text = pref === "auto" ? t("app.auto_is_using") + (LABEL[level] || level) + t("app.on_this_device") : "";
       const shell = window.CrystalShell;
       const st = shell && shell.graphicsStats ? shell.graphicsStats() : null;
       if (st) {
         text += (text ? " " : "") + "3D wheel: " + (LABEL[st.quality] || st.quality) + " · " +
-          (st.fps ? st.fps + " FPS · " : "") + Math.round(st.resolutionScale * 100) + "% adaptive scale";
+          (st.fps ? st.fps + t("app.fps") : "") + Math.round(st.resolutionScale * 100) + t("app.adaptive_scale");
       }
       out.textContent = text;
     }
@@ -2700,13 +2694,18 @@
       el.addEventListener("change", commit);
       if (el.type === "range") el.addEventListener("input", commit);
     });
+    const langSel = $id("set-language");
+    if (langSel && window.CCI18N) {
+      langSel.value = CCI18N.choice();
+      langSel.addEventListener("change", () => { langSel.disabled = true; CCI18N.setLanguage(langSel.value); });
+    }
     paint();
     refreshReduce();
   }
   async function previewLines() {
     const tok = presentToken, n = lines();
     for (let i = 1; i <= n; i++) drawLine(i);
-    setMsg(`${n} LINE${n > 1 ? "S" : ""} × ${money(bpl())} = ${money(totalBet())}`);
+    setMsg(`${t("app.n_lines", { count: n })} × ${money(bpl())} = ${money(totalBet())}`);
     await sleep(900);
     if (tok === presentToken && !busy) clearLines();
   }
@@ -2810,16 +2809,16 @@
 
   async function onGoogleCredential(response) {
     const credential = response && response.credential;
-    if (!credential) { toast("Google sign-in was cancelled", true); return; }
+    if (!credential) { toast(t("app.google_sign_in_was_cancelled"), true); return; }
     try {
       const data = await api("/api/auth/google", { method: "POST", body: JSON.stringify({ credential }) });
       applySnapshot(data);
       closeModal("signin");
-      toast("Signed in");
+      toast(t("app.signed_in"));
       maybeOfferMerge(data && data.account);
       renderAccount();
     } catch (e) {
-      toast((e && e.message) || "Could not sign in", true);
+      toast((e && e.message) || t("app.could_not_sign_in"), true);
     }
   }
 
@@ -2834,18 +2833,18 @@
     const el = $("#merge-compare");
     if (!el || !merge) return;
     const col = (title, s) => `<div class="col"><h4>${title}</h4>
-      <p>Coins ${money(s.coins || 0)}</p>
-      <p>Level ${s.level || 1}</p>
-      <p>Trophies ${s.trophies || 0}</p>
-      <p>Spins ${s.spins || 0}</p></div>`;
-    el.innerHTML = col("This device", merge.guest || {}) + col("Your account", merge.account || {});
+      <p>${t("app.coins_2", { money: money(s.coins || 0) })}</p>
+      <p>${t("app.level", { p3: s.level || 1 })}</p>
+      <p>${t("app.trophies", { p4: s.trophies || 0 })}</p>
+      <p>${t("app.spins", { p5: s.spins || 0 })}</p></div>`;
+    el.innerHTML = col(t("app.this_device"), merge.guest || {}) + col(t("app.your_account"), merge.account || {});
   }
 
   function renderAccount() {
     const signed = !!account.signed_in;
-    const name = account.display_name || profile.nickname || "Guest";
+    const name = account.display_name || profile.nickname || t("ui.guest");
     const picture = account.picture || DEFAULT_AVATAR;
-    const email = account.email || (signed ? "" : "Playing as a guest on this device");
+    const email = account.email || (signed ? "" : t("ui.playing_as_a_guest_on_this"));
     const btn = $("#btn-signin");
     if (btn) btn.hidden = signed || !account.google_enabled;
     const guestBox = $("#profile-auth-guest");
@@ -2855,9 +2854,9 @@
     const delBox = $("#profile-delete");
     if (delBox) delBox.hidden = !signed;
     const pageName = $("#profile-page-name");
-    if (pageName) pageName.textContent = signed ? name : (profile.nickname || "Guest");
+    if (pageName) pageName.textContent = signed ? name : (profile.nickname || t("ui.guest"));
     const pageEmail = $("#profile-page-email");
-    if (pageEmail) pageEmail.textContent = signed ? (email || "") : "Playing as a guest on this device";
+    if (pageEmail) pageEmail.textContent = signed ? (email || "") : t("ui.playing_as_a_guest_on_this");
     const vip = (profile.vip && profile.vip.name) || "Bronze";
     const vipId = (profile.vip && profile.vip.id) || "bronze";
     const pv = $("#profile-page-vip");
@@ -2867,7 +2866,7 @@
       if (img) img.src = picture;
     });
     const hn = $("#hud-name");
-    if (hn) hn.textContent = signed ? name : "Guest";
+    if (hn) hn.textContent = signed ? name : t("ui.guest");
     const homeNick = $("#home-nick");
     if (homeNick) homeNick.textContent = signed ? name : (profile.nickname || "Hopper");
     const ps = {
@@ -2892,10 +2891,10 @@
     try {
       const data = await api("/api/auth/logout", { method: "POST", body: "{}" });
       applySnapshot(data);
-      toast("Signed out — you are playing as a guest");
+      toast(t("app.signed_out_you_are_playing_as"));
       if (location.hash === "#/profile") { /* stay */ }
     } catch (e) {
-      toast((e && e.message) || "Could not sign out", true);
+      toast((e && e.message) || t("app.could_not_sign_out"), true);
     }
   }
 
@@ -2904,9 +2903,9 @@
       const data = await api("/api/auth/merge", { method: "POST", body: "{}" });
       applySnapshot(data);
       closeModal("merge");
-      toast("Device progress added to your account");
+      toast(t("app.device_progress_added_to_your_account"));
     } catch (e) {
-      toast((e && e.message) || "Could not merge progress", true);
+      toast((e && e.message) || t("app.could_not_merge_progress"), true);
     }
   }
 
@@ -2915,10 +2914,10 @@
       const data = await api("/api/auth/delete", { method: "POST", body: "{}" });
       applySnapshot(data);
       closeModal("delete");
-      toast("Your account and progress have been deleted");
+      toast(t("app.your_account_and_progress_have_been"));
       if (window.CrystalShell && window.CrystalShell.go) window.CrystalShell.go("/home");
     } catch (e) {
-      toast((e && e.message) || "Could not delete account", true);
+      toast((e && e.message) || t("app.could_not_delete_account"), true);
     }
   }
 
@@ -2954,13 +2953,13 @@
       applySnapshot(await api("/api/balance"));
       initReels(); render(); initMw(); renderShop();
       requestAnimationFrame(() => { layoutBadges(); if (mwCols) setMwBoard(mwCols); });
-    } catch { toast("Could not load the server ledger — is the Flask app running?", true); }
+    } catch { toast(t("app.could_not_load_the_server_ledger"), true); }
     startHourlyTick();
     renderEngage();
     if (window.CrystalShell && window.CrystalShell.start) window.CrystalShell.start();
     else if (!location.hash) setView("home");
     startProgTick();
-    setMsg(mode === "megaways" ? `MEGAWAYS · UP TO ${fmtWays(MW.max_ways)} WAYS` : "PLACE YOUR BET");
+    setMsg(mode === "megaways" ? t("app.megaways_up_to_ways_2", { max_ways: fmtWays(MW.max_ways) }) : t("ui.place_your_bet"));
     ready = true;
   }
 
@@ -2970,7 +2969,7 @@
     if (partial) Object.assign(noticeState, partial);
     const extra = $("#notice-extra");
     const bits = [];
-    if (noticeState.stripe === false) bits.push("Add a Stripe test key to enable the coin shop.");
+    if (noticeState.stripe === false) bits.push(t("app.add_a_stripe_test_key_to_3"));
     if (noticeState.weekend) bits.push(noticeState.weekend);
     if (extra) extra.textContent = bits.length ? " " + bits.join(" ") : "";
     const bar = $("#site-notice");

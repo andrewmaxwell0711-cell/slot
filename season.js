@@ -6,13 +6,13 @@
   function CC() { return window.CrystalCasino; }
   function num(n) {
     if (CC() && CC().moneyShort) return CC().moneyShort(n);
-    return Math.round(Number(n) || 0).toLocaleString("en-US");
+    return Math.round(Number(n) || 0).toLocaleString(window.CCI18N.tag());
   }
   function toast(msg, err) {
     if (CC() && CC().toast) CC().toast(msg, !!err);
   }
   function api(path, opts) {
-    if (!CC() || !CC().api) return Promise.reject(new Error("Casino is still loading"));
+    if (!CC() || !CC().api) return Promise.reject(new Error(t("app.casino_loading")));
     return CC().api(path, opts);
   }
 
@@ -59,17 +59,17 @@
       const claimed = !!f.claimed;
       const can = !!f.can_claim;
       let btn;
-      if (claimed) btn = `<button type="button" class="season-claim" disabled>Claimed</button>`;
-      else if (can) btn = `<button type="button" class="season-claim js-season-claim" data-tier="${f.tier}">Claim</button>`;
-      else btn = `<button type="button" class="season-claim" disabled>${f.reached ? "Claimed" : num(f.xp_required) + " XP"}</button>`;
+      if (claimed) btn = `<button type="button" class="season-claim" disabled>${t("app.claimed_2")}</button>`;
+      else if (can) btn = `<button type="button" class="season-claim js-season-claim" data-tier="${f.tier}">${t("app.claim")}</button>`;
+      else btn = `<button type="button" class="season-claim" disabled>${f.reached ? t("app.claimed_2") : num(f.xp_required) + " XP"}</button>`;
       return `<div class="season-tier${current === f.tier ? " is-current" : ""}${claimed ? " is-claimed" : ""}" data-tier="${f.tier}">
-        <div class="season-chest premium" title="Premium coming soon">${rewardInner(p.reward, true)}<small>Coming soon</small></div>
-        <div class="season-tier-num">Tier ${f.tier}</div>
+        <div class="season-chest premium" title="${t("season.premium_coming_soon")}">${rewardInner(p.reward, true)}<small>${t("season.coming_soon")}</small></div>
+        <div class="season-tier-num">${t("season.tier", { tier: f.tier })}</div>
         <div class="season-chest">${rewardInner(f.reward, false)}</div>
         ${btn}
       </div>`;
     }).join("");
-    return `<div class="season-track-legend"><span>Premium coming soon</span><span>Free track</span></div>
+    return `<div class="season-track-legend"><span>${t("season.premium_coming_soon")}</span><span>${t("season.free_track")}</span></div>
       <div class="season-track-wrap" id="season-track-wrap"><div class="season-track">${cols}</div></div>`;
   }
 
@@ -78,14 +78,14 @@
     const weekly = (state.missions && state.missions.weekly) || [];
     const item = (m) => `<li>
       <div><strong>${esc(m.title)}</strong><div class="hint">${num(m.progress)} / ${num(m.target)}${m.completed ? " · complete" : ""}</div></div>
-      <span class="xp">${num(m.xp)} XP</span>
+      <span class="xp">${t("season.xp", { xp: num(m.xp) })}</span>
     </li>`;
-    return `<div class="season-card"><h3>Today's missions</h3>
-      <p class="hint">Three missions each day. Completing one grants XP once — it cannot pay twice.</p>
-      <ul class="season-missions">${daily.map(item).join("") || "<li>No missions today.</li>"}</ul>
+    return `<div class="season-card"><h3>${t("season.today_s_missions")}</h3>
+      <p class="hint">${t("season.three_missions_each_day_completing_one")}</p>
+      <ul class="season-missions">${daily.map(item).join("") || `<li>${t("season.no_missions_today")}</li>`}</ul>
     </div>
-    <div class="season-card"><h3>Weekly missions</h3>
-      <ul class="season-missions">${weekly.map(item).join("") || "<li>No weekly missions.</li>"}</ul>
+    <div class="season-card"><h3>${t("season.weekly_missions")}</h3>
+      <ul class="season-missions">${weekly.map(item).join("") || `<li>${t("season.no_weekly_missions")}</li>`}</ul>
     </div>`;
   }
 
@@ -94,10 +94,10 @@
     if (!root) return;
     const season = state.season || (state.catalog && state.catalog.season) || {};
     const legal = (state.catalog && state.catalog.legal) || season.legal
-      || "Season rewards are virtual and have no cash value.";
+      || t("season.season_rewards_are_virtual_and_have");
     const note = (state.catalog && state.catalog.premium_note) || season.premium_note || "";
     if (state.available === false) {
-      root.innerHTML = `<div class="season-card"><p class="hint">The season pass is not available on this database yet.</p></div><p class="season-legal">${esc(legal)}</p>`;
+      root.innerHTML = `<div class="season-card"><p class="hint">${t("season.the_season_pass_is_not_available")}</p></div><p class="season-legal">${esc(legal)}</p>`;
       return;
     }
     const xp = Number(state.xp) || 0;
@@ -106,10 +106,10 @@
     const endLabel = season.ends_at_label || season.ends_at || "";
     root.innerHTML = `
       <div class="season-card">
-        <h3>${esc(season.title || "Season pass")}</h3>
-        <p class="season-end">Season ends <strong>${esc(endLabel)}</strong>.</p>
+        <h3>${esc(season.title || t("ui.season_pass"))}</h3>
+        <p class="season-end">${t("season.season_ends")} <strong>${esc(endLabel)}</strong>.</p>
         <div class="season-xp">
-          <div class="season-xp-meta"><span>Tier ${Number(state.tier) || 0} of 30</span><span>${num(xp)} / ${num(next)} XP</span></div>
+          <div class="season-xp-meta"><span>${t("season.tier_of_30", { p3: Number(state.tier) || 0 })}</span><span>${t("season.xp_2", { xp: num(xp), next: num(next) })}</span></div>
           <div class="season-xp-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
             <span class="season-xp-fill" style="width:${pct}%"></span>
           </div>
@@ -147,28 +147,28 @@
       applySnap(res);
       if (res && res.error && !res.already_claimed) { toast(res.error, true); return; }
       if (res && res.already_claimed) {
-        toast("Already claimed this season tier.");
+        toast(t("season.already_claimed_this_season_tier"));
       } else if (res && res.celebrate) {
         const reward = res.reward || {};
-        const title = (reward.label || ("Tier " + tier)).toUpperCase();
+        const title = (reward.label || (t("season.tier_2") + tier)).toUpperCase();
         if (CC() && CC().celebrate) {
           await CC().celebrate({
             kind: "chest",
             title,
             amountAud: res.awarded || null,
-            sub: "Season reward — virtual item, no cash value.",
-            kicker: "SEASON PASS",
+            sub: t("season.season_reward_virtual_item_no_cash"),
+            kicker: t("season.season_pass"),
             hold: 3200,
           });
         } else {
-          toast(reward.label || ("Claimed tier " + tier));
+          toast(reward.label || (t("season.claimed_tier") + tier));
         }
       }
       state = res;
       render();
       scrollToCurrent();
     } catch (e) {
-      toast((e && e.message) || "Could not claim that tier", true);
+      toast((e && e.message) || t("season.could_not_claim_that_tier"), true);
     }
   }
 

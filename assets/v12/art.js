@@ -70,7 +70,7 @@
   // ---- Chip value overlay (V12 chips carry no number). Always says COINS. ----
   function chipLabel(n) { return n >= 1000 ? (n / 1000) + "K" : String(n); }
   function chipFaceHTML(n) {
-    return '<span class="chip-flat-value" aria-hidden="true"><b>' + chipLabel(n) + "</b><i>COINS</i></span>";
+    return '<span class="chip-flat-value" aria-hidden="true"><b>' + chipLabel(n) + "</b><i>" + (window.t ? window.t("ui.coins") : "COINS") + "</i></span>";
   }
 
   // ---- Loading screen + preloader (V12 loader.js) for the first load ----

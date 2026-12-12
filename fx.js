@@ -58,7 +58,7 @@
     if (!m) return (!final || current >= final) ? sub : "";
     if (!final || current <= 0) return "";
     const shown = Math.max(1, Math.round(Number(m[1]) * (current / final)));
-    return shown + "× your total bet";
+    return shown + t("fx.your_total_bet");
   }
 
   const TABLE_OVERLAY_X = 5;
@@ -93,7 +93,7 @@
     return g || "table";
   }
 
-  function tableWinPresentation({ payout = 0, net = 0, bet = 0, natural = false, game = "", title = "YOU WIN" } = {}) {
+  function tableWinPresentation({ payout = 0, net = 0, bet = 0, natural = false, game = "", title = t("app.you_win") } = {}) {
     const pay = Number(payout) || 0;
     const gained = Number(net) || 0;
     if (!(pay > 0) || !(gained > 0)) {
@@ -105,23 +105,23 @@
     const isNatural = !!natural;
     const mode = (isNatural || multiple >= TABLE_OVERLAY_X) ? "overlay" : "toast";
     const kickers = {
-      blackjack: isNatural ? "NATURAL" : "BLACKJACK",
-      roulette: "ROULETTE",
-      keno: "KENO",
-      baccarat: isNatural ? "NATURAL" : "BACCARAT",
-      videopoker: "VIDEO POKER",
-      threecard: "THREE CARD",
-      war: "CASINO WAR",
-      highcard: "HIGH CARD",
-      dice: "LUCKY DICE",
-      mines: "MINES",
-      scratch: "SCRATCH",
+      blackjack: isNatural ? t("fx.natural") : t("casino.blackjack_2"),
+      roulette: t("casino.roulette"),
+      keno: t("casino.keno"),
+      baccarat: isNatural ? t("fx.natural") : t("casino.baccarat"),
+      videopoker: t("casino.video_poker_2"),
+      threecard: t("casino.three_card"),
+      war: t("casino.casino_war_2"),
+      highcard: t("casino.high_card_2"),
+      dice: t("casino.lucky_dice_2"),
+      mines: t("fx.mines"),
+      scratch: t("fx.scratch"),
     };
     return {
       mode,
       game: g,
-      title: title || "YOU WIN",
-      kicker: kickers[g] || "TABLE",
+      title: title || t("app.you_win"),
+      kicker: kickers[g] || t("app.table"),
       multiple,
       natural: isNatural,
     };
@@ -146,7 +146,7 @@
       return `<div class="celebrate-table art-mines" aria-hidden="true"><img class="art-gem" src="/assets/symbols/emerald.webp" alt="" /></div>`;
     }
     if (g === "scratch") {
-      return `<div class="celebrate-table art-scratch" aria-hidden="true"><span class="art-ticket">WIN</span></div>`;
+      return `<div class="celebrate-table art-scratch" aria-hidden="true"><span class="art-ticket">${t("ui.win")}</span></div>`;
     }
     // baccarat, war, high card, video poker, three card, default: cards + chips
     const face = g === "war" || g === "highcard" ? "/assets/cards/royal-K.webp" : "/assets/cards/royal-A.webp";

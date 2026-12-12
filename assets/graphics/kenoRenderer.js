@@ -10,7 +10,7 @@ export async function revealKenoBalls(container, drawnNumbers, options = {}) {
         if (!container.isConnected) return;
         const ball = document.createElement("img");
         ball.src = ballGraphic(number, hits.has(number) ? "#22a35a" : "#d4af37");
-        ball.alt = `Drawn number ${number}${hits.has(number) ? ", hit" : ""}`;
+        ball.alt = hits.has(number) ? (window.t ? window.t("assets.keno_ball_hit", { n: number }) : "Drawn number " + number + ", hit") : (window.t ? window.t("assets.keno_ball", { n: number }) : "Drawn number " + number);
         ball.className = "crystal-keno-ball" + (hits.has(number) ? " hit" : "");
         container.appendChild(ball);
         if (!reduced) {

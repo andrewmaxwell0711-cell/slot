@@ -4,6 +4,12 @@
  */
 (() => {
   "use strict";
+
+  function resLabel(r) {
+    var k = "casino.res_" + String(r).toLowerCase();
+    return window.CCI18N && window.CCI18N.has(k) ? window.t(k) : r;
+  }
+
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -15,28 +21,28 @@
   const SUIT = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
 
   const TILES = [
-    { id: "slots", name: "Crystal Slots", cat: "Slots", tag: "Megaways & 25-line classic · ~95% RTP", glyph: "💎", art: "/assets/tiles/slots.webp", artSm: "/assets/tiles/slots-sm.webp", ribbon: "hot", ribbonLabel: "HOT" },
-    { id: "dragon", name: "Dragon's Gold", cat: "Slots", tag: "Imperial dragons · same ~95% slot engine", glyph: "🐉", art: "/assets/tiles/dragon.webp", artSm: "/assets/tiles/dragon-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
-    { id: "pharaoh", name: "Pharaoh's Sun", cat: "Slots", tag: "Temple of Ra · same ~95% slot engine", glyph: "☀", art: "/assets/tiles/pharaoh.webp", artSm: "/assets/tiles/pharaoh-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
-    { id: "neon", name: "Neon Nights", cat: "Slots", tag: "Cyber city neon · same ~95% slot engine", glyph: "🌃", art: "/assets/tiles/neon.webp", artSm: "/assets/tiles/neon-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
-    { id: "baccarat", name: "Baccarat", cat: "Table Games", tag: "Punto Banco · Banker 5% commission", glyph: "🎴", art: "/assets/tiles/baccarat.webp", artSm: "/assets/tiles/baccarat-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
-    { id: "keno", name: "Keno", cat: "Instant/Mini", tag: "Pick 1–10 · 20 drawn · 92–95% RTP", glyph: "🔮", art: "/assets/tiles/keno.webp", artSm: "/assets/tiles/keno-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
-    { id: "roulette", name: "European Roulette", cat: "Table Games", tag: "Single zero · 2.70% house edge", glyph: "🎡", art: "/assets/tiles/roulette.webp", artSm: "/assets/tiles/roulette-sm.webp" },
-    { id: "blackjack", name: "Blackjack", cat: "Card Games", tag: "3:2 · stand soft 17 · 6-deck", glyph: "🂡", art: "/assets/tiles/blackjack.webp", artSm: "/assets/tiles/blackjack-sm.webp", ribbon: "hot", ribbonLabel: "HOT" },
-    { id: "poker", name: "Poker", cat: "Card Games", tag: "Video Poker & Three Card Poker", glyph: "♠", art: "/assets/tiles/poker.webp", artSm: "/assets/tiles/poker-sm.webp" },
-    { id: "war", name: "Casino War", cat: "Card Games", tag: "Higher card wins · war on a tie · 6-deck", glyph: "⚔", art: "/assets/tiles/war.webp", artSm: "/assets/tiles/war-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
-    { id: "highcard", name: "High Card", cat: "Card Games", tag: "Higher card 1:1 · tie push or war", glyph: "🃏", art: "/assets/tiles/highcard.webp", artSm: "/assets/tiles/highcard-sm.webp" },
-    { id: "mines", name: "Crystal Mines", cat: "Instant/Mini", tag: "Cash out anytime · ~4% house edge", glyph: "◆", art: "/assets/tiles/mines.webp", artSm: "/assets/tiles/mines-sm.webp" },
-    { id: "scratch", name: "Dragon Scratch", cat: "Instant/Mini", tag: "Scratch card · ~95% RTP", glyph: "🐉", art: "/assets/tiles/scratch.webp", artSm: "/assets/tiles/scratch-sm.webp" },
-    { id: "dice", name: "Lucky Dice", cat: "Instant/Mini", tag: "2d6 duel · tie is a push", glyph: "🎲", art: "/assets/tiles/dice.webp", artSm: "/assets/tiles/dice-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
+    { id: "slots", name: t("ui.crystal_slots"), cat: t("casino.slots"), tag: t("casino.megaways_25_line_classic_95_rtp"), glyph: "💎", art: "/assets/tiles/slots.webp", artSm: "/assets/tiles/slots-sm.webp", ribbon: "hot", ribbonLabel: t("ui.hot") },
+    { id: "dragon", name: t("ui.dragon_s_gold"), cat: t("casino.slots"), tag: t("casino.imperial_dragons_same_95_slot_engine"), glyph: "🐉", art: "/assets/tiles/dragon.webp", artSm: "/assets/tiles/dragon-sm.webp", ribbon: "new", ribbonLabel: t("ui.new") },
+    { id: "pharaoh", name: t("casino.pharaoh_s_sun"), cat: t("casino.slots"), tag: t("casino.temple_of_ra_same_95_slot"), glyph: "☀", art: "/assets/tiles/pharaoh.webp", artSm: "/assets/tiles/pharaoh-sm.webp", ribbon: "new", ribbonLabel: t("ui.new") },
+    { id: "neon", name: t("casino.neon_nights"), cat: t("casino.slots"), tag: t("casino.cyber_city_neon_same_95_slot"), glyph: "🌃", art: "/assets/tiles/neon.webp", artSm: "/assets/tiles/neon-sm.webp", ribbon: "new", ribbonLabel: t("ui.new") },
+    { id: "baccarat", name: t("ui.baccarat"), cat: t("casino.table_games"), tag: t("casino.punto_banco_banker_5_commission"), glyph: "🎴", art: "/assets/tiles/baccarat.webp", artSm: "/assets/tiles/baccarat-sm.webp", ribbon: "new", ribbonLabel: t("ui.new") },
+    { id: "keno", name: t("ui.keno"), cat: t("casino.instant_mini"), tag: t("casino.pick_1_10_20_drawn_92"), glyph: "🔮", art: "/assets/tiles/keno.webp", artSm: "/assets/tiles/keno-sm.webp", ribbon: "new", ribbonLabel: t("ui.new") },
+    { id: "roulette", name: t("ui.european_roulette"), cat: t("casino.table_games"), tag: t("casino.single_zero_2_70_house_edge"), glyph: "🎡", art: "/assets/tiles/roulette.webp", artSm: "/assets/tiles/roulette-sm.webp" },
+    { id: "blackjack", name: t("casino.blackjack"), cat: t("casino.card_games"), tag: t("casino.3_2_stand_soft_17_6"), glyph: "🂡", art: "/assets/tiles/blackjack.webp", artSm: "/assets/tiles/blackjack-sm.webp", ribbon: "hot", ribbonLabel: t("ui.hot") },
+    { id: "poker", name: t("casino.poker"), cat: t("casino.card_games"), tag: t("casino.video_poker_three_card_poker"), glyph: "♠", art: "/assets/tiles/poker.webp", artSm: "/assets/tiles/poker-sm.webp" },
+    { id: "war", name: t("casino.casino_war"), cat: t("casino.card_games"), tag: t("casino.higher_card_wins_war_on_a"), glyph: "⚔", art: "/assets/tiles/war.webp", artSm: "/assets/tiles/war-sm.webp", ribbon: "new", ribbonLabel: t("ui.new") },
+    { id: "highcard", name: t("casino.high_card"), cat: t("casino.card_games"), tag: t("casino.higher_card_1_1_tie_push"), glyph: "🃏", art: "/assets/tiles/highcard.webp", artSm: "/assets/tiles/highcard-sm.webp" },
+    { id: "mines", name: t("casino.crystal_mines"), cat: t("casino.instant_mini"), tag: t("casino.cash_out_anytime_4_house_edge"), glyph: "◆", art: "/assets/tiles/mines.webp", artSm: "/assets/tiles/mines-sm.webp" },
+    { id: "scratch", name: t("casino.dragon_scratch"), cat: t("casino.instant_mini"), tag: t("casino.scratch_card_95_rtp"), glyph: "🐉", art: "/assets/tiles/scratch.webp", artSm: "/assets/tiles/scratch-sm.webp" },
+    { id: "dice", name: t("casino.lucky_dice"), cat: t("casino.instant_mini"), tag: t("casino.2d6_duel_tie_is_a_push"), glyph: "🎲", art: "/assets/tiles/dice.webp", artSm: "/assets/tiles/dice-sm.webp", ribbon: "new", ribbonLabel: t("ui.new") },
   ];
-  const CATS = ["Slots", "Table Games", "Card Games", "Instant/Mini"];
+  const CATS = [t("casino.slots"), t("casino.table_games"), t("casino.card_games"), t("casino.instant_mini")];
   const FEATURED = ["dragon", "baccarat", "keno", "pharaoh"];
 
   const JOB_PAYS = [
-    ["Royal Flush", "800×"], ["Straight Flush", "50×"], ["Four of a Kind", "25×"],
-    ["Full House", "9×"], ["Flush", "6×"], ["Straight", "4×"],
-    ["Three of a Kind", "3×"], ["Two Pair", "2×"], ["Jacks or Better", "1×"],
+    [t("casino.royal_flush"), "800×"], [t("casino.straight_flush"), "50×"], [t("casino.four_of_a_kind"), "25×"],
+    [t("casino.full_house"), "9×"], [t("casino.flush"), "6×"], [t("casino.straight"), "4×"],
+    [t("casino.three_of_a_kind"), "3×"], [t("casino.two_pair"), "2×"], [t("casino.jacks_or_better"), "1×"],
   ];
 
   let chip = 1000;
@@ -226,13 +232,13 @@
       const vip = (s.profile.vip && s.profile.vip.name) || "Bronze";
       const vipId = (s.profile.vip && s.profile.vip.id) || "bronze";
       const nameEl = $("#hud-name");
-      if (nameEl) nameEl.textContent = account.signed_in ? nick : "Guest";
+      if (nameEl) nameEl.textContent = account.signed_in ? nick : t("ui.guest");
       const av = $("#hud-avatar");
       if (av) av.src = account.picture || "/assets/ui/avatar.webp";
       const homeAv = $("#home-avatar");
       if (homeAv) homeAv.src = account.picture || "/assets/ui/avatar.webp";
       const hn = $("#home-nick"); if (hn) hn.textContent = nick;
-      const hl = $("#home-level"); if (hl) hl.textContent = "LV " + lvl;
+      const hl = $("#home-level"); if (hl) hl.textContent = t("app.lv_n", { n: lvl });
       const hudLvl = $("#hud-level"); if (hudLvl) hudLvl.textContent = String(lvl);
       const ring = $("#hud-level-ring");
       if (ring) {
@@ -248,8 +254,8 @@
       const hourlyReady = !!s.bonuses.hourly_available;
       $$(".js-daily").forEach((b) => { b.classList.toggle("ready", dailyReady); b.classList.toggle("claimed", !dailyReady); b.disabled = !dailyReady; });
       $$(".js-hourly").forEach((b) => { b.classList.toggle("ready", hourlyReady); b.classList.toggle("claimed", !hourlyReady); b.disabled = !hourlyReady; });
-      $$(".daily-home-label").forEach((el) => { el.textContent = dailyReady ? "BONUS" : "CLAIMED"; });
-      $$(".hourly-home-label").forEach((el) => { el.textContent = hourlyReady ? "BONUS" : "WAIT"; });
+      $$(".daily-home-label").forEach((el) => { el.textContent = dailyReady ? t("ui.bonus") : t("app.claimed"); });
+      $$(".hourly-home-label").forEach((el) => { el.textContent = hourlyReady ? t("ui.bonus") : t("casino.wait"); });
     }
   }
 
@@ -302,8 +308,8 @@
     if (!grid) return;
     const rec = recentIds().map((id) => TILES.find((t) => t.id === id)).filter(Boolean);
     const recent = rec.length
-      ? `<div class="recent-row"><h3>Recently played</h3><div class="recent-scroller">${rec.map((g) => tileArt(g, "lobby-card lobby-tile")).join("")}</div></div>`
-      : `<div class="recent-row recent-empty"><h3>Recently played</h3><p>Play a game and it will show up here. Coins have no cash value.</p></div>`;
+      ? `<div class="recent-row"><h3>${t("casino.recently_played")}</h3><div class="recent-scroller">${rec.map((g) => tileArt(g, "lobby-card lobby-tile")).join("")}</div></div>`
+      : `<div class="recent-row recent-empty"><h3>${t("casino.recently_played")}</h3><p>${t("casino.play_a_game_and_it_will")}</p></div>`;
     grid.innerHTML = recent + CATS.map((cat) => {
       const tiles = TILES.filter((t) => t.cat === cat).map((g) => tileArt(g, "lobby-card lobby-tile"));
       return `<div class="lobby-cat"><h3 class="cat-label">${cat}</h3><div class="lobby-grid">${tiles.join("")}</div></div>`;
@@ -324,7 +330,7 @@
       // V9 showcase is used instead. Both share the one Three.js instance and never run together.
       let mount = null;
       try { mount = (await import("/assets/graphics/cinematicLobby.js")).mountCinematicLobby; }
-      catch (error) { console.warn("Cinematic lobby unavailable; trying the V9 showcase.", error); }
+      catch (error) { console.warn(t("casino.cinematic_lobby_unavailable_trying_the_v9"), error); }
       if (!mount) mount = (await import("/assets/graphics/lobby.js")).mountCasinoLobby;
       if (load !== lobby3DLoad || parsePath() !== "/lobby" && parsePath() !== "/games") return;
       lobby3D = mount(host, {
@@ -338,7 +344,7 @@
         tiles.addEventListener("pointerover", focus);
         tiles.addEventListener("focusin", focus);
       }
-    } catch (error) { console.warn("3D lobby unavailable; using the game tiles.", error); }
+    } catch (error) { console.warn(t("casino.3d_lobby_unavailable_using_the_game"), error); }
   }
   function disposeLobby3D() {
     lobby3DLoad++;
@@ -387,7 +393,7 @@
     if (!c || c.hidden || c.suit === "back") {
       // Face-down: the shared back only. Nothing about the hidden card reaches the DOM.
       const back = A ? A.cardBack() : G ? G.cardGraphic(null, null, true) : "/assets/cards/back.webp";
-      return `<div class="pcard back crystal-card${A ? " art-flat" : ""} fx-deal" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms"><img class="card-back-art" src="${back}" alt="Face-down card" draggable="false" /></div>`;
+      return `<div class="pcard back crystal-card${A ? " art-flat" : ""} fx-deal" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms"><img class="card-back-art" src="${back}" alt="${t("casino.face_down_card")}" draggable="false" /></div>`;
     }
     const red = c.colour === "red" || c.suit === "hearts" || c.suit === "diamonds";
     const suit = SUIT[c.suit] || c.suit;
@@ -395,11 +401,11 @@
     const court = ["J", "Q", "K", "A"].includes(rank);
     const flatFace = A ? A.card(rank, c.suit) : null; // revealed cards only: hidden ones returned above
     if (flatFace) {
-      return `<div class="pcard crystal-card art-flat fx-deal ${red ? "red" : "black"}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms" role="img" aria-label="${rank} of ${c.suit}">
+      return `<div class="pcard crystal-card art-flat fx-deal ${red ? "red" : "black"}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms" role="img" aria-label="${t("casino.of", { rank: rank, suit: c.suit })}">
         <img class="card-face-art" src="${flatFace}" alt="" draggable="false" /></div>`;
     }
     if (G && !court && G.suitKey(c.suit)) {
-      return `<div class="pcard crystal-card fx-deal ${red ? "red" : "black"}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms" role="img" aria-label="${rank} of ${c.suit}">
+      return `<div class="pcard crystal-card fx-deal ${red ? "red" : "black"}" style="--deal-i:${i||0};animation-delay:${(i||0)*70}ms" role="img" aria-label="${t("casino.of", { rank: rank, suit: c.suit })}">
         <img class="card-face-art" src="${G.cardGraphic(rank, c.suit)}" alt="" draggable="false" /></div>`;
     }
     const mid = court
@@ -422,8 +428,8 @@
   function chipRack(extra) {
     const G = CG();
     const A = ART(); // V12 chips have no number: the value and COINS are drawn over them
-    return `<div class="chip-rack${G || A ? " has-art" : ""}${A ? " art-flat" : ""}" role="group" aria-label="Chip denominations">
-      ${CHIPS.map((n) => `<button type="button" class="chip c${n} ${n === chip ? "on" : ""}" data-chip="${n}" aria-label="${n.toLocaleString("en-US")} coins">
+    return `<div class="chip-rack${G || A ? " has-art" : ""}${A ? " art-flat" : ""}" role="group" aria-label="${t("casino.chip_denominations")}">
+      ${CHIPS.map((n) => `<button type="button" class="chip c${n} ${n === chip ? "on" : ""}" data-chip="${n}" aria-label="${t("casino.coins", { p4: n.toLocaleString(window.CCI18N.tag()) })}">
         ${A && A.chip(n) ? `<img class="chip-art" src="${A.chip(n)}" alt="" draggable="false" />${A.chipFaceHTML(n)}` : G ? `<img class="chip-art" src="${G.chipGraphic(chipLabel(n), CHIP_COLOURS[n] || "#141414")}" alt="" draggable="false" />` : ""}
         <span class="chip-edge" aria-hidden="true"></span>
         <span class="chip-inlay">${chipLabel(n)}</span>
@@ -447,10 +453,10 @@
   }
 
   function infoPanel(id, title, body) {
-    return `<button type="button" class="info-btn" data-open-info="${id}" aria-label="Rules">?</button>
+    return `<button type="button" class="info-btn" data-open-info="${id}" aria-label="${t("casino.rules")}">?</button>
       <div class="game-info" id="${id}" hidden>
         <div class="game-info-card">
-          <header><h3>${title}</h3><button type="button" class="icon-btn" data-close-info="${id}" aria-label="Close">✕</button></header>
+          <header><h3>${title}</h3><button type="button" class="icon-btn" data-close-info="${id}" aria-label="${t("ui.close")}">✕</button></header>
           <div class="game-info-body">${body}</div>
         </div>
       </div>`;
@@ -492,7 +498,7 @@
         amountAud: payout,
         net,
         bet: spent,
-        title: title || "YOU WIN",
+        title: title || t("app.you_win"),
         game: st.game || "",
         natural: isTableNatural(st),
       });
@@ -511,16 +517,16 @@
     const netCls = net > 0 ? "win" : net < 0 ? "lose" : "push";
     const netLab = net > 0 ? "+" + money(net) : net < 0 ? "−" + money(-net) : money(0);
     return `<table class="bet-break"><tbody>${body}</tbody>
-      <tfoot><tr class="${netCls}"><th>Net</th><td></td><td class="amt">${netLab}</td></tr></tfoot></table>`;
+      <tfoot><tr class="${netCls}"><th>${t("casino.net")}</th><td></td><td class="amt">${netLab}</td></tr></tfoot></table>`;
   }
 
   function statusWord(s) {
-    return ({ win: "Win", lose: "Lose", push: "Push", folded: "Folded", "—": "—" }[s] || s || "—");
+    return ({ win: t("casino.win"), lose: t("casino.lose"), push: t("casino.push"), folded: t("casino.folded"), "—": "—" }[s] || s || "—");
   }
 
   // ---- Poker submenu ----
   function paintPokerMenu() {
-    stage("Poker", `
+    stage(t("casino.poker"), `
       <div class="poker-menu">
         <a class="lobby-tile poker-pick" href="#/videopoker">
           <div class="tile-media">
@@ -528,8 +534,8 @@
             <span class="tile-shine" aria-hidden="true"></span>
           </div>
           <div class="tile-copy">
-            <h3>Video Poker</h3>
-            <p>Jacks or Better · 9/6 full-pay. Hold and draw five cards.</p>
+            <h3>${t("casino.video_poker")}</h3>
+            <p>${t("casino.jacks_or_better_9_6_full")}</p>
           </div>
         </a>
         <a class="lobby-tile poker-pick" href="#/threecard">
@@ -538,8 +544,8 @@
             <span class="tile-shine" aria-hidden="true"></span>
           </div>
           <div class="tile-copy">
-            <h3>Three Card Poker</h3>
-            <p>Ante/Play + Pair Plus. Dealer qualifies Queen-high.</p>
+            <h3>${t("casino.three_card_poker")}</h3>
+            <p>${t("casino.ante_play_pair_plus_dealer_qualifies")}</p>
           </div>
         </a>
       </div>`, "#/lobby");
@@ -553,7 +559,7 @@
     const hands = (state.hands || []).map((h, i) => {
       const act = state.active === i && !state.done ? " active" : "";
       return `<div class="bj-hand${act}">
-        <div class="hand-meta">You${act ? " · playing" : ""} · ${h.total || ""}${h.result ? " · " + h.result : ""} · bet ${money(h.bet)}</div>
+        <div class="hand-meta">${t("casino.you_bet", { p2: act ? " · " + t("casino.bj_playing") : "", p3: h.total || "", p4: h.result ? " · " + resLabel(h.result) : "", bet: money(h.bet) })}</div>
         <div class="hand">${(h.cards || []).map((c, n) => cardHTML(c, n)).join("")}</div>
       </div>`;
     }).join("");
@@ -564,24 +570,24 @@
       .join("");
     const idle = state.done || !state.hands;
     const banner = state.done ? resultBanner(
-      (state.payout || 0) > (state.bet || 0) ? "YOU WIN" : (state.payout === (state.bet || 0) ? "PUSH" : "DEALER WINS"),
+      (state.payout || 0) > (state.bet || 0) ? t("app.you_win") : (state.payout === (state.bet || 0) ? t("casino.push_2") : t("casino.dealer_wins")),
       (state.payout || 0) > (state.bet || 0) ? "win" : (state.payout === (state.bet || 0) ? "push" : "lose"),
-      "Payout " + money(state.payout || 0)
+      t("casino.payout") + money(state.payout || 0)
     ) : "";
-    const root = stage("Blackjack", `
+    const root = stage(t("casino.blackjack"), `
       <div class="felt-table bj-table">
         <div class="dealer-spot">
-          <div class="seat-label">Dealer</div>
-          <div class="hand-meta">${state.dealer_total != null ? "Total " + state.dealer_total : " "}</div>
+          <div class="seat-label">${t("casino.dealer")}</div>
+          <div class="hand-meta">${state.dealer_total != null ? t("casino.total") + state.dealer_total : " "}</div>
           <div class="hand" id="dealer-hand">${(state.dealer || []).map((c, n) => cardHTML(c, n)).join("")}</div>
         </div>
-        <div class="player-spot"><div class="seat-label">You</div>${hands || `<div class="bj-hand"><div class="hand-meta"> </div><div class="hand"></div></div>`}</div>
-        <div class="bet-circle" id="bj-circle"><span>${money(idle ? chip : (state.bet || lastBJ))}</span><small>ANTE</small></div>
+        <div class="player-spot"><div class="seat-label">${t("casino.you")}</div>${hands || `<div class="bj-hand"><div class="hand-meta"> </div><div class="hand"></div></div>`}</div>
+        <div class="bet-circle" id="bj-circle"><span>${money(idle ? chip : (state.bet || lastBJ))}</span><small>${t("casino.ante")}</small></div>
         ${banner}
-        <div class="table-msg" id="side-msg">${state.done ? "Payout " + money(state.payout || 0) : (state.hands ? "Hit, stand, or double." : "Place chips, then deal.")}</div>
+        <div class="table-msg" id="side-msg">${state.done ? t("casino.payout") + money(state.payout || 0) : (state.hands ? t("casino.hit_stand_or_double") : t("casino.place_chips_then_deal"))}</div>
         ${chipRack(`<div class="actions-row">
-          ${idle ? `<button type="button" class="btn btn-gold" id="bj-deal">Deal</button>
-                    <button type="button" class="btn btn-outline" id="bj-rebet">Rebet</button>` : acts}
+          ${idle ? `<button type="button" class="btn btn-gold" id="bj-deal">${t("casino.deal")}</button>
+                    <button type="button" class="btn btn-outline" id="bj-rebet">${t("casino.rebet")}</button>` : acts}
         </div>`)}
       </div>`);
     bindChips(root);
@@ -609,8 +615,8 @@
       const bjSt = res.result || res.session || res;
       if (action === "deal") tossFromChip(document.getElementById("bj-circle") || document.querySelector(".bj-table"));
       paintBJ(bjSt);
-      if (bjSt && bjSt.done) maybeTableWinBeat(bjSt, "BLACKJACK");
-    } catch (err) { toast(err.message || "Failed", true); }
+      if (bjSt && bjSt.done) maybeTableWinBeat(bjSt, t("casino.blackjack_2"));
+    } catch (err) { toast(err.message || t("casino.failed"), true); }
     finally { busy = false; }
   }
 
@@ -786,7 +792,7 @@
       } catch (error) {
 
           console.warn(
-              "Premium graphics unavailable. Using SVG.",
+              t("casino.premium_graphics_unavailable_using_svg"),
               error
           );
 
@@ -1158,28 +1164,28 @@
       const colM = ((n - 1) % 3) + 1;
       const rowM = 1 + Math.ceil(n / 3);
       const cls = REDS.has(n) ? "nr" : "nb";
-      nums.push(`<button type="button" class="${cls} felt-num" style="--dc:${colD};--dr:${rowD};--mc:${colM};--mr:${rowM}" data-kind="straight" data-n="${n}" aria-label="Bet on ${n}">${n}</button>`);
+      nums.push(`<button type="button" class="${cls} felt-num" style="--dc:${colD};--dr:${rowD};--mc:${colM};--mr:${rowM}" data-kind="straight" data-n="${n}" aria-label="${t("casino.bet_on", { n: n })}">${n}</button>`);
     }
     return `<div class="felt-eu" id="felt">
-      <button type="button" class="n0" style="--dc:1;--dr:1;--mc:1;--mr:1" data-kind="straight" data-n="0" aria-label="Bet on 0">0</button>
+      <button type="button" class="n0" style="--dc:1;--dr:1;--mc:1;--mr:1" data-kind="straight" data-n="0" aria-label="${t("casino.bet_on_0")}">0</button>
       ${nums.join("")}
       <button type="button" class="ncol c3" style="--dc:14;--dr:1;--mc:1;--mr:14" data-kind="column" data-n="3" data-label="col3">2:1<span class="col-hint">3–36</span></button>
       <button type="button" class="ncol c2" style="--dc:14;--dr:2;--mc:2;--mr:14" data-kind="column" data-n="2">2:1<span class="col-hint">2–35</span></button>
       <button type="button" class="ncol c1" style="--dc:14;--dr:3;--mc:3;--mr:14" data-kind="column" data-n="1">2:1<span class="col-hint">1–34</span></button>
-      <button type="button" class="nout d1" style="--dc:2;--dr:4;--mc:1;--mr:15" data-kind="dozen" data-n="1">1st 12<span class="col-hint">1–12</span></button>
-      <button type="button" class="nout d2" style="--dc:6;--dr:4;--mc:2;--mr:15" data-kind="dozen" data-n="2">2nd 12<span class="col-hint">13–24</span></button>
-      <button type="button" class="nout d3" style="--dc:10;--dr:4;--mc:3;--mr:15" data-kind="dozen" data-n="3">3rd 12<span class="col-hint">25–36</span></button>
+      <button type="button" class="nout d1" style="--dc:2;--dr:4;--mc:1;--mr:15" data-kind="dozen" data-n="1">${t("casino.1st_12")}<span class="col-hint">1–12</span></button>
+      <button type="button" class="nout d2" style="--dc:6;--dr:4;--mc:2;--mr:15" data-kind="dozen" data-n="2">${t("casino.2nd_12")}<span class="col-hint">13–24</span></button>
+      <button type="button" class="nout d3" style="--dc:10;--dr:4;--mc:3;--mr:15" data-kind="dozen" data-n="3">${t("casino.3rd_12")}<span class="col-hint">25–36</span></button>
       <button type="button" class="nout ev" style="--dc:2;--dr:5;--mc:1;--mr:16" data-kind="low">1–18</button>
-      <button type="button" class="nout ev" style="--dc:4;--dr:5;--mc:2;--mr:16" data-kind="even">Even</button>
-      <button type="button" class="nout ev nr" style="--dc:6;--dr:5;--mc:3;--mr:16" data-kind="red">Red</button>
-      <button type="button" class="nout ev nb" style="--dc:8;--dr:5;--mc:1;--mr:17" data-kind="black">Black</button>
-      <button type="button" class="nout ev" style="--dc:10;--dr:5;--mc:2;--mr:17" data-kind="odd">Odd</button>
+      <button type="button" class="nout ev" style="--dc:4;--dr:5;--mc:2;--mr:16" data-kind="even">${t("casino.even")}</button>
+      <button type="button" class="nout ev nr" style="--dc:6;--dr:5;--mc:3;--mr:16" data-kind="red">${t("casino.red")}</button>
+      <button type="button" class="nout ev nb" style="--dc:8;--dr:5;--mc:1;--mr:17" data-kind="black">${t("casino.black")}</button>
+      <button type="button" class="nout ev" style="--dc:10;--dr:5;--mc:2;--mr:17" data-kind="odd">${t("casino.odd")}</button>
       <button type="button" class="nout ev" style="--dc:12;--dr:5;--mc:3;--mr:17" data-kind="high">19–36</button>
     </div>`;
   }
 
   function historyHTML() {
-    if (!rouletteHistory.length) return `<div class="rl-history empty">No spins yet</div>`;
+    if (!rouletteHistory.length) return `<div class="rl-history empty">${t("ui.no_spins_yet")}</div>`;
     return `<div class="rl-history">${rouletteHistory.map((h) =>
       `<span class="${h.colour === "red" ? "nr" : h.colour === "black" ? "nb" : "ng"}">${h.number}</span>`
     ).join("")}</div>`;
@@ -1195,37 +1201,37 @@
     const last = rouletteHistory[0];
     const R = 26, C = 2 * Math.PI * R;
     if (!last) {
-      return `<div class="rl-last empty" role="img" aria-label="No spins yet">
+      return `<div class="rl-last empty" role="img" aria-label="${t("ui.no_spins_yet")}">
         <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rl-last-track" cx="32" cy="32" r="${R}"/></svg>
-        <span class="rl-last-num">–</span><small>LAST</small></div>`;
+        <span class="rl-last-num">–</span><small>${t("casino.last")}</small></div>`;
     }
     const same = rouletteHistory.filter((h) => h.colour === last.colour).length;
     const share = same / rouletteHistory.length;
     return `<div class="rl-last ${colourClass(last.colour)}" role="img"
-        aria-label="Last number ${last.number} ${last.colour}; ${same} of the last ${rouletteHistory.length} spins were ${last.colour}"
-        title="${same} of the last ${rouletteHistory.length} spins: ${last.colour}">
+        aria-label="${t("casino.last_number_of_the_last_spins", { number: last.number, colour: last.colour, same: same, length: rouletteHistory.length, colour2: last.colour })}"
+        title="${t("casino.of_the_last_spins", { same: same, length: rouletteHistory.length, colour: last.colour })}">
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <circle class="rl-last-track" cx="32" cy="32" r="${R}"/>
         <circle class="rl-last-arc" cx="32" cy="32" r="${R}" stroke-dasharray="${(C * share).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>
       </svg>
-      <span class="rl-last-num">${last.number}</span><small>LAST</small></div>`;
+      <span class="rl-last-num">${last.number}</span><small>${t("casino.last")}</small></div>`;
   }
 
   function statsHTML() {
     const h = rouletteHistory;
-    if (!h.length) return `<p class="rl-stats-empty">Stats appear after your first spin.</p>`;
+    if (!h.length) return `<p class="rl-stats-empty">${t("casino.stats_appear_after_your_first_spin")}</p>`;
     const count = (f) => h.filter(f).length;
     const n = (x) => x.number;
     const rows = [
-      ["Red", count((x) => x.colour === "red"), "nr"],
-      ["Black", count((x) => x.colour === "black"), "nb"],
-      ["Zero", count((x) => n(x) === 0), "ng"],
-      ["Odd", count((x) => n(x) > 0 && n(x) % 2 === 1), ""],
-      ["Even", count((x) => n(x) > 0 && n(x) % 2 === 0), ""],
+      [t("casino.red"), count((x) => x.colour === "red"), "nr"],
+      [t("casino.black"), count((x) => x.colour === "black"), "nb"],
+      [t("casino.zero"), count((x) => n(x) === 0), "ng"],
+      [t("casino.odd"), count((x) => n(x) > 0 && n(x) % 2 === 1), ""],
+      [t("casino.even"), count((x) => n(x) > 0 && n(x) % 2 === 0), ""],
       ["1–18", count((x) => n(x) >= 1 && n(x) <= 18), ""],
       ["19–36", count((x) => n(x) >= 19), ""]
     ];
-    return `<p class="rl-stats-title">Last ${h.length} spin${h.length === 1 ? "" : "s"} this session</p>
+    return `<p class="rl-stats-title">${t("app.last_spins_session", { count: h.length })}</p>
       <ul>${rows.map(([label, c, cls]) => `<li><span class="${cls}">${label}</span>
         <i style="--w:${Math.round((c / h.length) * 100)}%"></i><b>${c}</b></li>`).join("")}</ul>`;
   }
@@ -1286,8 +1292,8 @@
     const keepWheel = opts && opts.keepWheel;
     const stake = rouletteBets.reduce((s, b) => s + b.amount, 0);
     const msg = result && result.number != null
-      ? "Winning number " + result.number + " · payout " + money(result.payout || 0)
-      : (stake ? money(stake) + " on the table" : "Place chips, then spin.");
+      ? t("casino.winning_number") + result.number + " · payout " + money(result.payout || 0)
+      : (stake ? money(stake) + t("casino.on_the_table") : t("casino.place_chips_then_spin"));
     if (keepWheel && $("#rl-rotor")) {
       const m = $("#side-msg"); if (m) m.textContent = msg;
       markFelt(document);
@@ -1296,50 +1302,50 @@
       return $("#stage-body");
     }
     const limits = rouletteLimits();
-    const balance = CC() && CC().coins != null ? Math.round(CC().coins).toLocaleString("en-US") : "0";
-    const root = stage("European Roulette", `
+    const balance = CC() && CC().coins != null ? Math.round(CC().coins).toLocaleString(window.CCI18N.tag()) : "0";
+    const root = stage(t("ui.european_roulette"), `
       <div class="felt-table rl-table rl-v6" data-rl-view="split">
         <header class="rl-head">
           ${lastNumberHTML()}
-          <div class="rl-title">${CROWN}<h3>European Roulette</h3><span class="rl-title-rule" aria-hidden="true"></span></div>
+          <div class="rl-title">${CROWN}<h3>${t("ui.european_roulette")}</h3><span class="rl-title-rule" aria-hidden="true"></span></div>
         </header>
-        <div class="rl-view-toggle" role="tablist" aria-label="Roulette views">
-          <button type="button" class="on" data-rl-view="split" role="tab" aria-selected="true">Both</button>
-          <button type="button" data-rl-view="wheel" role="tab" aria-selected="false">Wheel</button>
-          <button type="button" data-rl-view="table" role="tab" aria-selected="false">Table</button>
+        <div class="rl-view-toggle" role="tablist" aria-label="${t("casino.roulette_views")}">
+          <button type="button" class="on" data-rl-view="split" role="tab" aria-selected="true">${t("casino.both")}</button>
+          <button type="button" data-rl-view="wheel" role="tab" aria-selected="false">${t("casino.wheel")}</button>
+          <button type="button" data-rl-view="table" role="tab" aria-selected="false">${t("casino.table")}</button>
         </div>
         <div class="roulette-wrap">
           <div class="wheel-box" id="rl-wheel-box">${wheelHTML()}
             <div class="rl-result" id="rl-result" role="status" aria-live="polite" hidden></div>
           </div>
           <div class="rl-board">
-            <aside class="rl-side rl-side-left" aria-label="Balance and table limits">
-              <div class="rl-panel rl-coins">${coinIcon}<small>COINS</small><strong data-bind="coins">${balance}</strong></div>
-              <div class="rl-panel"><small>MIN BET</small><strong>${coinIcon}${limits.min.toLocaleString("en-US")}</strong></div>
-              <div class="rl-panel" title="Largest single stake on this table"><small>MAX BET</small><strong>${coinIcon}${limits.max.toLocaleString("en-US")}</strong></div>
-              <button type="button" class="rl-panel rl-stats-btn" id="rl-stats-btn" aria-expanded="false" aria-controls="rl-stats" aria-label="Session statistics">${ICON_BARS}<small>STATS</small></button>
+            <aside class="rl-side rl-side-left" aria-label="${t("casino.balance_and_table_limits")}">
+              <div class="rl-panel rl-coins">${coinIcon}<small>${t("ui.coins")}</small><strong data-bind="coins">${balance}</strong></div>
+              <div class="rl-panel"><small>${t("casino.min_bet")}</small><strong>${coinIcon}${limits.min.toLocaleString(window.CCI18N.tag())}</strong></div>
+              <div class="rl-panel" title="${t("casino.largest_single_stake_on_this_table")}"><small>${t("ui.max_bet")}</small><strong>${coinIcon}${limits.max.toLocaleString(window.CCI18N.tag())}</strong></div>
+              <button type="button" class="rl-panel rl-stats-btn" id="rl-stats-btn" aria-expanded="false" aria-controls="rl-stats" aria-label="${t("casino.session_statistics")}">${ICON_BARS}<small>${t("casino.stats")}</small></button>
             </aside>
             <div class="felt-col">
               ${feltHTML()}
               <div class="table-msg" id="side-msg">${msg}</div>
               <div class="rl-stats" id="rl-stats" hidden>${statsHTML()}</div>
             </div>
-            <aside class="rl-side rl-side-right" aria-label="Last numbers">
-              <small class="rl-side-title">LAST NUMBERS</small>
+            <aside class="rl-side rl-side-right" aria-label="${t("casino.last_numbers")}">
+              <small class="rl-side-title">${t("casino.last_numbers_2")}</small>
               ${historyHTML()}
             </aside>
           </div>
         </div>
         <div class="rl-bottom">
-          <button type="button" class="rl-act" id="rl-clear">${ICON_X}<span>Clear</span></button>
-          <button type="button" class="rl-act" id="rl-undo">${ICON_UNDO}<span>Undo</span></button>
+          <button type="button" class="rl-act" id="rl-clear">${ICON_X}<span>${t("casino.clear")}</span></button>
+          <button type="button" class="rl-act" id="rl-undo">${ICON_UNDO}<span>${t("casino.undo")}</span></button>
           <div class="rl-chips">
-            <button type="button" class="rl-chip-step" data-step="-1" aria-label="Smaller chip">‹</button>
+            <button type="button" class="rl-chip-step" data-step="-1" aria-label="${t("casino.smaller_chip")}">‹</button>
             ${chipRack()}
-            <button type="button" class="rl-chip-step" data-step="1" aria-label="Larger chip">›</button>
+            <button type="button" class="rl-chip-step" data-step="1" aria-label="${t("casino.larger_chip")}">›</button>
           </div>
-          <button type="button" class="rl-act" id="rl-rebet">${ICON_REBET}<span>Rebet</span></button>
-          <button type="button" class="rl-spin-btn" id="rl-spin"><span>Spin</span></button>
+          <button type="button" class="rl-act" id="rl-rebet">${ICON_REBET}<span>${t("casino.rebet")}</span></button>
+          <button type="button" class="rl-spin-btn" id="rl-spin"><span>${t("casino.spin")}</span></button>
         </div>
       </div>`);
     bindChips(root);
@@ -1417,21 +1423,21 @@
       if (window.CrystalFX && CrystalFX.tossChip && chipBtn) CrystalFX.tossChip(chipBtn, btn);
       markFelt(root);
       const msg = $("#side-msg");
-      if (msg) msg.textContent = money(rouletteBets.reduce((s, b) => s + b.amount, 0)) + " on the table";
+      if (msg) msg.textContent = money(rouletteBets.reduce((s, b) => s + b.amount, 0)) + t("casino.on_the_table");
     }));
     $("#rl-undo").addEventListener("click", () => {
       rouletteBets.pop();
       markFelt(root);
       const msg = $("#side-msg");
-      if (msg) msg.textContent = rouletteBets.length ? money(rouletteBets.reduce((s, b) => s + b.amount, 0)) + " on the table" : "Bets cleared.";
+      if (msg) msg.textContent = rouletteBets.length ? money(rouletteBets.reduce((s, b) => s + b.amount, 0)) + t("casino.on_the_table") : t("casino.bets_cleared");
     });
     $("#rl-clear").addEventListener("click", () => {
       rouletteBets = [];
       markFelt(root);
-      $("#side-msg").textContent = "Bets cleared.";
+      $("#side-msg").textContent = t("casino.bets_cleared");
     });
     $("#rl-rebet").addEventListener("click", () => {
-      if (!lastRoulette.length) { toast("No previous bets", true); return; }
+      if (!lastRoulette.length) { toast(t("casino.no_previous_bets"), true); return; }
       rouletteBets = lastRoulette.map((b) => ({ ...b }));
       sfx("chip");
       markFelt(root);
@@ -1441,7 +1447,7 @@
 
   async function spinRoulette() {
     if (busy) return;
-    if (!rouletteBets.length) { toast("Place a bet first", true); return; }
+    if (!rouletteBets.length) { toast(t("casino.place_a_bet_first"), true); return; }
     busy = true;
     clearTimeout(rlDealerTimer);
     rlDealerTimer = 0;
@@ -1458,7 +1464,7 @@
       if (window.innerHeight < 760) setRlView("wheel");
       markFelt(document);
       const msg = $("#side-msg");
-      if (msg) msg.textContent = "Spinning…";
+      if (msg) msg.textContent = t("casino.spinning");
       // V6: the last-number ring and LAST NUMBERS list only update once the ball has landed,
       // so they never give the result away mid-spin. (The entry is recorded either way.)
       try { await animateRoulette(st); }
@@ -1467,9 +1473,9 @@
         rouletteHistory = rouletteHistory.slice(0, 16);
         historyMount();
       }
-      if (msg) msg.textContent = "Winning number " + st.number + " · payout " + money(st.payout || 0);
-      maybeTableWinBeat(st, "ROULETTE");
-    } catch (err) { dealerAction("idle", true); cameraShot("overview", 1.0); toast(err.message || "Failed", true); }
+      if (msg) msg.textContent = t("casino.winning_number") + st.number + " · payout " + money(st.payout || 0);
+      maybeTableWinBeat(st, t("casino.roulette"));
+    } catch (err) { dealerAction("idle", true); cameraShot("overview", 1.0); toast(err.message || t("casino.failed"), true); }
     finally { busy = false; }
   }
 
@@ -1481,18 +1487,18 @@
     const canDraw = st && !st.done && st.cards;
     const label = (st && (st.hand_label || (st.hand || "").replace(/_/g, " "))) || "";
     const banner = st && st.done ? resultBanner(
-      st.result_banner || (st.result === "win" ? "YOU WIN" : st.result === "push" ? "PUSH" : "NO WIN"),
+      st.result_banner || (st.result === "win" ? t("app.you_win") : st.result === "push" ? t("casino.push_2") : t("casino.no_win")),
       st.result === "win" ? "win" : st.result === "push" ? "push" : "lose",
       (label ? label + " · " : "") + money(st.payout || 0)
     ) : "";
     const breakRows = st && st.done ? breakdownTable([
-      { name: "Bet", status: "", statusLabel: "", amount: money(st.bet) },
-      { name: "Returned", status: st.result, statusLabel: (st.hand_label || label || "—") + (st.mult ? " · " + st.mult + "×" : ""), amount: money(st.payout || 0) },
+      { name: t("casino.bet"), status: "", statusLabel: "", amount: money(st.bet) },
+      { name: t("casino.returned"), status: st.result, statusLabel: (st.hand_label || label || "—") + (st.mult ? " · " + st.mult + "×" : ""), amount: money(st.payout || 0) },
     ], (st.net != null ? st.net : (st.payout || 0) - (st.bet || 0))) : "";
-    const root = stage("Video Poker — Jacks or Better", `
+    const root = stage(t("casino.video_poker_jacks_or_better"), `
       <div class="felt-table vp-table">
-        ${infoPanel("vp-info", "Jacks or Better · 9/6",
-          `<p>Five-card draw. Hold any cards, then draw replacements. Jacks or better (a pair of Jacks, Queens, Kings or Aces) is the lowest paying hand. Pays are multiples of your bet returned, including the stake (Jacks or better pays 1× — a push).</p>
+        ${infoPanel("vp-info", t("casino.jacks_or_better_9_6"),
+          `<p>${t("casino.five_card_draw_hold_any_cards")}</p>
            <table class="pay-mini">${JOB_PAYS.map(([n, p]) => `<tr><th>${n}</th><td>${p}</td></tr>`).join("")}</table>`)}
         <div class="vp-layout">
           <ol class="vp-pays">${JOB_PAYS.map(([n, p]) =>
@@ -1502,20 +1508,18 @@
             <div class="hand vp-hand" id="vp-hand">${cards.map((c, i) => `
               <button type="button" class="vp-card ${vpHolds[i] ? "held" : ""}" data-i="${i}" ${canDraw ? "" : "disabled"}>
                 ${cardHTML(c, i)}
-                <span class="hold-tag">${vpHolds[i] ? "HOLD" : "HOLD?"}</span>
+                <span class="hold-tag">${vpHolds[i] ? t("app.hold") : t("casino.hold")}</span>
               </button>`).join("")}
             </div>
             <div class="hand-name">${st && !st.done && label ? label : ""}</div>
             ${banner}
             ${breakRows}
-            <div class="table-msg step-prompt" id="side-msg">${
-              st && st.done ? ""
-              : (canDraw ? "Tap cards to hold, then Draw." : "Choose a bet and Deal.")
-            }</div>
+            <div class="table-msg step-prompt" id="side-msg">${st && st.done ? ""
+              : (canDraw ? t("casino.tap_cards_to_hold_then_draw") : t("casino.choose_a_bet_and_deal"))}</div>
             ${chipRack(`<div class="actions-row">
               ${canDraw
-                ? `<button type="button" class="btn btn-gold" id="vp-draw">Draw</button>`
-                : `<button type="button" class="btn btn-gold" id="vp-deal">Deal</button>`}
+                ? `<button type="button" class="btn btn-gold" id="vp-draw">${t("casino.draw")}</button>`
+                : `<button type="button" class="btn btn-gold" id="vp-deal">${t("casino.deal")}</button>`}
             </div>`)}
           </div>
         </div>
@@ -1545,7 +1549,7 @@
       sfx("card");
       tossFromChip(document.querySelector(".vp-table, .felt-table"));
       paintVP(res.result || res);
-    } catch (err) { toast(err.message || "Failed", true); }
+    } catch (err) { toast(err.message || t("casino.failed"), true); }
     finally { busy = false; }
   }
 
@@ -1562,8 +1566,8 @@
           if (!vpHolds[i]) CrystalFX.flipCard(el);
         });
       }
-      maybeTableWinBeat(vpSt, "VIDEO POKER");
-    } catch (err) { toast(err.message || "Failed", true); }
+      maybeTableWinBeat(vpSt, t("casino.video_poker_2"));
+    } catch (err) { toast(err.message || t("casino.failed"), true); }
     finally { busy = false; }
   }
 
@@ -1573,60 +1577,60 @@
     const done = st && st.done;
     const pLabel = st && (st.player_hand_label || (st.player_hand || "").replace(/_/g, " "));
     const dLabel = done && (st.dealer_hand_label || (st.dealer_hand || "").replace(/_/g, " "));
-    let prompt = "Place Ante (and optional Pair Plus), then Deal.";
-    if (waiting) prompt = "Play (match Ante) or Fold?";
+    let prompt = t("casino.place_ante_and_optional_pair_plus");
+    if (waiting) prompt = t("casino.play_match_ante_or_fold");
     if (done) prompt = "";
     const hint = waiting
       ? (st.hint_play
-        ? "Hint: this hand meets Q-6-4 — typically Play."
-        : "Hint: below Q-6-4 — typically Fold.")
-      : (!st ? "Optional hint: play with Queen-6-4 or better." : "");
+        ? t("casino.hint_this_hand_meets_q_6")
+        : t("casino.hint_below_q_6_4_typically"))
+      : (!st ? t("casino.optional_hint_play_with_queen_6") : "");
     const qual = done ? `<div class="qual-badge ${st.dealer_qualifies ? "yes" : "no"}">
-        ${st.dealer_qualifies ? "QUALIFIES" : "DOES NOT QUALIFY"}
-        <small>Dealer qualifies with Queen high</small>
-      </div>` : `<div class="qual-badge idle"><small>Dealer qualifies with Queen high</small></div>`;
+        ${st.dealer_qualifies ? t("casino.qualifies") : t("casino.does_not_qualify")}
+        <small>${t("casino.dealer_qualifies_with_queen_high")}</small>
+      </div>` : `<div class="qual-badge idle"><small>${t("casino.dealer_qualifies_with_queen_high")}</small></div>`;
     const kind = st && st.result === "lose" ? "lose" : st && st.result === "tie" ? "push" : st && st.result === "fold" ? "fold" : "win";
-    const banner = done ? resultBanner(st.result_banner || "RESULT", kind, done && pLabel && dLabel ? `You: ${pLabel} · Dealer: ${dLabel}` : "") : "";
+    const banner = done ? resultBanner(st.result_banner || t("casino.result"), kind, done && pLabel && dLabel ? t("casino.you_dealer", { pLabel: pLabel, dLabel: dLabel }) : "") : "";
     const rows = done ? breakdownTable([
-      { name: "Ante", status: st.ante_status, statusLabel: statusWord(st.ante_status), amount: st.ante_payout != null ? money(st.ante_payout) : "—" },
-      { name: "Play", status: st.play_status, statusLabel: statusWord(st.play_status), amount: st.played ? money(st.play_payout || 0) : "—" },
-      { name: "Pair Plus", status: st.pair_plus_status, statusLabel: statusWord(st.pair_plus_status), amount: st.pair_plus ? money(st.pair_plus_payout || 0) : "—" },
-      { name: "Ante bonus", status: st.ante_bonus ? "win" : "", statusLabel: st.ante_bonus ? "Win" : "—", amount: money(st.ante_bonus || 0) },
+      { name: t("casino.ante_2"), status: st.ante_status, statusLabel: statusWord(st.ante_status), amount: st.ante_payout != null ? money(st.ante_payout) : "—" },
+      { name: t("casino.play"), status: st.play_status, statusLabel: statusWord(st.play_status), amount: st.played ? money(st.play_payout || 0) : "—" },
+      { name: t("casino.pair_plus"), status: st.pair_plus_status, statusLabel: statusWord(st.pair_plus_status), amount: st.pair_plus ? money(st.pair_plus_payout || 0) : "—" },
+      { name: t("casino.ante_bonus"), status: st.ante_bonus ? "win" : "", statusLabel: st.ante_bonus ? t("casino.win") : "—", amount: money(st.ante_bonus || 0) },
     ], st.net != null ? st.net : (st.payout || 0) - (st.ante || 0) - (st.pair_plus || 0) - (st.play || 0)) : "";
-    const root = stage("Three Card Poker", `
+    const root = stage(t("casino.three_card_poker"), `
       <div class="felt-table tcp-table">
-        ${infoPanel("tcp-info", "Three Card Poker",
-          `<p>Place an Ante (and an optional Pair Plus). You get three cards, then Play (match the Ante) or Fold (lose the Ante; Pair Plus can still pay).</p>
-           <p>The dealer qualifies with Queen high or better. If the dealer does not qualify, Ante pays 1:1 and Play pushes. If the dealer qualifies, the better hand wins Ante and Play at 1:1. Ties push.</p>
-           <p>Ante bonus (if you Play): Straight flush 5:1, Three of a kind 4:1, Straight 1:1 — paid even if the dealer wins.</p>
-           <p>Pair Plus pays independently: Pair 1:1, Flush 4:1, Straight 6:1, Three of a kind 30:1, Straight flush 40:1.</p>
-           <p>Strategy hint: Play with Q-6-4 or better; otherwise Fold.</p>`)}
+        ${infoPanel("tcp-info", t("casino.three_card_poker"),
+          `<p>${t("casino.place_an_ante_and_an_optional")}</p>
+           <p>${t("casino.the_dealer_qualifies_with_queen_high")}</p>
+           <p>${t("casino.ante_bonus_if_you_play_straight")}</p>
+           <p>${t("casino.pair_plus_pays_independently_pair_1")}</p>
+           <p>${t("casino.strategy_hint_play_with_q_6")}</p>`)}
         <div class="seat dealer-spot">
-          <div class="seat-label">Dealer</div>
+          <div class="seat-label">${t("casino.dealer")}</div>
           ${qual}
           <div class="hand">${((st && st.dealer) || []).map((c, i) => cardHTML(c, i)).join("")}</div>
-          <div class="hand-name">${dLabel || (waiting ? "Waiting…" : "")}</div>
+          <div class="hand-name">${dLabel || (waiting ? t("casino.waiting") : "")}</div>
         </div>
         ${banner}
         <div class="seat player-spot">
-          <div class="seat-label">You</div>
+          <div class="seat-label">${t("casino.you")}</div>
           <div class="hand">${((st && st.player) || []).map((c, i) => cardHTML(c, i)).join("")}</div>
           <div class="hand-name">${pLabel || ""}</div>
         </div>
         <div class="tcp-spots">
-          <div class="bet-circle ${tcpPP ? "on" : ""}" id="tcp-pp"><span>${money(tcpPP)}</span><small>PAIR PLUS</small></div>
-          <div class="bet-circle on" id="tcp-ante"><span>${money(tcpAnte)}</span><small>ANTE</small></div>
-          <div class="bet-circle ${st && st.play ? "on" : ""}" id="tcp-play"><span>${st && st.play ? money(st.play) : "—"}</span><small>PLAY</small></div>
+          <div class="bet-circle ${tcpPP ? "on" : ""}" id="tcp-pp"><span>${money(tcpPP)}</span><small>${t("casino.pair_plus_2")}</small></div>
+          <div class="bet-circle on" id="tcp-ante"><span>${money(tcpAnte)}</span><small>${t("casino.ante")}</small></div>
+          <div class="bet-circle ${st && st.play ? "on" : ""}" id="tcp-play"><span>${st && st.play ? money(st.play) : "—"}</span><small>${t("casino.play_2")}</small></div>
         </div>
         ${rows}
         <div class="table-msg step-prompt" id="side-msg">${prompt}</div>
         ${hint ? `<p class="strategy-hint">${hint}</p>` : ""}
         ${chipRack(`<div class="actions-row">
           ${waiting
-            ? `<button type="button" class="btn btn-gold" id="tcp-play-btn">Play</button>
-               <button type="button" class="btn btn-outline" id="tcp-fold">Fold</button>`
-            : `<button type="button" class="btn btn-gold" id="tcp-deal">Deal</button>
-               <button type="button" class="btn btn-outline" id="tcp-pp-toggle">${tcpPP ? "Clear Pair Plus" : "Add Pair Plus"}</button>`}
+            ? `<button type="button" class="btn btn-gold" id="tcp-play-btn">${t("casino.play")}</button>
+               <button type="button" class="btn btn-outline" id="tcp-fold">${t("casino.fold")}</button>`
+            : `<button type="button" class="btn btn-gold" id="tcp-deal">${t("casino.deal")}</button>
+               <button type="button" class="btn btn-outline" id="tcp-pp-toggle">${tcpPP ? t("casino.clear_pair_plus") : t("casino.add_pair_plus")}</button>`}
         </div>`)}
       </div>`, "#/poker");
     bindChips(root);
@@ -1662,23 +1666,23 @@
           sfx("cardFlip");
           if (window.CrystalFX && CrystalFX.flipCard) CrystalFX.flipCard(el);
         });
-        maybeTableWinBeat(st, "THREE CARD");
+        maybeTableWinBeat(st, t("casino.three_card"));
       }
-    } catch (err) { toast(err.message || "Failed", true); }
+    } catch (err) { toast(err.message || t("casino.failed"), true); }
     finally { busy = false; }
   }
 
   // ---- Casino War ----
   function warBanner(st) {
     if (!st) return "";
-    if (st.awaiting_war) return resultBanner("TIE", "push", "Surrender half, or go to war (match the ante).");
+    if (st.awaiting_war) return resultBanner(t("casino.tie"), "push", t("casino.surrender_half_or_go_to_war"));
     const map = {
-      win: ["YOU WIN", "win"],
-      lose: ["DEALER WINS", "lose"],
-      war_win: ["YOU WIN THE WAR", "win"],
-      war_lose: ["DEALER WINS THE WAR", "lose"],
-      war_tie: ["PUSH", "push"],
-      surrender: ["SURRENDERED", "fold"],
+      win: [t("app.you_win"), "win"],
+      lose: [t("casino.dealer_wins"), "lose"],
+      war_win: [t("casino.you_win_the_war"), "win"],
+      war_lose: [t("casino.dealer_wins_the_war"), "lose"],
+      war_tie: [t("casino.push_2"), "push"],
+      surrender: [t("casino.surrendered"), "fold"],
     };
     const pair = map[st.result] || [String(st.result || "").replace(/_/g, " ").toUpperCase(), ""];
     return resultBanner(pair[0], pair[1], money(st.payout || 0) + " returned");
@@ -1690,22 +1694,22 @@
     const raise = st.raise || (st.war ? ante : 0);
     if (st.awaiting_war) {
       return breakdownTable([
-        { name: "Ante", status: "push", statusLabel: "Tie", amount: money(ante) + " at risk" },
+        { name: t("casino.ante_2"), status: "push", statusLabel: t("casino.tie_2"), amount: money(ante) + t("casino.at_risk") },
       ], 0);
     }
     const rows = [];
-    if (st.result === "win") rows.push({ name: "Ante", status: "win", statusLabel: "Win 1:1", amount: money(ante * 2) });
-    else if (st.result === "lose") rows.push({ name: "Ante", status: "lose", statusLabel: "Lose", amount: money(0) });
-    else if (st.result === "surrender") rows.push({ name: "Ante", status: "lose", statusLabel: "Half back", amount: money(st.payout || 0) });
+    if (st.result === "win") rows.push({ name: t("casino.ante_2"), status: "win", statusLabel: t("casino.win_1_1"), amount: money(ante * 2) });
+    else if (st.result === "lose") rows.push({ name: t("casino.ante_2"), status: "lose", statusLabel: t("casino.lose"), amount: money(0) });
+    else if (st.result === "surrender") rows.push({ name: t("casino.ante_2"), status: "lose", statusLabel: t("casino.half_back"), amount: money(st.payout || 0) });
     else if (st.result === "war_win") {
-      rows.push({ name: "Ante", status: "push", statusLabel: "Push", amount: money(ante) });
-      rows.push({ name: "War raise", status: "win", statusLabel: "Win 1:1", amount: money(raise * 2) });
+      rows.push({ name: t("casino.ante_2"), status: "push", statusLabel: t("casino.push"), amount: money(ante) });
+      rows.push({ name: t("casino.war_raise"), status: "win", statusLabel: t("casino.win_1_1"), amount: money(raise * 2) });
     } else if (st.result === "war_lose") {
-      rows.push({ name: "Ante", status: "lose", statusLabel: "Lose", amount: money(0) });
-      rows.push({ name: "War raise", status: "lose", statusLabel: "Lose", amount: money(0) });
+      rows.push({ name: t("casino.ante_2"), status: "lose", statusLabel: t("casino.lose"), amount: money(0) });
+      rows.push({ name: t("casino.war_raise"), status: "lose", statusLabel: t("casino.lose"), amount: money(0) });
     } else if (st.result === "war_tie") {
-      rows.push({ name: "Ante", status: "push", statusLabel: "Push", amount: money(ante) });
-      rows.push({ name: "War raise", status: "push", statusLabel: "Push", amount: money(raise) });
+      rows.push({ name: t("casino.ante_2"), status: "push", statusLabel: t("casino.push"), amount: money(ante) });
+      rows.push({ name: t("casino.war_raise"), status: "push", statusLabel: t("casino.push"), amount: money(raise) });
     }
     const spent = ante + (st.war ? raise : 0);
     const net = (st.payout || 0) - spent;
@@ -1713,37 +1717,35 @@
   }
 
   function paintWar(st) {
-    const root = stage("Casino War", `
+    const root = stage(t("casino.casino_war"), `
       <div class="felt-table war-table">
-        ${infoPanel("war-info", "Casino War",
-          `<p>You and the dealer each get one card from a 6-deck shoe. Higher card wins 1:1 (Ace is high).</p>
-           <p>On a tie, Surrender (half the ante is returned) or Go to war (match the ante). Three cards are burned, then one more card each. A war win pays 1:1 on the raise; the original ante pushes. A tie on war pushes both bets.</p>`)}
+        ${infoPanel("war-info", t("casino.casino_war"),
+          `<p>${t("casino.you_and_the_dealer_each_get")}</p>
+           <p>${t("casino.on_a_tie_surrender_half_the")}</p>`)}
         <div class="war-row">
           <div class="war-spot seat">
-            <div class="seat-label">You</div>
+            <div class="seat-label">${t("casino.you")}</div>
             <div class="hand">${st && st.player ? cardHTML(st.player, 0) : ""}</div>
             <div class="hand-name">${st && st.player ? st.player.rank : ""}</div>
-            ${st && st.player_war ? `<div class="hand-meta">War</div><div class="hand">${cardHTML(st.player_war, 1)}</div><div class="hand-name">${st.player_war.rank}</div>` : ""}
+            ${st && st.player_war ? `<div class="hand-meta">${t("casino.war")}</div><div class="hand">${cardHTML(st.player_war, 1)}</div><div class="hand-name">${st.player_war.rank}</div>` : ""}
           </div>
           <div class="war-spot seat">
-            <div class="seat-label">Dealer</div>
+            <div class="seat-label">${t("casino.dealer")}</div>
             <div class="hand">${st && st.dealer ? cardHTML(st.dealer, 0) : ""}</div>
             <div class="hand-name">${st && st.dealer ? st.dealer.rank : ""}</div>
-            ${st && st.dealer_war ? `<div class="hand-meta">War</div><div class="hand">${cardHTML(st.dealer_war, 1)}</div><div class="hand-name">${st.dealer_war.rank}</div>` : ""}
+            ${st && st.dealer_war ? `<div class="hand-meta">${t("casino.war")}</div><div class="hand">${cardHTML(st.dealer_war, 1)}</div><div class="hand-name">${st.dealer_war.rank}</div>` : ""}
           </div>
         </div>
-        <div class="bet-circle on"><span>${money(st && st.bet ? st.bet : chip)}</span><small>ANTE</small></div>
+        <div class="bet-circle on"><span>${money(st && st.bet ? st.bet : chip)}</span><small>${t("casino.ante")}</small></div>
         ${warBanner(st)}
         ${warBreakdown(st)}
-        <div class="table-msg step-prompt" id="side-msg">${
-          st && st.awaiting_war ? "Tie — Surrender half, or Go to war (match the bet)."
-          : (st && st.done ? "" : "Place a bet and Deal. Higher card wins even money.")
-        }</div>
+        <div class="table-msg step-prompt" id="side-msg">${st && st.awaiting_war ? t("casino.tie_surrender_half_or_go_to")
+          : (st && st.done ? "" : t("casino.place_a_bet_and_deal_higher"))}</div>
         ${chipRack(`<div class="actions-row">
           ${st && st.awaiting_war
-            ? `<button type="button" class="btn btn-gold" id="war-go">Go to war</button>
-               <button type="button" class="btn btn-outline" id="war-surrender">Surrender</button>`
-            : `<button type="button" class="btn btn-gold" id="war-deal">Deal</button>`}
+            ? `<button type="button" class="btn btn-gold" id="war-go">${t("casino.go_to_war")}</button>
+               <button type="button" class="btn btn-outline" id="war-surrender">${t("casino.surrender")}</button>`
+            : `<button type="button" class="btn btn-gold" id="war-deal">${t("casino.deal")}</button>`}
         </div>`)}
       </div>`);
     bindChips(root);
@@ -1766,25 +1768,25 @@
       const warSt = res.result || res;
       if (action === "deal") tossFromChip(document.querySelector(".war-table .bet-circle, .felt-table"));
       paintWar(warSt);
-      maybeTableWinBeat(warSt, "CASINO WAR");
-    } catch (err) { toast(err.message || "Failed", true); }
+      maybeTableWinBeat(warSt, t("casino.casino_war_2"));
+    } catch (err) { toast(err.message || t("casino.failed"), true); }
     finally { busy = false; }
   }
 
 
     // ---- High card / mines / scratch / dice (full-stage versions) ----
   function paintHigh(st) {
-    const root = stage("High Card", `
+    const root = stage(t("casino.high_card"), `
       <div class="felt-table">
         <div class="war-row">
-          <div class="war-spot"><div class="hand-meta">You</div><div class="hand">${st && st.player ? cardHTML(st.player, 0) : ""}</div></div>
-          <div class="war-spot"><div class="hand-meta">Dealer</div><div class="hand">${st && st.dealer ? cardHTML(st.dealer, 0) : ""}</div></div>
+          <div class="war-spot"><div class="hand-meta">${t("casino.you")}</div><div class="hand">${st && st.player ? cardHTML(st.player, 0) : ""}</div></div>
+          <div class="war-spot"><div class="hand-meta">${t("casino.dealer")}</div><div class="hand">${st && st.dealer ? cardHTML(st.dealer, 0) : ""}</div></div>
         </div>
-        <div class="table-msg">${st ? (st.result + " · " + money(st.payout || 0)) : "Higher card wins even money. Ties can be pushed or taken to war."}</div>
+        <div class="table-msg">${st ? (st.result + " · " + money(st.payout || 0)) : t("casino.higher_card_wins_even_money_ties")}</div>
         ${chipRack(`<div class="actions-row">
           ${st && st.awaiting_war
-            ? `<button type="button" class="btn btn-gold" id="hc-war">War</button><button type="button" class="btn btn-outline" id="hc-push">Push</button>`
-            : `<button type="button" class="btn btn-gold" id="hc-play">Play</button>`}
+            ? `<button type="button" class="btn btn-gold" id="hc-war">${t("casino.war")}</button><button type="button" class="btn btn-outline" id="hc-push">${t("casino.push")}</button>`
+            : `<button type="button" class="btn btn-gold" id="hc-play">${t("casino.play")}</button>`}
         </div>`)}
       </div>`);
     bindChips(root);
@@ -1801,21 +1803,21 @@
       const res = await api("/api/side/highcard", body);
       applyCoins(res);
       paintHigh(res.result);
-      maybeTableWinBeat(res.result, "HIGH CARD");
-    } catch (err) { toast(err.message || "Failed", true); }
+      maybeTableWinBeat(res.result, t("casino.high_card_2"));
+    } catch (err) { toast(err.message || t("casino.failed"), true); }
     finally { busy = false; }
   }
 
   function paintDice(st) {
     const die = (n) => `<div class="die">${n || "?"}</div>`;
-    const root = stage("Lucky Dice", `
+    const root = stage(t("casino.lucky_dice"), `
       <div class="felt-table">
         <div class="dice-pair">
-          <div>${(st && st.player ? st.player : [0, 0]).map(die).join("")}<div class="hint">You ${st && st.player_total != null ? st.player_total : ""}</div></div>
-          <div>${(st && st.dealer ? st.dealer : [0, 0]).map(die).join("")}<div class="hint">Dealer ${st && st.dealer_total != null ? st.dealer_total : ""}</div></div>
+          <div>${(st && st.player ? st.player : [0, 0]).map(die).join("")}<div class="hint">${t("casino.you_2", { p2: st && st.player_total != null ? st.player_total : "" })}</div></div>
+          <div>${(st && st.dealer ? st.dealer : [0, 0]).map(die).join("")}<div class="hint">${t("casino.dealer_2", { p4: st && st.dealer_total != null ? st.dealer_total : "" })}</div></div>
         </div>
-        <div class="table-msg">${st ? st.result + " · " + money(st.payout || 0) : "Roll 2d6 against the dealer. Higher total wins even money; ties push."}</div>
-        ${chipRack(`<div class="actions-row"><button type="button" class="btn btn-gold" id="dc-play">Roll</button></div>`)}
+        <div class="table-msg">${st ? st.result + " · " + money(st.payout || 0) : t("casino.roll_2d6_against_the_dealer_higher")}</div>
+        ${chipRack(`<div class="actions-row"><button type="button" class="btn btn-gold" id="dc-play">${t("casino.roll")}</button></div>`)}
       </div>`);
     bindChips(root);
     $("#dc-play").addEventListener("click", async () => {
@@ -1825,8 +1827,8 @@
         const res = await api("/api/side/dice", { bet: chip });
         applyCoins(res);
         paintDice(res.result);
-        maybeTableWinBeat(res.result, "LUCKY DICE");
-      } catch (err) { toast(err.message || "Failed", true); }
+        maybeTableWinBeat(res.result, t("casino.lucky_dice_2"));
+      } catch (err) { toast(err.message || t("casino.failed"), true); }
       finally { busy = false; }
     });
   }
@@ -1840,17 +1842,17 @@
       const G = CG();
       const gem = G ? G.GEM_TYPES[(i * 7) % G.GEM_TYPES.length] : null;
       const label = picks.has(i)
-        ? (cls === "bomb" ? "💥" : (G ? `<img class="mine-gem" src="${G.gemstoneGraphic(gem)}" alt="Safe crystal" draggable="false" />` : "✦"))
+        ? (cls === "bomb" ? "💥" : (G ? `<img class="mine-gem" src="${G.gemstoneGraphic(gem)}" alt="${t("casino.safe_crystal")}" draggable="false" />` : "✦"))
         : "";
       return `<button type="button" class="${cls}" data-tile="${i}" ${st && !st.done ? "" : "disabled"}>${label}</button>`;
     }).join("");
-    const minePick = [1,2,3,4,5].map((n) => `<button type="button" data-mines="${n}" class="${n === minesCount ? "on" : ""}">${n} mines</button>`).join("");
-    const root = stage("Crystal Mines", `
+    const minePick = [1,2,3,4,5].map((n) => `<button type="button" data-mines="${n}" class="${n === minesCount ? "on" : ""}">${t("casino.mines", { n: n })}</button>`).join("");
+    const root = stage(t("casino.crystal_mines"), `
       <div class="felt-table">
         <div class="mines-grid">${cells}</div>
-        <div class="table-msg">${st ? (st.boom ? "Mine! " : (st.done ? "Cashed out " : "Multiplier ")) + (st.done ? money(st.payout || 0) : ((st.multiplier || 1).toFixed(2) + "× · next " + (st.next_multiplier != null ? Number(st.next_multiplier).toFixed(2) : "—") + "×")) : "Pick safe crystals, then cash out. Hitting a mine loses the bet."}</div>
+        <div class="table-msg">${st ? (st.boom ? t("casino.mine") : (st.done ? t("casino.cashed_out") : t("casino.multiplier"))) + (st.done ? money(st.payout || 0) : (t("casino.mines_next", { mult: (st.multiplier || 1).toFixed(2), next: st.next_multiplier != null ? Number(st.next_multiplier).toFixed(2) : "—" }))) : t("casino.pick_safe_crystals_then_cash_out")}</div>
         ${chipRack(`<div class="bet-row" style="margin:.6rem 0">${minePick}</div>
-          <div class="actions-row">${!st || st.done ? `<button type="button" class="btn btn-gold" id="mn-start">Start</button>` : `<button type="button" class="btn btn-gold" id="mn-cash">Cash out</button>`}</div>`)}
+          <div class="actions-row">${!st || st.done ? `<button type="button" class="btn btn-gold" id="mn-start">${t("app.start")}</button>` : `<button type="button" class="btn btn-gold" id="mn-cash">${t("casino.cash_out")}</button>`}</div>`)}
       </div>`);
     bindChips(root);
     root.querySelectorAll("[data-mines]").forEach((b) => b.addEventListener("click", () => {
@@ -1870,7 +1872,7 @@
       const res = await api("/api/side/mines", body);
       applyCoins(res);
       paintMines(res.result);
-    } catch (err) { toast(err.message || "Failed", true); }
+    } catch (err) { toast(err.message || t("casino.failed"), true); }
     finally { busy = false; }
   }
 
@@ -1879,11 +1881,11 @@
       const sym = st && st.grid ? st.grid[i] : "";
       return `<button type="button" data-i="${i}" class="${st ? "revealed" : ""}">${st ? (sym || "").slice(0, 8) : "✦"}</button>`;
     }).join("");
-    const root = stage("Dragon Scratch", `
+    const root = stage(t("casino.dragon_scratch"), `
       <div class="felt-table">
         <div class="scratch-grid" id="scratch-grid">${cells}</div>
-        <div class="table-msg" id="side-msg">${st ? ("Prize " + money(st.payout || 0) + (st.mult ? " · " + st.mult + "×" : "")) : "Buy a card and scratch. Prize is decided on the server first — the card is honest."}</div>
-        ${chipRack(`<div class="actions-row"><button type="button" class="btn btn-gold" id="sc-play">Buy card</button></div>`)}
+        <div class="table-msg" id="side-msg">${st ? (t("casino.prize") + money(st.payout || 0) + (st.mult ? " · " + st.mult + "×" : "")) : t("casino.buy_a_card_and_scratch_prize")}</div>
+        ${chipRack(`<div class="actions-row"><button type="button" class="btn btn-gold" id="sc-play">${t("casino.buy_card")}</button></div>`)}
       </div>`);
     bindChips(root);
     $("#sc-play").addEventListener("click", async () => {
@@ -1900,26 +1902,26 @@
           if (b) { b.classList.add("revealed"); b.textContent = (r.grid[i] || "").slice(0, 8); }
           await sleep(160);
         }
-        $("#side-msg").textContent = "Prize " + money(r.payout || 0) + (r.mult ? " · " + r.mult + "×" : "");
-      } catch (err) { toast(err.message || "Failed", true); }
+        $("#side-msg").textContent = t("casino.prize") + money(r.payout || 0) + (r.mult ? " · " + r.mult + "×" : "");
+      } catch (err) { toast(err.message || t("casino.failed"), true); }
       finally { busy = false; }
     });
   }
 
 
   function bacSpotLabel(spot) {
-    return ({ player: "Player", banker: "Banker", tie: "Tie", player_pair: "Player Pair", banker_pair: "Banker Pair" })[spot] || spot;
+    return ({ player: t("casino.player"), banker: t("casino.banker"), tie: t("casino.tie_2"), player_pair: t("casino.player_pair"), banker_pair: t("casino.banker_pair") })[spot] || spot;
   }
   function bacPays(spot) {
     return ({ player: "1:1", banker: "0.95:1", tie: "8:1", player_pair: "11:1", banker_pair: "11:1" })[spot] || "";
   }
   function paintBacRoad(road) {
     const list = road || baccaratRoad || [];
-    if (!list.length) return `<div class="bac-road" aria-label="Bead road"><span class="bac-road-empty">The road fills with honest results after each hand.</span></div>`;
-    return `<div class="bac-road" aria-label="Bead road of the last ${list.length} hands">${list.map((h) => {
+    if (!list.length) return `<div class="bac-road" aria-label="${t("casino.bead_road")}"><span class="bac-road-empty">${t("casino.the_road_fills_with_honest_results")}</span></div>`;
+    return `<div class="bac-road" aria-label="${t("casino.bead_road_of_the_last_hands", { length: list.length })}">${list.map((h) => {
       const w = h.winner || "tie";
       const marks = (h.player_pair ? "PP " : "") + (h.banker_pair ? "BP " : "") + (h.natural ? "N" : "");
-      const title = `${w === "player" ? "Player" : w === "banker" ? "Banker" : "Tie"} ${h.player_point ?? ""}–${h.banker_point ?? ""}${marks ? " · " + marks.trim() : ""}`;
+      const title = `${w === "player" ? t("casino.player") : w === "banker" ? t("casino.banker") : t("casino.tie_2")} ${h.player_point ?? ""}–${h.banker_point ?? ""}${marks ? " · " + marks.trim() : ""}`;
       return `<span class="bead ${w}${h.natural ? " natural" : ""}${h.player_pair ? " pp" : ""}${h.banker_pair ? " bp" : ""}" title="${title}">${w === "player" ? "P" : w === "banker" ? "B" : "T"}</span>`;
     }).join("")}</div>`;
   }
@@ -1931,21 +1933,21 @@
     }
     const bets = (st && st.bets) || baccaratBets;
     const winner = st && st.winner;
-    const root = stage("Baccarat", `
+    const root = stage(t("ui.baccarat"), `
       <div class="felt-table bac-table">
-        ${infoPanel("bac-info", "Punto Banco Baccarat",
-          `<p>Eight-deck shoe, reshuffled when fewer than 52 cards remain. Cards 10/J/Q/K count 0, Ace counts 1; totals are modulo 10.</p>
-           <p>Naturals (8 or 9) stand. Player draws on 0–5 and stands on 6–7. Banker uses the standard third-card chart.</p>
-           <p>Player pays 1:1. Banker pays 0.95:1 (5% commission on the win). Tie pays 8:1; Player and Banker bets then push. Optional first-two-card pairs pay 11:1, independent of the main result.</p>
-           <p>The bead road is a history of real hands — never staged. Coins have no cash value.</p>`)}
+        ${infoPanel("bac-info", t("casino.punto_banco_baccarat"),
+          `<p>${t("casino.eight_deck_shoe_reshuffled_when_fewer")}</p>
+           <p>${t("casino.naturals_8_or_9_stand_player")}</p>
+           <p>${t("casino.player_pays_1_1_banker_pays")}</p>
+           <p>${t("casino.the_bead_road_is_a_history")}</p>`)}
         ${paintBacRoad(baccaratRoad)}
         <div class="bac-seats">
           <div class="bac-seat ${winner === "player" ? "won" : winner === "tie" ? "push" : ""}">
-            <div class="seat-label">Player ${st && st.player ? "· " + st.player_point : ""}</div>
+            <div class="seat-label">${t("casino.player_2", { p4: st && st.player ? "· " + st.player_point : "" })}</div>
             <div class="hand">${(st && st.player ? st.player : []).map((c, i, arr) => cardHTML(c, i) /* squeeze last */.replace('class="pcard', i === arr.length-1 && st && st.done ? 'class="pcard fx-squeeze-pending' : 'class="pcard')).join("")}</div>
           </div>
           <div class="bac-seat ${winner === "banker" ? "won" : winner === "tie" ? "push" : ""}">
-            <div class="seat-label">Banker ${st && st.banker ? "· " + st.banker_point : ""}</div>
+            <div class="seat-label">${t("casino.banker_2", { p7: st && st.banker ? "· " + st.banker_point : "" })}</div>
             <div class="hand">${(st && st.banker ? st.banker : []).map((c, i, arr) => cardHTML(c, i).replace('class="pcard', i === arr.length-1 && st && st.done ? 'class="pcard fx-squeeze-pending' : 'class="pcard')).join("")}</div>
           </div>
         </div>
@@ -1958,13 +1960,11 @@
               <span class="bac-amt">${bets[spot] ? money(bets[spot]) : "—"}</span>
             </button>`).join("")}
         </div>
-        <div class="table-msg" id="side-msg">${
-          st && st.done ? (st.why || "")
-          : "Tap a spot to place the selected chip, then Deal. Player 1:1 · Banker 0.95:1 · Tie 8:1 · Pairs 11:1."
-        }</div>
+        <div class="table-msg" id="side-msg">${st && st.done ? (st.why || "")
+          : t("casino.tap_a_spot_to_place_the")}</div>
         ${chipRack(`<div class="actions-row">
-          <button type="button" class="btn btn-gold" id="bac-deal">Deal</button>
-          <button type="button" class="btn btn-outline" id="bac-clear">Clear bets</button>
+          <button type="button" class="btn btn-gold" id="bac-deal">${t("casino.deal")}</button>
+          <button type="button" class="btn btn-outline" id="bac-clear">${t("casino.clear_bets")}</button>
         </div>`)}
       </div>`);
     bindChips(root);
@@ -1993,7 +1993,7 @@
     if (deal) deal.addEventListener("click", async () => {
       if (busy) return;
       const total = Object.values(baccaratBets).reduce((a, n) => a + n, 0);
-      if (total <= 0) { toast("Place at least one baccarat bet", true); return; }
+      if (total <= 0) { toast(t("casino.place_at_least_one_baccarat_bet"), true); return; }
       busy = true;
       try {
         const res = await api("/api/side/baccarat", { bets: { ...baccaratBets } });
@@ -2002,8 +2002,8 @@
         if (Array.isArray(r.road)) baccaratRoad = r.road;
         tossFromChip(document.querySelector(".bac-spot.on, .bac-spots"));
         paintBaccarat(r);
-        maybeTableWinBeat(r, "BACCARAT");
-      } catch (err) { toast(err.message || "Failed", true); }
+        maybeTableWinBeat(r, t("casino.baccarat"));
+      } catch (err) { toast(err.message || t("casino.failed"), true); }
       finally { busy = false; }
     });
   }
@@ -2015,25 +2015,25 @@
     const rows = Object.keys(pays).sort((a, b) => Number(b) - Number(a)).map((h) =>
       `<tr><td>${h} hit${h === "1" ? "" : "s"}</td><td>${Number(pays[h])}×</td></tr>`
     ).join("");
-    const rtpLine = rtp != null ? `<p class="keno-rtp">Published RTP for ${count} pick${count === 1 ? "" : "s"}: ${(Number(rtp) * 100).toFixed(2)}%</p>` : "";
-    return `<table class="keno-pays"><thead><tr><th>Hits</th><th>Pays</th></tr></thead><tbody>${rows || "<tr><td colspan='2'>Pick numbers to see pays</td></tr>"}</tbody></table>${rtpLine}`;
+    const rtpLine = rtp != null ? `<p class="keno-rtp">${t("app.keno_rtp", { count: count, rtp: (Number(rtp) * 100).toFixed(2) })}</p>` : "";
+    return `<table class="keno-pays"><thead><tr><th>${t("casino.hits")}</th><th>${t("casino.pays")}</th></tr></thead><tbody>${rows || `<tr><td colspan='2'>${t("casino.pick_numbers_to_see_pays")}</td></tr>`}</tbody></table>${rtpLine}`;
   }
   function paintKeno(st) {
     if (st && Array.isArray(st.picks)) kenoPicks = st.picks.slice();
     const drawn = new Set((st && st.drawn) || []);
     const hits = new Set((st && st.hits) || []);
     const count = kenoPicks.length || kenoCount;
-    const root = stage("Keno", `
+    const root = stage(t("ui.keno"), `
       <div class="felt-table keno-table">
-        ${infoPanel("keno-info", "Crystal Keno",
-          `<p>Choose 1 to 10 numbers from 1 to 80, or use Quick Pick. Twenty numbers are drawn at random on the server.</p>
-           <p>Pays are fixed, published multipliers of your stake. Exact return is between 92% and 95% for every pick size.</p>
-           <p>Coins have no cash value and cannot be cashed out.</p>`)}
+        ${infoPanel("keno-info", t("casino.crystal_keno"),
+          `<p>${t("casino.choose_1_to_10_numbers_from")}</p>
+           <p>${t("casino.pays_are_fixed_published_multipliers_of")}</p>
+           <p>${t("casino.coins_have_no_cash_value_and")}</p>`)}
         <div class="keno-toolbar">
-          <label>Picks <select id="keno-count">${[1,2,3,4,5,6,7,8,9,10].map((n) =>
+          <label>${t("casino.picks")} <select id="keno-count">${[1,2,3,4,5,6,7,8,9,10].map((n) =>
             `<option value="${n}" ${n === (kenoPicks.length || kenoCount) ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-          <button type="button" class="btn btn-outline" id="keno-quick">Quick pick</button>
-          <button type="button" class="btn btn-outline" id="keno-clear">Clear</button>
+          <button type="button" class="btn btn-outline" id="keno-quick">${t("casino.quick_pick")}</button>
+          <button type="button" class="btn btn-outline" id="keno-clear">${t("casino.clear")}</button>
         </div>
         <div class="keno-board" id="keno-board">${Array.from({ length: 80 }, (_, i) => {
           const n = i + 1;
@@ -2042,22 +2042,20 @@
           const isHit = hits.has(n);
           const drawIdx = (st && Array.isArray(st.drawn)) ? st.drawn.indexOf(n) : -1;
           const kenoStyle = drawIdx >= 0 ? ` style="--keno-i:${drawIdx}"` : "";
-          return `<button type="button" class="keno-ball${picked ? " picked" : ""}${isDrawn ? " drawn fx-keno-ball" : ""}${isHit ? " hit" : ""}" data-n="${n}" aria-label="Keno number ${n}${picked ? ", selected" : ""}${isDrawn ? ", drawn" : ""}${isHit ? ", hit" : ""}"${kenoStyle}>${n}</button>`;
+          return `<button type="button" class="keno-ball${picked ? " picked" : ""}${isDrawn ? " drawn fx-keno-ball" : ""}${isHit ? " hit" : ""}" data-n="${n}" aria-label="${t("casino.keno_number", { n: n, p6: picked ? t("casino.keno_selected") : "", p7: isDrawn ? t("casino.keno_drawn") : "", p8: isHit ? t("casino.keno_hit") : "" })}"${kenoStyle}>${n}</button>`;
         }).join("")}</div>
         <div class="keno-side">
           ${kenoPayRows(kenoPicks.length || kenoCount)}
         </div>
-        ${st && Array.isArray(st.drawn) && st.drawn.length && CG() ? `<div class="crystal-keno-balls" id="keno-drawn" aria-label="Drawn numbers"></div>` : ""}
+        ${st && Array.isArray(st.drawn) && st.drawn.length && CG() ? `<div class="crystal-keno-balls" id="keno-drawn" aria-label="${t("casino.drawn_numbers")}"></div>` : ""}
         ${st && st.done ? resultBanner(
-          `Caught ${st.caught} of ${st.pick_count} · ${Number(st.multiplier)}× · ${st.payout ? "Paid " + money(st.payout) : "No win"}`,
+          t("casino.caught_of", { caught: st.caught, pick_count: st.pick_count, multiplier: Number(st.multiplier), p4: st.payout ? t("casino.paid") + money(st.payout) : t("casino.no_win_2") }),
           st.payout > st.bet ? "win" : (st.payout === st.bet ? "push" : "lose")
         ) : ""}
-        <div class="table-msg" id="side-msg">${
-          st && st.done ? (st.result || "")
-          : `Select ${kenoPicks.length || kenoCount} number${(kenoPicks.length || kenoCount) === 1 ? "" : "s"} (${kenoPicks.length} chosen), then Draw 20.`
-        }</div>
+        <div class="table-msg" id="side-msg">${st && st.done ? (st.result || "")
+          : t("app.keno_select", { count: kenoPicks.length || kenoCount, chosen: kenoPicks.length })}</div>
         ${chipRack(`<div class="actions-row">
-          <button type="button" class="btn btn-gold" id="keno-draw">Draw</button>
+          <button type="button" class="btn btn-gold" id="keno-draw">${t("casino.draw")}</button>
         </div>`)}
       </div>`);
     bindChips(root);
@@ -2081,7 +2079,7 @@
       if (i >= 0) kenoPicks.splice(i, 1);
       else {
         syncCount();
-        if (kenoPicks.length >= kenoCount) { toast("Clear a number, or raise the pick count", true); return; }
+        if (kenoPicks.length >= kenoCount) { toast(t("casino.clear_a_number_or_raise_the"), true); return; }
         kenoPicks.push(n);
         kenoPicks.sort((a, c) => a - c);
         tossFromChip(b);
@@ -2109,7 +2107,7 @@
       syncCount();
       const useQuick = kenoPicks.length === 0;
       if (!useQuick && kenoPicks.length !== kenoCount) {
-        toast(`Select exactly ${kenoCount} numbers, or use Quick pick`, true);
+        toast(t("app.keno_exact", { count: kenoCount }), true);
         return;
       }
       busy = true;
@@ -2123,7 +2121,7 @@
         // Animate the draw: first show picks only, then reveal balls.
         const board = $("#keno-board");
         if (board && Array.isArray(r.drawn) && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
-          paintKeno({ ...r, drawn: [], hits: [], done: false, result: "Drawing…" });
+          paintKeno({ ...r, drawn: [], hits: [], done: false, result: t("casino.drawing") });
           const shown = [];
           for (const n of r.drawn) {
             shown.push(n);
@@ -2138,8 +2136,8 @@
           }
         }
         paintKeno(r);
-        maybeTableWinBeat(r, "KENO");
-      } catch (err) { toast(err.message || "Failed", true); }
+        maybeTableWinBeat(r, t("casino.keno"));
+      } catch (err) { toast(err.message || t("casino.failed"), true); }
       finally { busy = false; }
     });
   }

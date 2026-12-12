@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ html_lang }}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -18,22 +18,26 @@
       <img class="brand-gem" src="/assets/ui/logo.webp" width="44" height="44" alt="" />
       <div class="brand-text">
         <h1>Crystal Casino</h1>
-        <span class="demo-badge">SOCIAL CASINO · 18+</span>
+        <span class="demo-badge">{{ tr("legalpage.badge") }}</span>
       </div>
     </a>
     <nav class="legal-nav">
-      <a href="/privacy">Privacy</a>
-      <a href="/terms">Terms</a>
-      <a href="/responsible-play">Responsible Play</a>
-      <a href="/">Play</a>
+      <a href="/privacy">{{ tr("legalpage.nav.privacy") }}</a>
+      <a href="/terms">{{ tr("legalpage.nav.terms") }}</a>
+      <a href="/responsible-play">{{ tr("legalpage.nav.responsible") }}</a>
+      <a href="/">{{ tr("legalpage.nav.play") }}</a>
     </nav>
   </header>
   <main class="legal-body">
+    {% if translated %}<p class="legal-updated" role="note">{{ tr("legalpage.translation_note") }}</p>{% endif %}
     {{ body | safe }}
     <aside class="legal-notice" role="note">
       <p>{{ notice }}</p>
-      <p>Coins have no real-world value and cannot be redeemed. 18+ only.</p>
+      <p>{{ tr("legalpage.notice_extra") }}</p>
     </aside>
+    <p class="legal-updated legal-lang">{{ tr("legalpage.language") }}:
+      {% for code, info in locales.items() %}{% if not loop.first %} · {% endif %}{% if code == locale %}<strong>{{ info[0] }}</strong>{% else %}<a href="?lang={{ code }}" hreflang="{{ info[1] }}" lang="{{ info[1] }}">{{ info[0] }}</a>{% endif %}{% endfor %}
+    </p>
   </main>
 </body>
 </html>
