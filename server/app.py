@@ -50,7 +50,7 @@ import events  # noqa: E402
 import playtime  # noqa: E402
 import play_billing  # noqa: E402
 
-PLAYER_COOKIE = "fr_player"
+PLAYER_COOKIE = "cc_web_demo_player"
 ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "playtime.js", "sw.js"}
 PORT = int(os.environ.get("PORT", "8765"))
 
@@ -82,7 +82,7 @@ def _read_stripe_secret() -> str | None:
     return raw
 
 
-STRIPE_SECRET_KEY = _read_stripe_secret()
+STRIPE_SECRET_KEY = None  # Web demo: purchases disabled
 STRIPE_WEBHOOK_SECRET = (os.environ.get("STRIPE_WEBHOOK_SECRET") or "").strip() or None
 STRIPE_ENABLED = STRIPE_SECRET_KEY is not None
 
@@ -102,6 +102,10 @@ app = Flask(
 app.secret_key = _load_flask_secret()
 club_gifts.set_ref_secret(app.secret_key)
 errors.init_sentry(app)
+if os.environ.get("CRYSTAL_EDITION") != "web-demo":
+    raise RuntimeError("Explicit CRYSTAL_EDITION=web-demo required")
+if not os.environ.get("DATABASE_URL") or not os.environ.get("FLASK_SECRET_KEY"):
+    raise RuntimeError("Dedicated demo database and session secret required")
 ledger.init_db()
 print(f"Crystal Casino ledger: {dbmod.backend_name(ledger.DB_PATH)}", file=sys.stderr)
 
@@ -126,7 +130,7 @@ def _cookie_secure() -> bool:
 # CORS_ALLOWED_ORIGINS="origin1,origin2" (empty string disables).
 _NATIVE_ORIGINS = frozenset(
     o.strip()
-    for o in os.environ.get("CORS_ALLOWED_ORIGINS", "capacitor://localhost,https://localhost").split(",")
+    for o in "".split(",")
     if o.strip()
 )
 
@@ -157,6 +161,12 @@ def _mint_guest() -> str:
     g.set_player_cookie = True
     ledger.ensure_player(guest_id)
     return guest_id
+
+
+@app.before_request
+def demo_payment_guard():
+    if request.path.startswith(("/api/play/", "/api/shop/", "/api/stripe/", "/shop/")):
+        return jsonify({"error": "Payments disabled in web demo"}), 403
 
 
 @app.before_request
@@ -362,11 +372,12 @@ def _public_base_url() -> str:
 def _config_payload() -> dict:
     payload = {
         "stripe_enabled": STRIPE_ENABLED,
+        "edition": "web-demo",
         "test_mode": True,
         "social_casino": True,
         "banner": None
         if STRIPE_ENABLED
-        else "Add a Stripe test key to enable the coin shop",
+        else "Demo credits only — purchases disabled",
         "legal": game.LEGAL_COINS,
         "responsible_play": game.RESPONSIBLE_PLAY,
         "coin_scale": game.COIN_SCALE,
