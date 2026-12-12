@@ -17,6 +17,7 @@ function render(){
  for(const [id,price] of Object.entries(state.catalog)){
   const card=document.createElement("article");card.className="customs-card";card.style.setProperty("--skin",colors[id]);
   const art=document.createElement("div");art.className="customs-art";art.textContent="◆ ◆ ◆";
+  const img=document.createElement("img");img.alt=names[id]+" cabinet";img.loading="lazy";img.decoding="async";img.onload=()=>art.replaceChildren(img);img.src="/assets/customs/"+id+".webp";
   const title=document.createElement("h3");title.textContent=names[id];
   const button=document.createElement("button");
   const owned=state.owned.includes(id),equipped=state.equipped===id;
