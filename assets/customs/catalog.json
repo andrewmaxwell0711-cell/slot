@@ -34,5 +34,30 @@
     "name": "Vintage Vegas",
     "price": 75000,
     "preview": "/assets/customs/vintage.webp"
+  },
+  {
+    "id": "obsidian",
+    "name": "Midnight Obsidian",
+    "price": 125000,
+    "preview": "/assets/customs/obsidian.webp"
+  },
+  {
+    "id": "emerald",
+    "name": "Emerald Vault",
+    "price": 90000,
+    "preview": "/assets/customs/emerald.webp"
+  },
+  {
+    "id": "sapphire",
+    "name": "Sapphire Welcome",
+    "price": null,
+    "preview": "/assets/customs/sapphire.webp"
+  },
+  {
+    "id": "frost",
+    "name": "Frost Crystal",
+    "price": null,
+    "preview": "/assets/customs/frost.webp",
+    "availability": "December UTC or owned"
   }
 ]
