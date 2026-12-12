@@ -1,0 +1,16 @@
+/* V29.2: presentation only; no game or wallet logic. */
+#lobby .lobby-head {padding:clamp(14px,3vw,30px);border:1px solid #8c713b;border-radius:22px;background:radial-gradient(ellipse at 20% 0%,#46351b,transparent 65%),#111216;box-shadow:0 12px 32px #0006;}
+#lobby .lobby-head h2 {color:#f6dda0;letter-spacing:.06em;}
+#lobby .lobby-tile,#lobby .lobby-card {background:linear-gradient(160deg,#25211b,#101115);border-color:#a4864c;box-shadow:0 8px 24px #0006;}
+#lobby .tile-copy {padding:12px;}
+#lobby .tile-copy p {color:#d1c6b5;}
+#lobby .tile-art {transition:transform .35s ease;}
+#lobby .tile-shine {animation:none;opacity:0;}
+#lobby .lobby-tile:focus-visible,#lobby .lobby-card:focus-visible {outline:3px solid #ffe3a0;outline-offset:3px;}
+@media(hover:hover) and (pointer:fine) {
+#lobby .lobby-tile:hover .tile-art {transform:scale(1.045);}
+#lobby .lobby-tile:hover .tile-shine {opacity:1;animation:tile-shine 1.2s ease 1;}
+}
+@media(max-width:600px) {#lobby .lobby-head {align-items:flex-start;flex-direction:column;}#lobby .lobby-head-actions {justify-content:flex-start;}#lobby .lobby-grid {gap:10px;} }
+@media(prefers-reduced-motion:reduce) {#lobby .lobby-tile,#lobby .lobby-card,#lobby .tile-art {transition:none!important;transform:none!important;}#lobby .tile-shine {animation:none!important;display:none;} }
+html.reduce-motion #lobby .tile-shine {display:none;}
