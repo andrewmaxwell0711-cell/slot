@@ -33,7 +33,7 @@ function render(){
     document.documentElement.dataset.customPreview=state.equipped;
     host().applySnapshot(await host().api("/api/balance"));
    }catch(e){host().toast(e.message||"Customisation unavailable",true);}
-   finally{busy=false;render();}
+   finally{busy=false;if(dialog.open)render();}
   };
   card.append(art,title,button);grid.append(card);
  }
@@ -45,7 +45,8 @@ function mountTrigger(){const mount=document.querySelector("#lobby .lobby-head-a
 mountTrigger();
 window.addEventListener("load",mountTrigger,{once:true});
 window.addEventListener("pageshow",mountTrigger);
-async function restore(){if(busy||!host()||document.hidden)return;try{await refresh();}catch(e){delete document.documentElement.dataset.customPreview;}}
+let lastRestore=0;
+async function restore(){if(busy||!host()||document.hidden||Date.now()-lastRestore<30000)return;try{await refresh();lastRestore=Date.now();}catch(e){/* preserve last confirmed skin */}}
 window.addEventListener("focus",restore);
 window.addEventListener("pageshow",restore);
 if(document.readyState==="complete")restore();else window.addEventListener("load",restore,{once:true});
