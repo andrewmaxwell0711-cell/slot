@@ -40,5 +40,9 @@ async function refresh(){state=await host().api("/api/customs");document.documen
 const trigger=document.createElement("button");trigger.type="button";trigger.className="btn btn-outline";trigger.textContent="Customs";
 trigger.onclick=async()=>{dialog.showModal();status.textContent="Loading…";try{await refresh();}catch(e){status.textContent="Customs unavailable. Please try again later.";}};
 const mount=document.querySelector("#lobby .lobby-head-actions");if(mount)mount.append(trigger);
-window.addEventListener("focus",()=>{if(dialog.open&&!busy)refresh().catch(()=>{});});
+async function restore(){if(busy||!host())return;try{await refresh();}catch(e){delete document.documentElement.dataset.customPreview;}}
+window.addEventListener("focus",restore);
+window.addEventListener("pageshow",restore);
+if(document.readyState==="complete")restore();else window.addEventListener("load",restore,{once:true});
+dialog.addEventListener("close",()=>{if(!busy)restore();});
 })();
