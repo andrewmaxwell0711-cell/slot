@@ -64,6 +64,16 @@ class CustomsTests(unittest.TestCase):
         self.assertEqual(s["coins"],100)
         self.assertEqual(s["owned"].count("sapphire"),1)
         self.assertNotIn("sapphire",self.mod.state(self.db,"a")["owned"])
+    def test_seasonal_reward(self):
+        with patch.object(self.mod,"festive_available",return_value=False):
+            self.assertNotIn("frost",self.mod.state(self.db,"a")["catalog"])
+            with self.assertRaises(ValueError): self.mod.change("a","claim","frost")
+        with patch.object(self.mod,"festive_available",return_value=True):
+            for _ in range(2): s=self.mod.change("a","claim","frost")
+            self.assertEqual(s["coins"],200000)
+            self.assertEqual(s["owned"].count("frost"),1)
+        with patch.object(self.mod,"festive_available",return_value=False):
+            self.assertEqual(self.mod.change("a","equip","frost")["equipped"],"frost")
     def test_invalid(self):
         with self.assertRaises(ValueError): self.mod.change("a","buy","unknown")
 if __name__=="__main__": unittest.main()
