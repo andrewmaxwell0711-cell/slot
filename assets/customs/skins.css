@@ -7,3 +7,11 @@
 [data-custom-preview] .cabinet{background:linear-gradient(145deg,var(--custom-dark),#09090d);border-color:var(--custom-accent);box-shadow:0 0 18px color-mix(in srgb,var(--custom-accent) 35%,transparent)}
 [data-custom-preview] .marquee,[data-custom-preview] .bezel,[data-custom-preview] .reels-frame,[data-custom-preview] .mw-frame{border-color:var(--custom-accent)}
 [data-custom-preview] .marquee{color:var(--custom-accent)}
+
+.customs-dialog{width:min(720px,94vw);max-height:85dvh;overflow:auto;background:#14131b;color:#fff;border:1px solid #b99a58;border-radius:20px;padding:20px}
+.customs-dialog::backdrop{background:#000b}
+.customs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.customs-card{min-width:0;border:1px solid var(--skin);border-radius:14px;padding:10px;background:#211e28}
+.customs-art{display:grid;place-items:center;aspect-ratio:4/3;border:3px double var(--skin);border-radius:12px;background:radial-gradient(ellipse,var(--skin),#111 80%);color:white;font-size:clamp(16px,4vw,30px);text-shadow:0 2px 8px #000}
+.customs-card button,.customs-dialog>button{min-height:44px;color:white;background:#332b40;border:1px solid #aaa;border-radius:8px;padding:8px;max-width:100%}
+.customs-card button:disabled{opacity:.6}
