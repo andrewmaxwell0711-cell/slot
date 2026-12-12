@@ -1,7 +1,7 @@
 (() => {
 "use strict";
-const names={classic:"Classic Crystal",royal:"Royal Gold",cyber:"Cyber Casino",dragon:"Imperial Dragon",diamond:"Diamond Palace",vintage:"Vintage Vegas"};
-const colors={classic:"#a56bff",royal:"#d5ad56",cyber:"#00c8ee",dragon:"#ed5555",diamond:"#9edfff",vintage:"#f3a34a"};
+const names={classic:"Classic Crystal",royal:"Royal Gold",cyber:"Cyber Casino",dragon:"Imperial Dragon",diamond:"Diamond Palace",vintage:"Vintage Vegas",obsidian:"Midnight Obsidian",emerald:"Emerald Vault"};
+const colors={classic:"#a56bff",royal:"#d5ad56",cyber:"#00c8ee",dragon:"#ed5555",diamond:"#9edfff",vintage:"#f3a34a",obsidian:"#b6b9d4",emerald:"#44d6a1"};
 const host=()=>window.CrystalCasino;
 let state=null,busy=false;
 const dialog=document.createElement("dialog");
@@ -40,7 +40,10 @@ function render(){
 async function refresh(){state=await host().api("/api/customs");document.documentElement.dataset.customPreview=state.equipped;render();}
 const trigger=document.createElement("button");trigger.type="button";trigger.className="btn btn-outline";trigger.textContent="Customs";
 trigger.onclick=async()=>{dialog.showModal();status.textContent="Loading…";try{await refresh();}catch(e){status.textContent="Customs unavailable. Please try again later.";}};
-const mount=document.querySelector("#lobby .lobby-head-actions");if(mount)mount.append(trigger);
+function mountTrigger(){const mount=document.querySelector("#lobby .lobby-head-actions");if(mount&&!trigger.isConnected)mount.append(trigger);}
+mountTrigger();
+window.addEventListener("load",mountTrigger,{once:true});
+window.addEventListener("pageshow",mountTrigger);
 async function restore(){if(busy||!host())return;try{await refresh();}catch(e){delete document.documentElement.dataset.customPreview;}}
 window.addEventListener("focus",restore);
 window.addEventListener("pageshow",restore);
