@@ -27,3 +27,6 @@
 [data-custom-preview=emerald]{--custom-accent:#44d6a1;--custom-dark:#08291f}
 
 [data-custom-preview=sapphire]{--custom-accent:#649aff;--custom-dark:#101e40}
+
+[data-custom-preview=frost]{--custom-accent:#c3eaff;--custom-dark:#152b40}
+.customs-card{content-visibility:auto;contain-intrinsic-size:auto 240px}
