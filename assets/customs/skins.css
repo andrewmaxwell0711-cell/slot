@@ -17,3 +17,11 @@
 .customs-card button:disabled{opacity:.6}
 
 .customs-art img{display:block;width:100%;height:100%;object-fit:contain;max-height:260px;border-radius:8px}.customs-art:has(img){aspect-ratio:3/4;background:#101018;overflow:hidden}
+
+/* V36 metallic frames and restrained ambient lighting */
+[data-custom-preview] :is(.reels-frame,.mw-frame){border:2px solid var(--custom-accent);border-radius:14px;box-shadow:inset 0 0 0 3px #111,inset 0 0 18px #000,0 0 16px color-mix(in srgb,var(--custom-accent) 25%,transparent)}
+.customs-art{background:radial-gradient(ellipse at 50% 15%,#ffffff55,transparent 45%),linear-gradient(145deg,var(--skin),#101018 65%);box-shadow:inset 0 0 0 2px #ffffff22,0 4px 12px #0007}
+.customs-card:focus-within{outline:2px solid var(--skin);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.customs-card{transition:box-shadow .2s}.customs-card:hover{box-shadow:0 0 12px var(--skin)}}
+[data-custom-preview=obsidian]{--custom-accent:#b6b9d4;--custom-dark:#10111b}
+[data-custom-preview=emerald]{--custom-accent:#44d6a1;--custom-dark:#08291f}
