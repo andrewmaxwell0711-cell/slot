@@ -24,6 +24,7 @@ jobs:
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - run: npm install
       - run: npm run test:android
+      - run: python3 -m unittest discover -s tests -p test_customs_unit.py -v
       - run: npx cap sync android
       - run: bash gradlew assembleDebug
         working-directory: android
