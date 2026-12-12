@@ -419,6 +419,10 @@ class EnforcementTests(Base):
             ("/api/events/claim", {"event_id": "x"}),
             ("/api/clubs/gifts/claim", {"gift_id": "x"}),
             ("/api/clubs/gifts/claim-all", {}),
+            ("/api/albums/daily", {}),
+            ("/api/albums/claim", {"reward_id": "set:gems-ruby"}),
+            ("/api/albums/swaps/offer", {"give": "ruby-chip", "want": "ruby-garnet"}),
+            ("/api/albums/swaps/accept", {"swap_id": "sw_0123456789abcdef0123"}),
         ]
         for g in side.GAMES:
             reqs.append((f"/api/side/{g}", {"bet": 100, "coins": 100, "bets": [{"type": "red", "coins": 100}], "action": "deal"}))

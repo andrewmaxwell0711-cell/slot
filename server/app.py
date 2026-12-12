@@ -45,13 +45,14 @@ import clubs  # noqa: E402
 import club_gifts  # noqa: E402
 import season  # noqa: E402
 import leagues  # noqa: E402
+import albums  # noqa: E402
 import live_events  # noqa: E402
 import events  # noqa: E402
 import playtime  # noqa: E402
 import play_billing  # noqa: E402
 
 PLAYER_COOKIE = "fr_player"
-ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "playtime.js", "sw.js"}
+ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "playtime.js", "albums.js", "sw.js"}
 PORT = int(os.environ.get("PORT", "8765"))
 
 
@@ -232,6 +233,11 @@ BREAK_BLOCKED_RULES = frozenset({
     "/api/events/claim",
     "/api/clubs/gifts/claim",
     "/api/clubs/gifts/claim-all",
+    # Card albums: the daily card drop, set/album coin rewards and swap offers/accepts pause on a break.
+    "/api/albums/daily",
+    "/api/albums/claim",
+    "/api/albums/swaps/offer",
+    "/api/albums/swaps/accept",
 })
 BREAK_ALLOWED_POST_RULES = frozenset({
     "/api/auth/google", "/api/auth/logout", "/api/auth/merge", "/api/auth/delete",
@@ -243,6 +249,8 @@ BREAK_ALLOWED_POST_RULES = frozenset({
     "/api/clubs/gifts/send", "/api/clubs/gifts/send-all",
     # A completed Google Play purchase credits once, like the Stripe success path.
     "/api/play/verify", "/api/play/consumed",
+    # Marking revealed cards as seen and withdrawing your own swap offer change no balances.
+    "/api/albums/seen", "/api/albums/swaps/cancel",
 })
 # Routes that count as "playing" for session tracking.
 PLAY_RULES = frozenset({"/api/spin", "/api/gamble", "/api/side/<game>"})
@@ -479,7 +487,7 @@ def index():
 SPA_PAGES = {
     "home", "lobby", "games", "slots", "dragon", "pharaoh", "neon", "profile",
     "baccarat", "keno", "roulette", "blackjack", "poker", "war", "highcard",
-    "mines", "scratch", "dice", "videopoker", "threecard", "clubs", "season", "events",
+    "mines", "scratch", "dice", "videopoker", "threecard", "clubs", "season", "events", "albums",
 }
 
 
@@ -578,6 +586,11 @@ def fx_js():
 def clubs_js():
     return send_from_directory(ROOT, "clubs.js")
 
+
+@app.get("/albums.js")
+def albums_js():
+    return send_from_directory(ROOT, "albums.js")
+
 @app.get("/season.js")
 def season_js():
     return send_from_directory(ROOT, "season.js")
@@ -639,6 +652,12 @@ def _public_snap(snap: dict, include_config: bool = False) -> dict:
             out[key] = snap[key]
     if include_config:
         out["config"] = _config_payload()
+    pid = getattr(g, "player_id", None) if request.path != "/api/stripe/webhook" else None
+    if pid:
+        try:
+            out["albums"] = albums.badge(pid)  # unseen card count + daily drop flag; never coins
+        except Exception:
+            pass
     if "awarded" in snap:
         out["awarded"] = snap["awarded"]
         out["bonus"] = snap.get("bonus")
@@ -1184,6 +1203,88 @@ def api_clubs_league_claim():
     if out.get("error"):
         payload["error"] = out["error"]
     return jsonify(payload)
+
+
+# --- Card albums (free collectibles; never sold) ----------------------------------------------
+
+def _album_error(exc: "albums.AlbumError"):
+    out = {"error": str(exc), "code": exc.code}
+    try:
+        out.update(albums.album_state(g.player_id))
+    except Exception:
+        pass
+    return jsonify(out), exc.status
+
+
+def _album_ok(res: dict):
+    snap = res.pop("snapshot", None)
+    if snap:
+        res["snapshot"] = _public_snap(snap)
+        res["coins"] = res["snapshot"].get("coins")
+    return jsonify(res)
+
+
+@app.get("/api/albums")
+def api_albums_get():
+    return jsonify(albums.album_state(g.player_id))
+
+
+@app.post("/api/albums/daily")
+def api_albums_daily():
+    try:
+        return _album_ok(albums.claim_daily(g.player_id))
+    except albums.AlbumError as exc:
+        return _album_error(exc)
+
+
+@app.post("/api/albums/claim")
+def api_albums_claim():
+    data = request.get_json(silent=True) or {}
+    try:
+        return _album_ok(albums.claim_reward(g.player_id, str(data.get("reward_id") or "")))
+    except albums.AlbumError as exc:
+        return _album_error(exc)
+
+
+@app.post("/api/albums/seen")
+def api_albums_seen():
+    data = request.get_json(silent=True) or {}
+    try:
+        upto = int(data.get("upto") or 0)
+    except (TypeError, ValueError):
+        upto = 0
+    try:
+        return jsonify(albums.mark_seen(g.player_id, upto or None))
+    except albums.AlbumError as exc:
+        return _album_error(exc)
+
+
+@app.post("/api/albums/swaps/offer")
+def api_albums_swap_offer():
+    data = request.get_json(silent=True) or {}
+    key = request.headers.get("Idempotency-Key") or data.get("key") or None
+    try:
+        return _album_ok(albums.offer_swap(g.player_id, str(data.get("give") or ""), str(data.get("want") or ""), key))
+    except albums.AlbumError as exc:
+        return _album_error(exc)
+
+
+@app.post("/api/albums/swaps/accept")
+def api_albums_swap_accept():
+    data = request.get_json(silent=True) or {}
+    try:
+        return _album_ok(albums.accept_swap(g.player_id, str(data.get("swap_id") or "")))
+    except albums.AlbumError as exc:
+        return _album_error(exc)
+
+
+@app.post("/api/albums/swaps/cancel")
+def api_albums_swap_cancel():
+    data = request.get_json(silent=True) or {}
+    try:
+        return _album_ok(albums.cancel_swap(g.player_id, str(data.get("swap_id") or "")))
+    except albums.AlbumError as exc:
+        return _album_error(exc)
 
 
 def _gift_key(data: dict) -> str | None:

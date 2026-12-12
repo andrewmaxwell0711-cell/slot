@@ -694,6 +694,9 @@ def _delete_player_rows(conn, player_id: str) -> None:
     import leagues
 
     leagues.delete_rows(conn, player_id)
+    import albums
+
+    albums.delete_rows(conn, player_id)
     conn.execute("DELETE FROM players WHERE id = ?", (player_id,))
 
 
