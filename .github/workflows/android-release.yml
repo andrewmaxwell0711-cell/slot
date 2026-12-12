@@ -1,16 +1,24 @@
 name: Android signed release AAB
 on:
   workflow_dispatch:
+  push:
+    tags: ['internal-v33-*']
 permissions:
   contents: read
 jobs:
   release:
-    if: github.ref == 'refs/heads/release/android-v28'
+    if: github.ref == 'refs/heads/release/android-v28' || startsWith(github.ref, 'refs/tags/internal-v33-')
     runs-on: ubuntu-latest
     environment: google-play-release
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify release ancestry
+        run: |
+          git fetch origin release/android-v28
+          git merge-base --is-ancestor HEAD FETCH_HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
