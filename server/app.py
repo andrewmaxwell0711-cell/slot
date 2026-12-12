@@ -37,6 +37,7 @@ import auth  # noqa: E402
 import db as dbmod  # noqa: E402
 import game  # noqa: E402
 import ledger  # noqa: E402
+import customs
 import prizes  # noqa: E402
 import errors  # noqa: E402
 import legal  # noqa: E402
@@ -104,6 +105,9 @@ app.secret_key = _load_flask_secret()
 club_gifts.set_ref_secret(app.secret_key)
 errors.init_sentry(app)
 ledger.init_db()
+if os.environ.get('ALLOW_SCHEMA_MIGRATE') == '1':
+    with ledger.transaction() as conn:
+        customs.ensure_schema(conn)
 print(f"Crystal Casino ledger: {dbmod.backend_name(ledger.DB_PATH)}", file=sys.stderr)
 
 
@@ -799,6 +803,28 @@ def api_client_errors():
     errors.record_client_error(data if isinstance(data, dict) else {}, source=ip)
     return jsonify({"ok": True})
 
+
+@app.get("/api/customs")
+def customs_state():
+    return jsonify(customs.state(ledger.get_conn(), g.player_id))
+
+@app.post("/api/customs")
+def customs_change():
+    if not request.is_json:
+        return _json_error("JSON required", 415)
+    if getattr(g, "account", None):
+        failure = _require_signed_in_csrf()
+        if failure:
+            return failure
+    elif request.headers.get("Origin") not in (request.host_url.rstrip("/"), _public_base_url()) and not _native_origin():
+        return _json_error("Invalid origin", 403)
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or not isinstance(body.get("skin"), str) or not isinstance(body.get("action"), str):
+        return _json_error("Invalid cosmetic request")
+    try:
+        return jsonify(customs.change(g.player_id, body["action"], body["skin"]))
+    except ValueError as exc:
+        return _json_error(str(exc))
 
 @app.get("/api/config")
 def api_config():
