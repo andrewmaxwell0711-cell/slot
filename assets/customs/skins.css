@@ -30,3 +30,9 @@
 
 [data-custom-preview=frost]{--custom-accent:#c3eaff;--custom-dark:#152b40}
 .customs-card{content-visibility:auto;contain-intrinsic-size:auto 240px}
+
+/* V41 static material layers; no transforms on interactive reels */
+[data-custom-preview] .cabinet{background:linear-gradient(110deg,#ffffff12 0%,transparent 24%,transparent 76%,#0008 100%),linear-gradient(180deg,var(--custom-dark),#08080e 85%);box-shadow:inset 0 1px 0 #ffffff38,inset 0 -4px 0 #0009,0 8px 20px #0008}
+[data-custom-preview] :is(.reels-frame,.mw-frame){border:3px solid transparent;background:linear-gradient(#101019,#08080c) padding-box,linear-gradient(145deg,#ffffffb0,var(--custom-accent) 30%,#161620 55%,var(--custom-accent) 85%,#ffffff70) border-box;box-shadow:inset 0 2px 8px #000c,0 3px 10px #0008}
+[data-custom-preview] .marquee{text-shadow:0 1px 2px #000,0 0 8px var(--custom-accent)}
+@media(max-width:480px){[data-custom-preview] .cabinet{box-shadow:inset 0 1px 0 #ffffff30,0 4px 10px #0008}}
