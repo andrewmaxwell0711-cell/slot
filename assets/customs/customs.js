@@ -10,7 +10,9 @@
   var pending = null; // { item, key }
 
   function CC() { return window.CrystalCasino; }
-  function num(n) { return Math.round(Number(n) || 0).toLocaleString("en-US"); }
+  function tr(k, p) { return typeof window.t === "function" ? window.t(k, p) : k; }
+  function msg(s) { return window.CCI18N && window.CCI18N.msg ? window.CCI18N.msg(s) : s; }
+  function num(n) { return window.CCI18N ? window.CCI18N.num(Math.round(Number(n) || 0)) : Math.round(Number(n) || 0).toLocaleString("en-US"); }
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -31,7 +33,7 @@
     if (CC() && CC().api) return CC().api(path, opts);
     return fetch(path, Object.assign({ credentials: "same-origin" }, opts || {})).then(function (r) {
       return r.json().then(function (d) {
-        if (!r.ok) { var e = new Error((d && d.error) || "Request failed"); e.data = d; throw e; }
+        if (!r.ok) { var e = new Error(msg((d && d.error) || tr("customs.request_failed"))); e.data = d; throw e; }
         return d;
       });
     });
@@ -69,19 +71,19 @@
     el.setAttribute("aria-labelledby", "cc-customs-title");
     el.innerHTML =
       '<div class="cc-customs-panel">' +
-      '<div class="cc-customs-head"><h2 id="cc-customs-title">Crystal Customs</h2>' +
+      '<div class="cc-customs-head"><h2 id="cc-customs-title">' + esc(tr("customs.title")) + '</h2>' +
       '<span class="cc-customs-coins" id="cc-customs-coins"></span>' +
-      '<button type="button" class="cc-customs-close" data-cc-close aria-label="Close">\u2715</button></div>' +
+      '<button type="button" class="cc-customs-close" data-cc-close aria-label="' + esc(tr("ui.close")) + '">\u2715</button></div>' +
       '<p class="cc-customs-note" id="cc-customs-legal"></p>' +
       '<p class="cc-status" id="cc-status" role="status" aria-live="polite"></p>' +
       '<ul class="cc-rarity-key" id="cc-rarity-key"></ul>' +
-      '<div id="cc-customs-body"><p class="cc-customs-note">Loading Customs\u2026</p></div>' +
+      '<div id="cc-customs-body"><p class="cc-customs-note">' + esc(tr("customs.loading")) + '</p></div>' +
       '</div>' +
       '<div class="cc-confirm" id="cc-confirm" hidden><div class="cc-confirm-box" role="alertdialog" aria-labelledby="cc-confirm-title">' +
       '<h3 id="cc-confirm-title"></h3><p id="cc-confirm-text"></p>' +
-      '<p class="cc-customs-note">Cosmetic only. It changes how the cabinet looks, never the odds, payouts or rewards. Coins have no cash value.</p>' +
-      '<div class="cc-confirm-actions"><button type="button" class="cc-btn" data-cc-cancel>Cancel</button>' +
-      '<button type="button" class="cc-btn primary" data-cc-confirm>Buy</button></div></div></div>';
+      '<p class="cc-customs-note">' + esc(tr("customs.confirm_note")) + '</p>' +
+      '<div class="cc-confirm-actions"><button type="button" class="cc-btn" data-cc-cancel>' + esc(tr("customs.cancel")) + '</button>' +
+      '<button type="button" class="cc-btn primary" data-cc-confirm>' + esc(tr("customs.buy")) + '</button></div></div></div>';
     document.body.appendChild(el);
     el.addEventListener("click", onClick);
     document.addEventListener("keydown", function (e) {
@@ -97,39 +99,39 @@
       ? '<img src="' + esc(it.preview) + '" alt="" loading="lazy" decoding="async" width="190" height="600">'
       : '<span class="cc-swatch cc-felt-' + esc(it.id) + '"></span>';
     var action;
-    if (it.equipped) action = '<button type="button" class="cc-btn" disabled>Equipped</button>';
-    else if (it.owned) action = '<button type="button" class="cc-btn primary" data-cc-equip="' + esc(it.id) + '">Equip</button>';
-    else if (it.for_sale && it.affordable) action = '<button type="button" class="cc-btn primary" data-cc-buy="' + esc(it.id) + '">Buy \u00b7 ' + num(it.price) + ' coins</button>';
-    else if (it.for_sale) action = '<button type="button" class="cc-btn" disabled>' + num(it.price) + ' coins \u00b7 not enough</button>';
-    else action = '<button type="button" class="cc-btn" disabled>Locked</button>';
+    if (it.equipped) action = '<button type="button" class="cc-btn" disabled>' + esc(tr("customs.equipped")) + '</button>';
+    else if (it.owned) action = '<button type="button" class="cc-btn primary" data-cc-equip="' + esc(it.id) + '">' + esc(tr("customs.equip")) + '</button>';
+    else if (it.for_sale && it.affordable) action = '<button type="button" class="cc-btn primary" data-cc-buy="' + esc(it.id) + '">' + esc(tr("customs.buy_price", { n: num(it.price) })) + '</button>';
+    else if (it.for_sale) action = '<button type="button" class="cc-btn" disabled>' + esc(tr("customs.not_enough", { n: num(it.price) })) + '</button>';
+    else action = '<button type="button" class="cc-btn" disabled>' + esc(tr("customs.locked")) + '</button>';
     return '<article class="cc-card' + (it.owned ? "" : " is-locked") + (it.equipped ? " is-equipped" : "") + '" style="' + style + '" data-item="' + esc(it.id) + '">' +
       '<div class="cc-thumb">' + thumb + '<span class="cc-rarity">' + esc(it.rarity_label) + '</span>' +
-      (it.owned ? "" : '<span class="cc-lock">' + (it.for_sale ? "Shop" : "Locked") + '</span>') + '</div>' +
+      (it.owned ? "" : '<span class="cc-lock">' + esc(tr(it.for_sale ? "customs.shop" : "customs.locked")) + '</span>') + '</div>' +
       '<div class="cc-body"><div class="cc-name">' + esc(it.name) + '</div>' +
       '<div class="cc-how">' + esc(howText(it)) + '</div>' + action + '</div></article>';
   }
 
   function howText(it) {
     if (!it.owned) return it.how;
-    var lead = it.equipped ? "Equipped." : "Owned.";
-    if (it.unlock === "shop") return lead + " Yours to keep.";
+    var lead = tr(it.equipped ? "customs.lead_equipped" : "customs.lead_owned");
+    if (it.unlock === "shop") return lead + " " + tr("customs.yours");
     return lead + " " + it.how;
   }
 
-  var SECTIONS = [["cabinet", "Slot cabinets"], ["table_felt", "Table felts"]];
+  var SECTIONS = [["cabinet", "customs.sec_cabinets"], ["table_felt", "customs.sec_felts"]];
   function render() {
     if (!el || !state) return;
-    document.getElementById("cc-customs-coins").textContent = num(state.coins) + " coins";
+    document.getElementById("cc-customs-coins").textContent = tr("customs.coins", { n: num(state.coins) });
     document.getElementById("cc-customs-legal").textContent = state.legal || "";
     document.getElementById("cc-rarity-key").innerHTML = (state.rarities || []).map(function (r) {
-      return '<li style="--rc:' + r.color + '"><b>' + esc(r.label) + '</b> \u00b7 ' + esc(r.unlock) + '</li>';
+      return '<li style="--rc:' + r.color + '"><b>' + esc(r.label) + '</b> \u00b7 ' + esc(msg(r.unlock)) + '</li>';
     }).join("");
     var body = document.getElementById("cc-customs-body");
-    if (!state.available) { body.innerHTML = '<p class="cc-customs-note">Customs are not available yet.</p>'; return; }
+    if (!state.available) { body.innerHTML = '<p class="cc-customs-note">' + esc(tr("customs.unavailable")) + '</p>'; return; }
     body.innerHTML = SECTIONS.map(function (s) {
       var items = (state.items || []).filter(function (i) { return i.type === s[0]; });
       if (!items.length) return "";
-      return '<h3 class="cc-section-title">' + s[1] + '</h3><div class="cc-grid">' + items.map(card).join("") + '</div>';
+      return '<h3 class="cc-section-title">' + esc(tr(s[1])) + '</h3><div class="cc-grid">' + items.map(card).join("") + '</div>';
     }).join("");
   }
 
@@ -143,9 +145,9 @@
     var it = find(id);
     if (!it || !it.for_sale) return;
     pending = { item: id, key: newKey() }; // one key per confirm: a double tap can't charge twice
-    document.getElementById("cc-confirm-title").textContent = "Buy " + it.name + "?";
+    document.getElementById("cc-confirm-title").textContent = tr("customs.confirm_title", { name: it.name });
     document.getElementById("cc-confirm-text").textContent =
-      "Price: " + num(it.price) + " coins. Balance after: " + num((state.coins || 0) - it.price) + " coins.";
+      tr("customs.confirm_text", { price: num(it.price), after: num((state.coins || 0) - it.price) });
     document.getElementById("cc-confirm").hidden = false;
     var b = el.querySelector("[data-cc-confirm]"); if (b) b.focus();
   }
@@ -162,9 +164,9 @@
         if (d.snapshot && CC() && CC().applySnapshot) CC().applySnapshot(d.snapshot);
         closeConfirm(); render();
         var it = find(p.item);
-        toast((it ? it.name : "Item") + " is yours. Tap Equip to use it.");
+        toast(tr("customs.is_yours", { name: it ? it.name : tr("customs.item") }));
       })
-      .catch(function (e) { closeConfirm(); toast(e.message || "Purchase failed", true); return refresh(); })
+      .catch(function (e) { closeConfirm(); toast(e.message || tr("customs.purchase_failed"), true); return refresh(); })
       .then(function () { busy = false; });
   }
 
@@ -172,8 +174,8 @@
     if (busy) return;
     busy = true;
     api("/api/customs/equip", { method: "POST", body: JSON.stringify({ item: id }) })
-      .then(function (d) { state = d; apply(d.equipped); render(); var it = find(id); toast((it ? it.name : "Item") + " equipped"); })
-      .catch(function (e) { toast(e.message || "Could not equip", true); })
+      .then(function (d) { state = d; apply(d.equipped); render(); var it = find(id); toast(tr("customs.now_equipped", { name: it ? it.name : tr("customs.item") })); })
+      .catch(function (e) { toast(e.message || tr("customs.equip_failed"), true); })
       .then(function () { busy = false; });
   }
 
@@ -193,7 +195,7 @@
     lastFocus = document.activeElement;
     el.hidden = false;
     render();
-    refresh().catch(function (e) { toast(e.message || "Customs are unavailable", true); });
+    refresh().catch(function (e) { toast(e.message || tr("customs.unavailable_err"), true); });
     var c = el.querySelector("[data-cc-close]"); if (c) c.focus();
   }
   function close() {

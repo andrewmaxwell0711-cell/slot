@@ -107,11 +107,11 @@ I.content(d2);
 assert.strictEqual(d2.reward_label, "2× club weekly points", "English is untouched");
 
 // --- every key the code asks for exists in English (t("...") literals in the root scripts)
-const files = ["app.js", "casino.js", "clubs.js", "events.js", "fx.js", "lobby.js", "playtime.js", "season.js", "settings.js", "errors.js"];
+const files = ["app.js", "casino.js", "clubs.js", "events.js", "fx.js", "lobby.js", "playtime.js", "season.js", "settings.js", "errors.js", "albums.js", "assets/customs/customs.js"];
 const missing = [];
 for (const f of files) {
   const src = fs.readFileSync(path.join(root, f), "utf8");
-  const re = /\bt\(\s*"([a-z0-9_]+\.[A-Za-z0-9_.]+)"/g; let m;
+  const re = /\b(?:t|tr)\(\s*"([a-z0-9_]+\.[A-Za-z0-9_.]+)"/g; let m;
   while ((m = re.exec(src))) if (!(m[1] in en)) missing.push(f + ": " + m[1]);
 }
 assert.deepStrictEqual(missing, [], "t() keys missing from en.json: " + missing.slice(0, 5).join(", "));

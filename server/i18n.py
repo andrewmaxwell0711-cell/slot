@@ -73,6 +73,14 @@ def t(locale: str, key: str, **params: Any) -> str:
     return out
 
 
+def server_msg(locale: str, text: str) -> str:
+    """Translate an English server message by exact match in the catalog's "server" section."""
+    table = load(locale).get("server")
+    if isinstance(table, dict) and isinstance(table.get(text), str) and table[text].strip():
+        return table[text]
+    return text
+
+
 def resolve_locale(args: Mapping[str, str], cookies: Mapping[str, str], accept_language: str | None) -> str:
     """?lang= beats the cc_lang cookie (set by the in-app picker) beats Accept-Language."""
     for candidate in (args.get("lang"), cookies.get(COOKIE)):

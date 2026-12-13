@@ -5,13 +5,15 @@
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
   function CC() { return window.CrystalCasino; }
+  /* i18n: t() comes from i18n.js (English embedded in i18n-en.js); the key is returned if neither loaded. */
+  function tr(k, p) { return typeof window.t === "function" ? window.t(k, p) : k; }
   function num(n) {
     if (CC() && CC().moneyShort) return CC().moneyShort(n);
-    return Math.round(Number(n) || 0).toLocaleString("en-US");
+    return window.CCI18N ? window.CCI18N.num(Math.round(Number(n) || 0)) : Math.round(Number(n) || 0).toLocaleString("en-US");
   }
   function toast(msg, err) { if (CC() && CC().toast) CC().toast(msg, !!err); }
   function api(path, opts) {
-    if (!CC() || !CC().api) return Promise.reject(new Error("Casino is still loading"));
+    if (!CC() || !CC().api) return Promise.reject(new Error(tr("albums.loading_casino")));
     return CC().api(path, opts);
   }
   function esc(s) {
@@ -69,7 +71,7 @@
     $$(".js-album-badge").forEach((el) => {
       el.textContent = label;
       el.hidden = !label;
-      el.setAttribute("aria-label", n ? n + " new card" + (n === 1 ? "" : "s") : (b.daily ? "Free daily cards ready" : ""));
+      el.setAttribute("aria-label", n ? tr("albums.badge_new", { count: n }) : (b.daily ? tr("albums.badge_daily") : ""));
     });
   }
   window.addEventListener("crystal:albums", (e) => setBadges(e.detail));
@@ -87,18 +89,18 @@
 
   function rewardBtn(rid, r, label) {
     if (!r) return "";
-    if (r.claimed) return '<span class="album-claimed">Claimed ' + num(r.amount) + " free coins</span>";
-    if (r.complete) return '<button type="button" class="btn btn-gold js-album-claim" data-reward="' + esc(rid) + '">Claim ' + num(r.amount) + " free coins</button>";
-    return '<span class="album-reward-note">' + esc(label) + ": " + num(r.amount) + " free coins</span>";
+    if (r.claimed) return '<span class="album-claimed">' + esc(tr("albums.claimed", { n: num(r.amount) })) + "</span>";
+    if (r.complete) return '<button type="button" class="btn btn-gold js-album-claim" data-reward="' + esc(rid) + '">' + esc(tr("albums.claim", { n: num(r.amount) })) + "</button>";
+    return '<span class="album-reward-note">' + esc(tr("albums.reward_note", { label: label, n: num(r.amount) })) + "</span>";
   }
 
   function cardHtml(c, owned) {
     const n = owned[c.id] || 0;
-    const spare = n > 1 ? '<span class="album-spare" title="Spare copies you can swap">+' + (n - 1) + "</span>" : "";
+    const spare = n > 1 ? '<span class="album-spare" title="' + esc(tr("albums.spare_title")) + '">+' + (n - 1) + "</span>" : "";
     return '<li class="album-card rarity-' + esc(c.rarity) + (n ? " is-owned" : " is-missing") + '">' +
       '<div class="album-art">' + art(c) + (n ? "" : '<span class="album-q" aria-hidden="true">?</span>') + spare + "</div>" +
       '<div class="album-name">' + esc(c.name) + "</div>" +
-      '<div class="album-rarity">' + esc(c.label || c.rarity) + (n ? "" : " · missing") + "</div></li>";
+      '<div class="album-rarity">' + esc(c.label || c.rarity) + (n ? "" : " · " + esc(tr("albums.missing"))) + "</div></li>";
   }
 
   function oddsHtml() {
@@ -106,20 +108,20 @@
     const sw = cat().swaps || {};
     const rows = (o.rarities || []).map((r) =>
       "<tr><td>" + esc(r.label) + "</td><td>" + r.percent + "%</td><td>" + r.cards + "</td><td>" + r.per_card_percent + "%</td></tr>").join("");
-    return '<details class="album-odds clubs-card" id="album-odds"><summary>Drop odds and rules</summary>' +
+    return '<details class="album-odds clubs-card" id="album-odds"><summary>' + esc(tr("albums.odds_summary")) + "</summary>" +
       "<p>" + esc(o.note || "") + "</p>" +
-      '<table class="album-odds-table"><thead><tr><th>Rarity</th><th>Chance per card</th><th>Cards</th><th>Each card</th></tr></thead><tbody>' + rows + "</tbody></table>" +
-      "<p>Complete a set for " + num((cat().albums && cat().albums[0] && cat().albums[0].sets[0].reward) || 0) + " free coins and a whole album for " +
-      num((cat().albums && cat().albums[0] && cat().albums[0].reward) || 0) + " free coins, once per season. A new season starts a fresh album.</p>" +
-      "<p>Swaps: " + esc(sw.rule || "") + " Up to " + esc(sw.daily_cap) + " swaps a day; offers last " + esc(sw.expiry_hours) + " hours.</p>" +
-      "<p>Cards can't be bought or sold and have no cash value. There are no card packs for sale.</p></details>";
+      '<table class="album-odds-table"><thead><tr><th>' + esc(tr("albums.th_rarity")) + "</th><th>" + esc(tr("albums.th_chance")) + "</th><th>" + esc(tr("albums.th_cards")) + "</th><th>" + esc(tr("albums.th_each")) + '</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      "<p>" + esc(tr("albums.odds_rewards", { set: num((cat().albums && cat().albums[0] && cat().albums[0].sets[0].reward) || 0),
+        album: num((cat().albums && cat().albums[0] && cat().albums[0].reward) || 0) })) + "</p>" +
+      "<p>" + esc(tr("albums.odds_swaps", { rule: sw.rule || "", cap: sw.daily_cap, hours: sw.expiry_hours })) + "</p>" +
+      "<p>" + esc(tr("albums.odds_no_value")) + "</p></details>";
   }
 
   function render() {
     const root = $("#albums-body");
     if (!root || !state) return;
     if (state.available === false) {
-      root.innerHTML = '<div class="clubs-card"><p class="hint">Card albums are not available on this database yet.</p></div>';
+      root.innerHTML = '<div class="clubs-card"><p class="hint">' + esc(tr("albums.unavailable")) + "</p></div>";
       return;
     }
     const owned = state.owned || {};
@@ -143,28 +145,28 @@
           '<span class="album-count">' + have + "/" + s.cards.length + "</span></div>" +
           '<div class="album-track" role="progressbar" aria-valuemin="0" aria-valuemax="' + s.cards.length + '" aria-valuenow="' + have + '"><span style="width:' + Math.round(have / s.cards.length * 100) + '%"></span></div>' +
           '<ul class="album-grid">' + s.cards.map((c) => cardHtml(c, owned)).join("") + "</ul>" +
-          '<div class="album-set-foot">' + rewardBtn(rid, rewards[rid], "Set reward") + "</div></section>";
+          '<div class="album-set-foot">' + rewardBtn(rid, rewards[rid], tr("albums.set_reward")) + "</div></section>";
       }).join("");
       const arid = "album:" + album.id;
-      body = sets + '<div class="clubs-card album-complete"><h3>' + esc(album.name) + " album</h3>" +
-        "<p class=\"hint\">Fill all three sets to finish the album.</p>" + rewardBtn(arid, rewards[arid], "Album reward") + "</div>";
+      body = sets + '<div class="clubs-card album-complete"><h3>' + esc(tr("albums.album_title", { name: album.name })) + "</h3>" +
+        "<p class=\"hint\">" + esc(tr("albums.fill_all")) + "</p>" + rewardBtn(arid, rewards[arid], tr("albums.album_reward")) + "</div>";
     }
     const daily = state.daily || {};
     const dailyHtml = daily.available
-      ? '<button type="button" class="btn btn-gold" id="btn-album-daily">Get today\'s ' + esc(daily.cards) + " free cards</button>"
-      : '<p class="hint album-daily-done">Today\'s free cards are collected. The next free drop is after midnight, Australia/Perth.</p>';
+      ? '<button type="button" class="btn btn-gold" id="btn-album-daily">' + esc(tr("albums.daily_btn", { count: Number(daily.cards) || 0 })) + "</button>"
+      : '<p class="hint album-daily-done">' + esc(tr("albums.daily_done")) + "</p>";
     const s = state.season || {};
     const sw = state.swaps || {};
     root.innerHTML =
       '<div class="clubs-card album-hero">' +
-        '<div class="album-hero-top"><div><h3>' + esc(s.title || "Season") + "</h3>" +
-        '<p class="club-meta">Album ends ' + esc(s.ends_at_label || "") + "</p></div>" +
-        '<div class="album-total"><strong>' + esc(state.collected) + "</strong>/" + esc(state.total) + "<small>cards</small></div></div>" +
+        '<div class="album-hero-top"><div><h3>' + esc(s.title || tr("albums.season")) + "</h3>" +
+        '<p class="club-meta">' + esc(tr("albums.ends", { date: s.ends_at_label || "" })) + "</p></div>" +
+        '<div class="album-total"><strong>' + esc(state.collected) + "</strong>/" + esc(state.total) + "<small>" + esc(tr("albums.cards_word")) + "</small></div></div>" +
         dailyHtml +
-        '<p class="club-meta">Cards from play today: ' + esc(state.play_drops_today) + "/" + esc((cat().odds || {}).play_daily_cap) + ". " +
-        (sw.in_club ? '<a href="#/clubs">Swap spares with your club</a>' : '<a href="#/clubs">Join a club to swap spare cards</a>') + "</p>" +
+        '<p class="club-meta">' + esc(tr("albums.play_today", { n: state.play_drops_today, cap: (cat().odds || {}).play_daily_cap })) + " " +
+        '<a href="#/clubs">' + esc(tr(sw.in_club ? "albums.swap_with_club" : "albums.join_club")) + "</a></p>" +
       "</div>" +
-      '<div class="album-tabs" role="tablist" aria-label="Albums">' + tabs + "</div>" +
+      '<div class="album-tabs" role="tablist" aria-label="' + esc(tr("ui.albums")) + '">' + tabs + "</div>" +
       body + oddsHtml() +
       '<p class="club-legal">' + esc(cat().legal || "") + "</p>";
     bind(root);
@@ -188,7 +190,7 @@
       return res;
     } catch (e) {
       if (e && e.data && e.data.catalog) state = e.data;
-      toast((e && e.message) || "Something went wrong", true);
+      toast((e && e.message) || tr("albums.error"), true);
       return null;
     } finally {
       busy = false;
@@ -200,13 +202,13 @@
     const res = await call("/api/albums/daily", {}, btn);
     render();
     if (res && res.unseen && res.unseen.length) reveal(res.unseen);
-    else if (res && res.already_claimed) toast("Today's free cards are already collected.");
+    else if (res && res.already_claimed) toast(tr("albums.daily_already"));
   }
 
   async function onClaim(btn) {
     const res = await call("/api/albums/claim", { reward_id: btn.getAttribute("data-reward") }, btn);
     render();
-    if (res) toast(res.awarded ? num(res.awarded) + " free coins added. Virtual coins, no cash value." : "Already claimed.");
+    if (res) toast(res.awarded ? tr("albums.coins_added", { n: num(res.awarded) }) : tr("albums.already_claimed"));
   }
 
   /* ---- reveal: one card at a time, a short flip; static when motion is reduced ---- */
@@ -218,7 +220,7 @@
       host.className = "album-reveal";
       host.setAttribute("role", "dialog");
       host.setAttribute("aria-modal", "true");
-      host.setAttribute("aria-label", "New album cards");
+      host.setAttribute("aria-label", tr("albums.reveal_label"));
       document.body.appendChild(host);
     }
     const list = items.slice(0, 30);
@@ -228,19 +230,19 @@
       const it = list[i];
       const c = cardById(it.card_id);
       if (!c) { done(); return; }
-      const src = { play: "From play", daily: "Free daily cards", swap: "From a club swap" }[it.source] || "New card";
+      const src = tr({ play: "albums.src_play", daily: "albums.src_daily", swap: "albums.src_swap" }[it.source] || "albums.src_new");
       host.hidden = false;
       host.innerHTML =
         '<div class="album-reveal-box">' +
-          '<p class="album-reveal-src">' + esc(src) + " · " + (i + 1) + " of " + list.length + "</p>" +
+          '<p class="album-reveal-src">' + esc(src) + " · " + esc(tr("albums.reveal_count", { i: i + 1, n: list.length })) + "</p>" +
           '<div class="album-flip' + (still ? " is-still" : "") + '"><div class="album-flip-inner">' +
             '<div class="album-face album-back" aria-hidden="true"></div>' +
             '<div class="album-face album-front rarity-' + esc(c.rarity) + '">' + art(c) +
-              "<strong>" + esc(c.name) + "</strong><span>" + esc(c.label || c.rarity) + (it.new ? " · New!" : " · Spare for swaps") + "</span></div>" +
+              "<strong>" + esc(c.name) + "</strong><span>" + esc(c.label || c.rarity) + " · " + esc(tr(it.new ? "albums.new_badge" : "albums.spare_for_swaps")) + "</span></div>" +
           "</div></div>" +
           '<div class="clubs-actions">' +
-            (i < list.length - 1 ? '<button type="button" class="btn btn-gold js-reveal-next">Next card</button>' : "") +
-            '<button type="button" class="btn ' + (i < list.length - 1 ? "btn-outline" : "btn-gold") + ' js-reveal-done">' + (i < list.length - 1 ? "Skip" : "Done") + "</button>" +
+            (i < list.length - 1 ? '<button type="button" class="btn btn-gold js-reveal-next">' + esc(tr("albums.next_card")) + "</button>" : "") +
+            '<button type="button" class="btn ' + (i < list.length - 1 ? "btn-outline" : "btn-gold") + ' js-reveal-done">' + esc(tr(i < list.length - 1 ? "ui.skip" : "ui.done")) + "</button>" +
           "</div>" +
         "</div>";
       const flip = $(".album-flip", host);
@@ -272,12 +274,12 @@
       '<span class="swap-arrow" aria-hidden="true">&#8644;</span>' +
       '<span class="swap-card rarity-' + esc(w.rarity) + '">' + art(w) + esc(w.name) + "</span></div>";
     if (sw.mine) {
-      return '<li class="swap-item">' + '<div class="club-meta">Your offer: you give ' + esc(g.name) + ", you want " + esc(w.name) + "</div>" + pair +
-        '<button type="button" class="btn btn-outline js-swap-cancel" data-id="' + esc(sw.id) + '">Withdraw</button></li>';
+      return '<li class="swap-item">' + '<div class="club-meta">' + esc(tr("albums.your_offer", { give: g.name, want: w.name })) + "</div>" + pair +
+        '<button type="button" class="btn btn-outline js-swap-cancel" data-id="' + esc(sw.id) + '">' + esc(tr("albums.withdraw")) + "</button></li>";
     }
-    const why = sw.can_accept ? "" : '<div class="club-meta">You need a spare ' + esc(w.name) + " to accept.</div>";
-    return '<li class="swap-item">' + '<div class="club-meta">' + esc(sw.from) + " offers " + esc(g.name) + (sw.need_it ? " (you need it)" : "") + " for your " + esc(w.name) + "</div>" + pair + why +
-      '<button type="button" class="btn btn-gold js-swap-accept" data-id="' + esc(sw.id) + '"' + (sw.can_accept ? "" : " disabled") + ">Swap</button></li>";
+    const why = sw.can_accept ? "" : '<div class="club-meta">' + esc(tr("albums.need_spare", { name: w.name })) + "</div>";
+    return '<li class="swap-item">' + '<div class="club-meta">' + esc(tr(sw.need_it ? "albums.offers_line_need" : "albums.offers_line", { from: sw.from, give: g.name, want: w.name })) + "</div>" + pair + why +
+      '<button type="button" class="btn btn-gold js-swap-accept" data-id="' + esc(sw.id) + '"' + (sw.can_accept ? "" : " disabled") + ">" + esc(tr("albums.swap_btn")) + "</button></li>";
   }
 
   function swapsHtml() {
@@ -288,21 +290,20 @@
     const rules = (cat().swaps || {});
     const spares = Object.keys(st.spares || {}).map(cardById).filter(Boolean);
     const giveOpts = spares.map((c) => '<option value="' + esc(c.id) + '" data-rarity="' + esc(c.rarity) + '">' + esc(c.name) + " (" + esc(c.label) + ", +" + st.spares[c.id] + ")</option>").join("");
-    const offers = (sw.club || []).map((x) => swapRow(x, owned)).join("") || '<li class="hint">No swap offers from clubmates right now.</li>';
+    const offers = (sw.club || []).map((x) => swapRow(x, owned)).join("") || '<li class="hint">' + esc(tr("albums.no_offers")) + "</li>";
     const mine = (sw.mine || []).map((x) => swapRow(x, owned)).join("");
     return '<div class="clubs-card swaps-card" id="club-swaps">' +
-      "<h3>Album card swaps</h3>" +
-      '<p class="hint">Swap a spare card for one you need with a clubmate. Free, spare cards only, same rarity. ' +
-      "Up to " + esc(rules.daily_cap) + " swaps a day. Cards have no cash value and can't be bought or sold. " +
-      '<a href="#/albums">Open albums</a></p>' +
+      "<h3>" + esc(tr("albums.swaps_title")) + "</h3>" +
+      '<p class="hint">' + esc(tr("albums.swaps_hint", { cap: rules.daily_cap })) + " " +
+      '<a href="#/albums">' + esc(tr("albums.open_albums")) + "</a></p>" +
       '<ul class="swap-list">' + offers + "</ul>" +
-      (mine ? '<h4>Your open offers</h4><ul class="swap-list">' + mine + "</ul>" : "") +
-      "<h4>Offer a spare</h4>" +
+      (mine ? '<h4>' + esc(tr("albums.your_open_offers")) + '</h4><ul class="swap-list">' + mine + "</ul>" : "") +
+      "<h4>" + esc(tr("albums.offer_spare")) + "</h4>" +
       (giveOpts
-        ? '<label for="swap-give">Give</label><select id="swap-give">' + giveOpts + "</select>" +
-          '<label for="swap-want">Ask for</label><select id="swap-want"></select>' +
-          '<div class="clubs-actions"><button type="button" class="btn btn-gold" id="btn-swap-offer">Post offer</button></div>'
-        : '<p class="hint">You have no spare cards yet. Spares come from play and the free daily cards.</p>') +
+        ? '<label for="swap-give">' + esc(tr("albums.give")) + '</label><select id="swap-give">' + giveOpts + "</select>" +
+          '<label for="swap-want">' + esc(tr("albums.ask_for")) + '</label><select id="swap-want"></select>' +
+          '<div class="clubs-actions"><button type="button" class="btn btn-gold" id="btn-swap-offer">' + esc(tr("albums.post_offer")) + "</button></div>"
+        : '<p class="hint">' + esc(tr("albums.no_spares")) + "</p>") +
       "</div>";
   }
 
@@ -316,7 +317,7 @@
       if (g && c.rarity === g.rarity && c.id !== g.id) opts.push({ c: c, need: !owned[c.id] });
     })));
     opts.sort((x, y) => (y.need ? 1 : 0) - (x.need ? 1 : 0));
-    want.innerHTML = opts.map((o) => '<option value="' + esc(o.c.id) + '">' + esc(o.c.name) + (o.need ? " (missing)" : "") + "</option>").join("");
+    want.innerHTML = opts.map((o) => '<option value="' + esc(o.c.id) + '">' + esc(o.c.name) + (o.need ? " " + esc(tr("albums.missing_opt")) : "") + "</option>").join("");
   }
 
   async function renderSwaps(slot) {
@@ -343,18 +344,18 @@
     const offer = $("#btn-swap-offer", slot);
     if (offer) offer.addEventListener("click", async () => {
       const res = await call("/api/albums/swaps/offer", { give: $("#swap-give", slot).value, want: $("#swap-want", slot).value, key: offerKey }, offer);
-      if (res) { offerKey = newKey(); toast(res.replayed ? "Offer already posted." : "Swap offer posted to your club."); }
+      if (res) { offerKey = newKey(); toast(tr(res.replayed ? "albums.offer_already" : "albums.offer_posted")); }
       rerender(slot);
     });
     $$(".js-swap-accept", slot).forEach((b) => b.addEventListener("click", async () => {
       const res = await call("/api/albums/swaps/accept", { swap_id: b.getAttribute("data-id") }, b);
-      if (res) toast("Swap done. Check your album.");
+      if (res) toast(tr("albums.swap_done"));
       rerender(slot);
       if (res && res.unseen && res.unseen.length) reveal(res.unseen);
     }));
     $$(".js-swap-cancel", slot).forEach((b) => b.addEventListener("click", async () => {
       const res = await call("/api/albums/swaps/cancel", { swap_id: b.getAttribute("data-id") }, b);
-      if (res) toast("Offer withdrawn.");
+      if (res) toast(tr("albums.offer_withdrawn"));
       rerender(slot);
     }));
   }

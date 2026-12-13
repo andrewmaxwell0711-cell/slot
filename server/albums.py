@@ -712,8 +712,9 @@ def _accept_locked(conn: Any, player_id: str, offerer: str, swap_id: str, sid: s
         raise AlbumError("You need a spare of the card they asked for", "no_spare", 409)
     for pid in (player_id, offerer):
         if int(_day_row(conn, pid, day)["swaps"]) >= SWAP_DAILY_CAP:
-            who = "You have" if pid == player_id else "Your clubmate has"
-            raise AlbumError(f"{who} reached today's limit of {SWAP_DAILY_CAP} swaps", "swap_cap", 409)
+            if pid == player_id:
+                raise AlbumError(f"You have reached today's limit of {SWAP_DAILY_CAP} swaps", "swap_cap", 409)
+            raise AlbumError(f"Your clubmate has reached today's limit of {SWAP_DAILY_CAP} swaps", "swap_cap", 409)
     _take_card(conn, offerer, sid, give)
     _take_card(conn, player_id, sid, want)
     _add_card(conn, offerer, sid, want, "swap", now)

@@ -132,7 +132,7 @@
       var m = list[i].re.exec(s);
       if (m) {
         var p = {};
-        list[i].names.forEach(function (n, j) { var v = m[j + 1]; p[n] = /^\d{1,3}(,\d{3})+$/.test(v) ? num(Number(v.replace(/,/g, ''))) : v; });
+        list[i].names.forEach(function (n, j) { var v = m[j + 1]; p[n] = /^\d{1,3}(,\d{3})+$/.test(v) ? num(Number(v.replace(/,/g, ''))) : (Object.prototype.hasOwnProperty.call(table, v) ? table[v] : v); });
         return fill(list[i].out, p);
       }
     }
@@ -142,7 +142,7 @@
 
   // Server-supplied display content (trophy, mission, theme, season and event names, descriptions, pack
   // labels...) arrives in English. Translate the known display fields in place, by exact match.
-  var CONTENT_KEYS = { legal: 1, premium_note: 1, reward_label: 1, starts_at_label: 1, ends_at_label: 1, banner: 1, prize_legal: 1, disclosure: 1, name: 1, title: 1, desc: 1, description: 1, label: 1, tag: 1, category: 1, jackpot: 1, ribbon_label: 1, text: 1, phrase: 1, tier_label: 1, next_tier_label: 1 };
+  var CONTENT_KEYS = { legal: 1, premium_note: 1, reward_label: 1, starts_at_label: 1, ends_at_label: 1, banner: 1, prize_legal: 1, disclosure: 1, name: 1, title: 1, desc: 1, description: 1, label: 1, tag: 1, category: 1, jackpot: 1, ribbon_label: 1, text: 1, phrase: 1, tier_label: 1, next_tier_label: 1, how: 1, rarity_label: 1, note: 1, rule: 1 };
   function contentStr(s) {
     var out = msg(s);
     if (out !== s) return out;

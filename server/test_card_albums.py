@@ -652,14 +652,19 @@ class FrontEndTests(unittest.TestCase):
         self.assertIn("crystalQuality", js)
 
     def test_disclosures_in_ui(self):
-        js = (ROOT / "albums.js").read_text()
+        # Album copy lives in the i18n catalog (albums.* keys); albums.js looks it up with tr().
+        import json as _json
+        en = _json.loads((ROOT / "i18n" / "en.json").read_text(encoding="utf-8"))
+        js = (ROOT / "albums.js").read_text() + "\n" + "\n".join(
+            str(v) for k, v in en.items() if k.startswith("albums.") or k in ("ui.albums_page_hint", "ui.collect_free_cards_from_play"))
+        self.assertIn('tr("albums.odds_summary")', js)
         self.assertIn("odds", js.lower())
         self.assertIn("no cash value", js.lower())
         self.assertNotRegex(js.lower(), r"hurry|only \d+ left|last chance|limited time|buy cards|buy (a )?card pack|open a pack")
 
     def test_wiring(self):
         sw = (ROOT / "sw.js").read_text()
-        self.assertIn('const CACHE = "crystal-graphics-v14";', sw)
+        self.assertIn('const CACHE = "crystal-graphics-v15";', sw)
         self.assertIn('"/albums.js"', sw)
         self.assertRegex(sw, r"SHELL_ROUTE = .*\|albums\)")
         html = (ROOT / "index.html").read_text()

@@ -564,7 +564,15 @@ def i18n_en_js():
 DEVELOPER_NAME = (os.environ.get("DEVELOPER_NAME") or "Crystal Casino").strip()
 
 
-def _render_delete_page(status: int = 200, message: str = "", ok: bool = False, **form):
+def _render_delete_page(status: int = 200, message: str = "", ok: bool = False, message_key: str = "", message_params: dict | None = None, **form):
+    """Render /delete-account in the visitor's language (?lang=, the cc_lang cookie, then Accept-Language).
+    message_key is a catalog key (delete.msg.*); a plain message is an English server text translated by exact match."""
+    locale = i18n.resolve_locale(request.args, request.cookies, request.headers.get("Accept-Language"))
+    tr = lambda key, **p: i18n.t(locale, key, **p)  # noqa: E731
+    if message_key:
+        message = tr(message_key, **(message_params or {}))
+    elif message:
+        message = i18n.server_msg(locale, message)
     account = getattr(g, "account", None)
     token = request.cookies.get(account_deletion.FORM_CSRF_COOKIE) or ""
     fresh = False
@@ -575,7 +583,11 @@ def _render_delete_page(status: int = 200, message: str = "", ok: bool = False, 
         render_template(
             "delete_account.html",
             developer=DEVELOPER_NAME,
-            notice=game.SIMULATED_GAMBLING,
+            notice=tr("legal.simulated"),
+            tr=tr,
+            locale=locale,
+            html_lang=i18n.LOCALES[locale][1],
+            locales=i18n.LOCALES,
             signed_in=bool(account),
             display_name=(account or {}).get("display_name") or "",
             session_csrf=getattr(g, "csrf_token", None) or "",
@@ -588,6 +600,7 @@ def _render_delete_page(status: int = 200, message: str = "", ok: bool = False, 
         status,
     )
     resp.headers["Cache-Control"] = "no-store"
+    resp.headers["Vary"] = "Accept-Language, Cookie"
     if fresh:
         kw = _cookie_kwargs(7 * 24 * 3600, True)
         resp.set_cookie(account_deletion.FORM_CSRF_COOKIE, token, **kw)
@@ -609,24 +622,24 @@ def delete_account_confirm():
         err = _json_error("Invalid or missing CSRF token", 403)
     if err:
         if not getattr(g, "account", None):
-            return _render_delete_page(401, "Please sign in first, or send a deletion request with the form below.")
-        return _render_delete_page(403, "Your session check failed. Reload this page and try again.")
+            return _render_delete_page(401, message_key="delete.msg.sign_in_first")
+        return _render_delete_page(403, message_key="delete.msg.session_failed")
     ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "unknown").split(",")[0].strip()
     if not account_deletion.allow("del:" + ip, 10, 3600):
-        return _render_delete_page(429, "Too many attempts. Please try again later.")
+        return _render_delete_page(429, message_key="delete.msg.too_many_attempts")
     if request.form.get("confirm") != "yes":
-        return _render_delete_page(400, "Tick the confirmation box to delete your account.")
+        return _render_delete_page(400, message_key="delete.msg.tick_box")
     account_break = playtime.break_end_for(g.player_id)
     try:
         auth.delete_account(g.account["id"])
     except ValueError as exc:
         return _render_delete_page(400, str(exc))
     except Exception:
-        return _render_delete_page(500, "We could not delete your account right now. Nothing was deleted. Please try again later or send a request with the form below.")
+        return _render_delete_page(500, message_key="delete.msg.delete_failed")
     g.clear_session_cookie = True
     _become_fresh_guest()
     playtime.carry_break(g.player_id, account_break)
-    return _render_delete_page(200, "Your account and game data have been deleted. You are now signed out.", True)
+    return _render_delete_page(200, ok=True, message_key="delete.msg.deleted")
 
 
 @app.post("/delete-account/request")
@@ -638,26 +651,22 @@ def delete_account_request():
         "note": (request.form.get("note") or "")[:500],
     }
     if not account_deletion.token_ok(request.cookies.get(account_deletion.FORM_CSRF_COOKIE), request.form.get("csrf")):
-        return _render_delete_page(403, "Your form session expired. Reload this page and try again.", **form)
+        return _render_delete_page(403, message_key="delete.msg.form_expired", **form)
     if (request.form.get("website") or "").strip():
         # Honeypot filled by bots: pretend success, store nothing.
-        return _render_delete_page(200, "Thanks. Your deletion request has been received.", True)
+        return _render_delete_page(200, ok=True, message_key="delete.msg.received")
     if not account_deletion.allow("req:" + ip, 5, 3600):
-        return _render_delete_page(429, "Too many requests from this connection. Please try again later.", **form)
+        return _render_delete_page(429, message_key="delete.msg.too_many_conn", **form)
     clean, problem = account_deletion.validate_request(form["identifier"], form["contact_email"], form["note"])
     if problem:
         return _render_delete_page(400, problem, **form)
     if not account_deletion.allow("reqmail:" + account_deletion.email_fingerprint(clean["email"]), 3, 86400):
-        return _render_delete_page(429, "Too many requests for this email today. Please try again tomorrow.", **form)
+        return _render_delete_page(429, message_key="delete.msg.too_many_email", **form)
     try:
         ref, _created = account_deletion.create_request(clean["identifier"], clean["email"], clean["note"])
     except Exception:
-        return _render_delete_page(503, "Deletion requests are not available right now. Please try again later.")
-    return _render_delete_page(
-        200,
-        f"Thanks. Your deletion request has been received (reference {ref}). We will complete it within 30 days and may email you to confirm.",
-        True,
-    )
+        return _render_delete_page(503, message_key="delete.msg.unavailable")
+    return _render_delete_page(200, ok=True, message_key="delete.msg.received_ref", message_params={"ref": ref})
 
 
 @app.get("/styles.css")
