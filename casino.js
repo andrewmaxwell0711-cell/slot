@@ -2205,5 +2205,7 @@
   const lobby3DHandle = () => lobby3D;
   window.CrystalShell = { go, apply, start, refreshHud, renderLobby, getRouletteBets, buildRouletteBet, premiumPocket, premiumBallScreen, graphicsStats, svgPocket, graphicsPerf, lobby3D: lobby3DHandle };
   wireShell();
+  // app.js finished loading the ledger before this script ran: start the router now (deep links).
+  if (window.__crystalShellPending) { window.__crystalShellPending = false; start(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { /* start() is called from app.js after ledger load */ });
 })();

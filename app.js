@@ -2960,7 +2960,12 @@
     startHourlyTick();
     renderEngage();
     if (window.CrystalShell && window.CrystalShell.start) window.CrystalShell.start();
-    else if (!location.hash) setView("home");
+    else {
+      // casino.js (deferred, larger) can still be downloading when the balance call returns. Ask it to
+      // start the router as soon as it loads, or a deep link such as #/blackjack shows an empty table.
+      window.__crystalShellPending = true;
+      if (!location.hash) setView("home");
+    }
     startProgTick();
     setMsg(mode === "megaways" ? t("app.megaways_up_to_ways_2", { max_ways: fmtWays(MW.max_ways) }) : t("ui.place_your_bet"));
     ready = true;
