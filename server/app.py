@@ -22,6 +22,7 @@ from flask import (
     Flask,
     g,
     jsonify,
+    make_response,
     render_template,
     request,
     send_from_directory,
@@ -49,6 +50,7 @@ import live_events  # noqa: E402
 import events  # noqa: E402
 import playtime  # noqa: E402
 import play_billing  # noqa: E402
+import account_deletion  # noqa: E402
 
 PLAYER_COOKIE = "fr_player"
 ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "playtime.js", "sw.js"}
@@ -521,6 +523,107 @@ def responsible_play_page():
         description="Crystal Casino responsible play: session reminders, taking a break and where to get help. Social casino, 18+, coins have no cash value.",
         body=legal.responsible_play_html(),
         notice=game.SIMULATED_GAMBLING,
+    )
+
+
+# ---- Public account deletion page (Google Play Data safety deletion URL) ----
+
+DEVELOPER_NAME = (os.environ.get("DEVELOPER_NAME") or "Crystal Casino").strip()
+
+
+def _render_delete_page(status: int = 200, message: str = "", ok: bool = False, **form):
+    account = getattr(g, "account", None)
+    token = request.cookies.get(account_deletion.FORM_CSRF_COOKIE) or ""
+    fresh = False
+    if not token or len(token) < 20:
+        token = account_deletion.new_form_token()
+        fresh = True
+    resp = make_response(
+        render_template(
+            "delete_account.html",
+            developer=DEVELOPER_NAME,
+            notice=game.SIMULATED_GAMBLING,
+            signed_in=bool(account),
+            display_name=(account or {}).get("display_name") or "",
+            session_csrf=getattr(g, "csrf_token", None) or "",
+            form_csrf=token,
+            requests_available=account_deletion.table_ready(ledger.get_conn()),
+            message=message,
+            message_ok=ok,
+            **form,
+        ),
+        status,
+    )
+    resp.headers["Cache-Control"] = "no-store"
+    if fresh:
+        kw = _cookie_kwargs(7 * 24 * 3600, True)
+        resp.set_cookie(account_deletion.FORM_CSRF_COOKIE, token, **kw)
+    return resp
+
+
+@app.get("/delete-account")
+def delete_account_page():
+    return _render_delete_page()
+
+
+@app.post("/delete-account/confirm")
+def delete_account_confirm():
+    # HTML form post: the session CSRF token arrives as a form field (JS clients send the header).
+    err = None
+    if not getattr(g, "account", None):
+        err = _json_error("Sign in required", 401)
+    elif not auth.csrf_ok(getattr(g, "csrf_token", None), request.form.get("csrf") or request.headers.get("X-CSRF-Token")):
+        err = _json_error("Invalid or missing CSRF token", 403)
+    if err:
+        if not getattr(g, "account", None):
+            return _render_delete_page(401, "Please sign in first, or send a deletion request with the form below.")
+        return _render_delete_page(403, "Your session check failed. Reload this page and try again.")
+    ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "unknown").split(",")[0].strip()
+    if not account_deletion.allow("del:" + ip, 10, 3600):
+        return _render_delete_page(429, "Too many attempts. Please try again later.")
+    if request.form.get("confirm") != "yes":
+        return _render_delete_page(400, "Tick the confirmation box to delete your account.")
+    account_break = playtime.break_end_for(g.player_id)
+    try:
+        auth.delete_account(g.account["id"])
+    except ValueError as exc:
+        return _render_delete_page(400, str(exc))
+    except Exception:
+        return _render_delete_page(500, "We could not delete your account right now. Nothing was deleted. Please try again later or send a request with the form below.")
+    g.clear_session_cookie = True
+    _become_fresh_guest()
+    playtime.carry_break(g.player_id, account_break)
+    return _render_delete_page(200, "Your account and game data have been deleted. You are now signed out.", True)
+
+
+@app.post("/delete-account/request")
+def delete_account_request():
+    ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "unknown").split(",")[0].strip()
+    form = {
+        "identifier": (request.form.get("identifier") or "")[:120],
+        "contact_email": (request.form.get("contact_email") or "")[:200],
+        "note": (request.form.get("note") or "")[:500],
+    }
+    if not account_deletion.token_ok(request.cookies.get(account_deletion.FORM_CSRF_COOKIE), request.form.get("csrf")):
+        return _render_delete_page(403, "Your form session expired. Reload this page and try again.", **form)
+    if (request.form.get("website") or "").strip():
+        # Honeypot filled by bots: pretend success, store nothing.
+        return _render_delete_page(200, "Thanks. Your deletion request has been received.", True)
+    if not account_deletion.allow("req:" + ip, 5, 3600):
+        return _render_delete_page(429, "Too many requests from this connection. Please try again later.", **form)
+    clean, problem = account_deletion.validate_request(form["identifier"], form["contact_email"], form["note"])
+    if problem:
+        return _render_delete_page(400, problem, **form)
+    if not account_deletion.allow("reqmail:" + account_deletion.email_fingerprint(clean["email"]), 3, 86400):
+        return _render_delete_page(429, "Too many requests for this email today. Please try again tomorrow.", **form)
+    try:
+        ref, _created = account_deletion.create_request(clean["identifier"], clean["email"], clean["note"])
+    except Exception:
+        return _render_delete_page(503, "Deletion requests are not available right now. Please try again later.")
+    return _render_delete_page(
+        200,
+        f"Thanks. Your deletion request has been received (reference {ref}). We will complete it within 30 days and may email you to confirm.",
+        True,
     )
 
 

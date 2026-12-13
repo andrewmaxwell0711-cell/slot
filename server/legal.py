@@ -82,13 +82,13 @@ def privacy_html() -> str:
 <p>We do not sell personal information or share it for cross-context advertising.</p>
 
 <h2>Retention and account deletion</h2>
-<p>We keep account and progress data while your account or guest profile is active. You can delete your signed-in account at any time from the in-app profile (“Delete my account”). Deletion permanently removes your Google profile fields and game progress from our player records. We may retain limited purchase or security logs for a short period where we must, for fraud prevention or legal compliance, and then delete or irreversibly anonymise them.</p>
+<p>We keep account and progress data while your account or guest profile is active. You can delete your signed-in account at any time from the in-app profile (“Delete my account”), or without the app from our <a href="/delete-account">account deletion page</a>, which also accepts deletion requests. Deletion permanently removes your Google profile fields and game progress from our player records. We may retain limited purchase or security logs for a short period where we must, for fraud prevention or legal compliance, and then delete or irreversibly anonymise them.</p>
 
 <h2>International processing</h2>
 <p>Our hosting and providers may process data outside your country, including Australia and the United States, with appropriate safeguards used by those providers.</p>
 
 <h2>Your choices</h2>
-<p>You can play as a guest without a Google account. You can skip the first-time tutorial, decline sign-in, and stop playing at any time. You can request deletion from the profile screen. For privacy questions, use the in-app profile or the contact path published with the official store listing when the Android app is submitted.</p>
+<p>You can play as a guest without a Google account. You can skip the first-time tutorial, decline sign-in, and stop playing at any time. You can request deletion from the profile screen or from the <a href="/delete-account">account deletion page</a>. For privacy questions, use the in-app profile or the contact path published with the official store listing when the Android app is submitted.</p>
 
 <h2>Children</h2>
 <p>Crystal Casino is for adults. You must be {AGE_LIMIT} or older. We do not knowingly collect personal information from children.</p>

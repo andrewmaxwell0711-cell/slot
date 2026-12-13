@@ -141,6 +141,8 @@ def init_db(conn: Any | None = None) -> None:
     live_events.ensure_schema(c)
     import play_billing
     play_billing.ensure_schema(c)
+    import account_deletion
+    account_deletion.ensure_schema(c)
 
 
 @contextmanager
