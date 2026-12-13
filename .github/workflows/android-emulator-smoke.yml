@@ -48,10 +48,11 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
           script: |
             adb install android/app/build/outputs/apk/debug/app-debug.apk
             adb logcat -c
+            adb logcat -v threadtime > android-live-logcat.txt 2>&1 &
             adb shell am start -W -n com.crystalcasino.app/.MainActivity > android-startup.txt
             cat android-startup.txt
             sleep 15
@@ -64,6 +65,12 @@ jobs:
             adb shell pidof com.crystalcasino.app
             adb logcat -d -b crash > android-crash.log
             if grep -F 'Process: com.crystalcasino.app' android-crash.log; then exit 1; fi
+      - name: Capture host diagnostics
+        if: always()
+        run: |
+          free -m > android-host.txt
+          ps aux --sort=-rss | head -20 >> android-host.txt
+          df -h >> android-host.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -74,4 +81,6 @@ jobs:
             android-memory.txt
             android-graphics.txt
             android-asset-sizes.txt
+            android-live-logcat.txt
+            android-host.txt
           if-no-files-found: ignore
