@@ -7,7 +7,7 @@ export function renderCard(rank, suit, hidden = false) {
     card.className = "crystal-card";
     const image = document.createElement("img");
     image.src = hidden ? cardGraphic(null, null, true) : cardGraphic(rank, suit);
-    image.alt = hidden ? "Face-down card" : `${rank} of ${suit}`;
+    image.alt = hidden ? (window.t ? window.t("casino.face_down_card") : "Face-down card") : (window.t ? window.t("casino.of", { rank: rank, suit: suit }) : `${rank} of ${suit}`);
     image.draggable = false;
     card.appendChild(image);
     return card;

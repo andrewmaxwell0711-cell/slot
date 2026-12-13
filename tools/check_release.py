@@ -15,7 +15,8 @@ def text(path):
 
 # --- layout: files the app needs (live CSS is css/*.css; styles.css is the noscript fallback) ---
 required = ["index.html", "casino.js", "app.js", "settings.js", "lobby.js", "fx.js", "errors.js", "gems.js",
-            "styles.css", "manifest.webmanifest", "sw.js", "server/app.py", "css/core.css", "requirements.txt"]
+            "styles.css", "manifest.webmanifest", "sw.js", "server/app.py", "css/core.css", "requirements.txt",
+            "i18n.js", "i18n-en.js", "i18n/en.json", "i18n/es.json", "i18n/pt-BR.json", "i18n/de.json", "server/i18n.py"]
 for name in required:
     if not (root / name).is_file():
         errors.append("Missing " + name)
@@ -108,6 +109,33 @@ if (root / "server/app.py").is_file():
     for name in ("app.js", "casino.js", "settings.js", "sw.js"):
         if f'"{name}"' not in app_src:
             errors.append(f"server/app.py does not serve {name}")
+
+# --- i18n: catalogs parse, carry every English key and placeholder, and the embedded English is current ---
+if all((root / f"i18n/{c}.json").is_file() for c in ("en", "es", "pt-BR", "de")):
+    try:
+        cats = {c: json.loads(text(root / f"i18n/{c}.json")) for c in ("en", "es", "pt-BR", "de")}
+        ph = lambda v: sorted(re.findall(r"\{[A-Za-z0-9_]+\}", json.dumps(v, ensure_ascii=False)))
+        for c in ("es", "pt-BR", "de"):
+            missing = [k for k in cats["en"] if k not in cats[c]]
+            if missing:
+                errors.append(f"i18n/{c}.json is missing {len(missing)} keys, e.g. {missing[0]}")
+            miss_srv = [k for k in cats["en"]["server"] if k not in cats[c].get("server", {})]
+            if miss_srv:
+                errors.append(f"i18n/{c}.json server section is missing {len(miss_srv)} entries")
+        for needle in ("legal.simulated", "legal.coins_no_value", "age.yes"):
+            for c in cats:
+                if not str(cats[c].get(needle, "")).strip():
+                    errors.append(f"i18n/{c}.json: {needle} is empty")
+        r = subprocess.run([sys.executable, str(root / "tools/i18n_build.py"), "--check"], capture_output=True, text=True)
+        if r.returncode:
+            errors.append("i18n-en.js is stale: run python3 tools/i18n_build.py")
+        notes.append(f"i18n: {len(cats['en']) - 1} strings + {len(cats['en']['server'])} server messages x 4 locales")
+    except (ValueError, KeyError) as e:
+        errors.append("i18n catalogs: " + str(e))
+if (root / "sw.js").is_file() and "/i18n/" not in text(root / "sw.js"):
+    errors.append("sw.js does not cache the i18n catalogs")
+if (root / "index.html").is_file() and "i18n-en.js" not in text(root / "index.html"):
+    errors.append("index.html does not load i18n-en.js / i18n.js")
 
 # --- Three.js imports must use the pinned jsDelivr +esm build (one shared instance) ---
 for p in sorted((root / "assets").rglob("*.js")):

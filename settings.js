@@ -12,6 +12,7 @@
     reduceEffects: false,
     graphics: "auto",
     artStyle: "auto", // V12: "auto" (Premium; Crystal flat on Low / Save-Data), "premium" or "flat"
+    language: "auto", // i18n: "auto" (device language) or en | es | pt-BR | de
     gemShowcase: true, // V14: decorative 3D preview under Crystal Slots; off skips it
   };
   // 3D graphics presets (roulette). "auto" resolves per device; see resolveGraphics().
@@ -54,6 +55,7 @@
     out.graphics = GRAPHICS.indexOf(out.graphics) >= 0 ? out.graphics : "auto";
     out.artStyle = ART_STYLES.indexOf(out.artStyle) >= 0 ? out.artStyle : "auto";
     out.gemShowcase = out.gemShowcase !== false;
+    out.language = ["auto", "en", "es", "pt-BR", "de"].indexOf(out.language) >= 0 ? out.language : "auto";
     const preferred = opts && Object.prototype.hasOwnProperty.call(opts, "osReduce")
       ? !!opts.osReduce
       : osReduce();

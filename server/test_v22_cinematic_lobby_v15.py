@@ -39,7 +39,7 @@ class CinematicLobbyTests(unittest.TestCase):
 
     def test_rooms_cover_the_14_games_and_routes_are_real(self):
         casino = (ROOT / "casino.js").read_text()
-        tiles = re.findall(r'\{ id: "(\w+)", name: "[^"]+", cat:', casino)
+        tiles = re.findall(r'\{ id: "(\w+)", name: (?:"[^"]+"|t\("[^"]+"\)), cat:', casino)
         self.assertEqual(len(set(tiles)), 14)
         block = SRC[SRC.index("const ROOMS"):SRC.index("const DEFAULT_ROOM")]
         ids = set(re.findall(r"(\w+): \{ kind:", block))

@@ -33,7 +33,7 @@ export function mountCasinoLobby(host, { games = [], onSelect, threeUrl = THREE_
 
     const root = document.createElement("section");
     root.className = "crystal-lobby-v9";
-    root.setAttribute("aria-label", "Casino floor preview (decorative)");
+    root.setAttribute("aria-label", (window.t ? window.t("assets.lobby_preview") : "Casino floor preview (decorative)"));
     const stage = document.createElement("div");
     stage.className = "crystal-lobby-stage";
     stage.setAttribute("aria-hidden", "true");
