@@ -31,6 +31,12 @@ jobs:
       - run: npx cap sync android
       - run: bash gradlew assembleDebug
         working-directory: android
+      - name: Record APK and web bundle size
+        run: |
+          wc -c android/app/build/outputs/apk/debug/app-debug.apk
+          du -sh dist
+          du -ah dist | sort -rh | head -30 > android-asset-sizes.txt
+          cat android-asset-sizes.txt
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -45,15 +51,23 @@ jobs:
           script: |
             adb install android/app/build/outputs/apk/debug/app-debug.apk
             adb logcat -c
-            adb shell am start -W -n com.crystalcasino.app/.MainActivity
+            adb shell am start -W -n com.crystalcasino.app/.MainActivity > android-startup.txt
+            cat android-startup.txt
             sleep 15
             adb shell pidof com.crystalcasino.app
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -F com.crystalcasino.app
+            adb shell dumpsys meminfo com.crystalcasino.app > android-memory.txt
+            adb shell dumpsys gfxinfo com.crystalcasino.app > android-graphics.txt
             adb logcat -d -b crash > android-crash.log
             if grep -F 'Process: com.crystalcasino.app' android-crash.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android-smoke-crash-log
-          path: android-crash.log
+          path: |
+            android-crash.log
+            android-startup.txt
+            android-memory.txt
+            android-graphics.txt
+            android-asset-sizes.txt
           if-no-files-found: ignore
