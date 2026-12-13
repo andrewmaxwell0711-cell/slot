@@ -48,6 +48,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
           script: |
             adb install android/app/build/outputs/apk/debug/app-debug.apk
             adb logcat -c
@@ -56,8 +57,11 @@ jobs:
             sleep 15
             adb shell pidof com.crystalcasino.app
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -F com.crystalcasino.app
-            adb shell dumpsys meminfo com.crystalcasino.app > android-memory.txt
-            adb shell dumpsys gfxinfo com.crystalcasino.app > android-graphics.txt
+            adb logcat -d -b crash > android-crash.log
+            if grep -F 'Process: com.crystalcasino.app' android-crash.log; then exit 1; fi
+            timeout 15s adb shell dumpsys meminfo com.crystalcasino.app > android-memory.txt || echo 'Memory diagnostics unavailable' >> android-memory.txt
+            timeout 15s adb shell dumpsys gfxinfo com.crystalcasino.app > android-graphics.txt || echo 'Graphics diagnostics unavailable' >> android-graphics.txt
+            adb shell pidof com.crystalcasino.app
             adb logcat -d -b crash > android-crash.log
             if grep -F 'Process: com.crystalcasino.app' android-crash.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
