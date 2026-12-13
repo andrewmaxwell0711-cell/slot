@@ -117,6 +117,7 @@
     else if (path === "/clubs") view = "clubs";
     else if (path === "/season") view = "season";
     else if (path === "/events") view = "events";
+    else if (path === "/albums") view = "albums";
     else if (path === "/home" || path === "/") view = "home";
     else view = "table";
 
@@ -128,6 +129,7 @@
     document.body.classList.toggle("view-clubs", view === "clubs");
     document.body.classList.toggle("view-season", view === "season");
     document.body.classList.toggle("view-events", view === "events");
+    document.body.classList.toggle("view-albums", view === "albums");
     const html = document.documentElement;
     html.classList.toggle("view-home", view === "home");
     html.classList.toggle("view-lobby", view === "lobby");
@@ -137,12 +139,13 @@
     html.classList.toggle("view-clubs", view === "clubs");
     html.classList.toggle("view-season", view === "season");
     html.classList.toggle("view-events", view === "events");
+    html.classList.toggle("view-albums", view === "albums");
     if (window.loadViewCss) window.loadViewCss(view);
     const gameId = (SLOT_PATHS[path] || (path || "").replace(/^\//, "")).replace(/[^a-z0-9-]/g, "");
     if (view === "slots") noteRecent({ "/slots": "slots", "/dragon": "dragon", "/pharaoh": "pharaoh", "/neon": "neon" }[path] || "slots");
     else if (view === "table" && gameId && gameId !== "home") noteRecent(gameId);
 
-    const home = $("#home"), lobby = $("#lobby"), stage = $("#game-stage"), profile = $("#profile-page"), clubsPage = $("#clubs-page"), seasonPage = $("#season-page"), eventsPage = $("#events-page");
+    const home = $("#home"), lobby = $("#lobby"), stage = $("#game-stage"), profile = $("#profile-page"), clubsPage = $("#clubs-page"), seasonPage = $("#season-page"), eventsPage = $("#events-page"), albumsPage = $("#albums-page");
     if (home) home.hidden = view !== "home";
     if (lobby) lobby.hidden = view !== "lobby";
     if (stage) stage.hidden = view !== "table";
@@ -150,6 +153,7 @@
     if (clubsPage) clubsPage.hidden = view !== "clubs";
     if (seasonPage) seasonPage.hidden = view !== "season";
     if (eventsPage) eventsPage.hidden = view !== "events";
+    if (albumsPage) albumsPage.hidden = view !== "albums";
 
     $$(".view-nav button").forEach((b) => {
       const r = b.dataset.route || b.dataset.view;
@@ -165,6 +169,9 @@
     }
     if (view === "season" && window.CrystalSeason && window.CrystalSeason.load) {
       window.CrystalSeason.load().catch(() => { /* season page will toast on action */ });
+    }
+    if (view === "albums" && window.CrystalAlbums && window.CrystalAlbums.load) {
+      window.CrystalAlbums.load().catch(() => { /* albums page will toast on action */ });
     }
     if (view === "events" && window.CrystalEvents && window.CrystalEvents.load) {
       window.CrystalEvents.load().catch(() => { /* events page will toast on action */ });

@@ -387,6 +387,7 @@
       ${renderLeague(club)}
       ${renderGiftInbox(true)}
       ${renderGiftSend(club)}
+      <div id="club-swaps-slot"></div>
       <div class="clubs-card">
         <h3>This week's contributions</h3>
         <ul class="club-members">${members}</ul>
@@ -418,6 +419,8 @@
     }
     root.innerHTML = (state.club ? renderMine() : renderGiftInbox(false) + renderBrowse()) + `<p class="club-legal">${esc(legal)}</p>`;
     bind();
+    const swapSlot = $("#club-swaps-slot");
+    if (swapSlot && window.CrystalAlbums && window.CrystalAlbums.renderSwaps) window.CrystalAlbums.renderSwaps(swapSlot);
   }
 
   function bind() {
