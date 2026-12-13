@@ -14,3 +14,17 @@ for(const f of ['dist/index.html','dist/native-shell.js','dist/app.js','dist/ass
 assert.ok(read('dist/index.html').includes('native-shell.js'));
 assert.ok(!fs.existsSync('dist/sw.js'));
 console.log('PASS source syntax, package identity and native bundle checks');
+
+ // V46: release configuration regression checks (source-level, not Play certification).
+const manifest=read('android/app/src/main/AndroidManifest.xml');
+assert.match(manifest,/android:allowBackup="false"/);
+assert.match(manifest,/<provider\b[^>]*android:exported="false"/s);
+assert.match(manifest,/android:name="android.permission.SCHEDULE_EXACT_ALARM"\s+tools:node="remove"/);
+assert.ok(!/android:usesCleartextTraffic="true"/.test(manifest));
+assert.match(read('android/variables.gradle'),/targetSdkVersion\s*=\s*36\b/);
+const gradle=read('android/app/build.gradle');
+assert.match(gradle,/minifyEnabled\s+true/);
+assert.match(gradle,/shrinkResources\s+true/);
+assert.ok(!config.server?.url,'Native bundle must not load a remote shell');
+assert.ok(!config.server?.cleartext,'Cleartext server configuration prohibited');
+console.log('PASS release configuration source checks');
