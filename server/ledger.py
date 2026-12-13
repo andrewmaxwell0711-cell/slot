@@ -145,6 +145,8 @@ def init_db(conn: Any | None = None) -> None:
     play_billing.ensure_schema(c)
     import account_deletion
     account_deletion.ensure_schema(c)
+    import customs
+    customs.ensure_schema(c)
 
 
 @contextmanager

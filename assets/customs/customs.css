@@ -1,0 +1,42 @@
+/* Crystal Customs screen. Chrome 83 safe: no inset, no color-mix, no aspect-ratio. */
+.cc-customs{position:fixed;top:0;right:0;bottom:0;left:0;z-index:10010;display:flex;align-items:flex-start;justify-content:center;background:rgba(5,4,12,.82);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 8px 24px}
+.cc-customs[hidden]{display:none}
+.cc-customs-panel{position:relative;width:100%;max-width:1040px;background:linear-gradient(180deg,#171127,#0c0a14);border:1px solid rgba(214,180,110,.35);border-radius:18px;padding:14px 14px 18px;color:#f3ead7;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+.cc-customs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.cc-customs-head h2{margin:0;font-family:Cinzel,serif;font-size:1.3rem;letter-spacing:.04em;color:#f1d48a}
+.cc-customs-coins{font-weight:700;color:#f1d48a;white-space:nowrap}
+.cc-customs-close{min-width:44px;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#211a33;color:#fff;font-size:1.2rem}
+.cc-customs-note{font-size:.78rem;line-height:1.4;color:#c9bfae;margin:4px 0 10px}
+.cc-rarity-key{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+.cc-rarity-key li{font-size:.72rem;padding:3px 8px;border-radius:999px;border:1px solid var(--rc);color:#fff;background:rgba(0,0,0,.35)}
+.cc-rarity-key li b{color:var(--rc)}
+.cc-section-title{margin:12px 0 8px;font-size:.95rem;letter-spacing:.06em;text-transform:uppercase;color:#d9c9a3}
+.cc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.cc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:980px){.cc-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.cc-card{position:relative;display:flex;flex-direction:column;border-radius:14px;border:2px solid var(--rc);background:#120e1d;overflow:hidden;min-width:0}
+.cc-card.is-equipped{box-shadow:0 0 0 2px #fff3}
+.cc-thumb{position:relative;height:210px;background:#09070f;overflow:hidden}
+.cc-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
+.cc-card.is-locked .cc-thumb img{filter:saturate(.55) brightness(.7)}
+.cc-swatch{position:absolute;top:10px;right:10px;bottom:10px;left:10px;border-radius:12px;border:3px solid var(--acc)}
+.cc-rarity{position:absolute;top:6px;left:6px;font-size:.66rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:var(--rc);color:#0b0b10}
+.cc-lock{position:absolute;top:6px;right:6px;font-size:.66rem;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.7);color:#fff}
+.cc-body{display:flex;flex-direction:column;gap:6px;padding:8px 8px 10px;flex:1}
+.cc-name{font-weight:700;font-size:.9rem;line-height:1.2}
+.cc-how{font-size:.7rem;line-height:1.35;color:#bfb4a2;flex:1}
+.cc-btn{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#2a2140;color:#fff;font-weight:700;font-size:.8rem;padding:6px 8px}
+.cc-btn.primary{background:linear-gradient(180deg,#f1d48a,#c69a3d);color:#1b1206;border-color:#f6dea0}
+.cc-btn[disabled]{opacity:.55}
+.cc-confirm{position:fixed;top:0;right:0;bottom:0;left:0;z-index:10020;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:16px}
+.cc-confirm[hidden]{display:none}
+.cc-confirm-box{width:100%;max-width:380px;background:#17122a;border:1px solid rgba(214,180,110,.45);border-radius:16px;padding:16px;color:#f3ead7}
+.cc-confirm-box h3{margin:0 0 8px;font-size:1.05rem}
+.cc-confirm-box p{margin:0 0 8px;font-size:.85rem;line-height:1.45}
+.cc-confirm-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+html[data-crystal-quality=low] .cc-customs-panel,html[data-crystal-quality=low] .cc-card.is-equipped{box-shadow:none}
+.cc-felt-felt_classic{background:linear-gradient(180deg,#0d3b28,#06140e)}
+.cc-felt-felt_aurora{background:radial-gradient(80% 70% at 50% 0%,rgba(120,200,255,.3),transparent 60%),linear-gradient(180deg,#14324a,#060f1b)}
+.cc-felt-felt_inferno{background:radial-gradient(80% 70% at 50% 0%,rgba(255,120,60,.3),transparent 60%),linear-gradient(180deg,#3a0b0f,#140304)}
+.cc-status{min-height:1.2em;margin:0 0 8px;font-size:.82rem;font-weight:700;color:#9be7b0}
+.cc-status.is-error{color:#ff9a9a}

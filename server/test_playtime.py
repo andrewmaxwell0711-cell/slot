@@ -423,6 +423,7 @@ class EnforcementTests(Base):
             ("/api/albums/claim", {"reward_id": "set:gems-ruby"}),
             ("/api/albums/swaps/offer", {"give": "ruby-chip", "want": "ruby-garnet"}),
             ("/api/albums/swaps/accept", {"swap_id": "sw_0123456789abcdef0123"}),
+            ("/api/customs/buy", {"item": "royal", "key": "break-test-key-1"}),
         ]
         for g in side.GAMES:
             reqs.append((f"/api/side/{g}", {"bet": 100, "coins": 100, "bets": [{"type": "red", "coins": 100}], "action": "deal"}))
