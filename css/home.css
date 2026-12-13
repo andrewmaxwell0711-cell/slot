@@ -20,7 +20,7 @@ body.view-slots #game-stage { display: none !important; }
 }
 
 .home-marquee .bulbs {
-  position: absolute; inset: 8px; border-radius: 18px; pointer-events: none;
+  position: absolute; top:8px;right:8px;bottom:8px;left:8px; border-radius: 18px; pointer-events: none;
   background-image: radial-gradient(circle, #fbe08a 1.6px, transparent 1.8px);
   background-size: 22px 22px; opacity: .55; animation: twinkle-bg 2.8s ease-in-out infinite alternate;
 }
@@ -154,12 +154,12 @@ body.view-slots #game-stage { display: none !important; }
 }
 
 .hero-bg {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  position: absolute; top:0;right:0;bottom:0;left:0; width: 100%; height: 100%; object-fit: cover;
   z-index: 0; transform: scale(1.02);
 }
 
 .hero-shade {
-  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  position: absolute; top:0;right:0;bottom:0;left:0; z-index: 1; pointer-events: none;
   background: linear-gradient(90deg, rgba(10,2,22,.82) 0%, rgba(10,2,22,.45) 55%, rgba(10,2,22,.2) 100%);
 }
 
@@ -343,7 +343,7 @@ body.view-slots #game-stage { display: none !important; }
   border-radius: 50%;
   background: rgba(255,255,255,.45);
   position: absolute;
-  inset: 0;
+  top:0;right:0;bottom:0;left:0;
   margin: auto;
 }
 .hero-dots button.is-on {

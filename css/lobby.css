@@ -78,7 +78,7 @@ body.view-slots #game-stage { display: none !important; }
 .tile-art { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .tile-shine {
-  position: absolute; inset: 0; pointer-events: none;
+  position: absolute; top:0;right:0;bottom:0;left:0; pointer-events: none;
   background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.42) 50%, transparent 65%);
   transform: translateX(-130%);
   animation: tile-shine 3.8s ease-in-out infinite;
@@ -132,7 +132,7 @@ body.view-slots #game-stage { display: none !important; }
 
 .tile-media::after {
   content: "";
-  position: absolute; inset: 0; pointer-events: none;
+  position: absolute; top:0;right:0;bottom:0;left:0; pointer-events: none;
   background: linear-gradient(180deg, transparent 45%, rgba(8, 0, 20, .55) 100%);
 }
 
@@ -169,7 +169,7 @@ body.view-slots #game-stage { display: none !important; }
 .crystal-lobby-v15 { position: relative; }
 .crystal-lobby-v15 .crystal-lobby-stage { position: relative; aspect-ratio: 16 / 8; max-height: 460px; }
 @media (max-width: 800px) { .crystal-lobby-v15 .crystal-lobby-stage { aspect-ratio: 16 / 9; max-height: 240px; } }
-.crystal-lobby-fade { position: absolute; inset: 0; background: #08090b; opacity: 0; pointer-events: none; }
+.crystal-lobby-fade { position: absolute; top:0;right:0;bottom:0;left:0; background: #08090b; opacity: 0; pointer-events: none; }
 .crystal-lobby-hud { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; pointer-events: none; }
 .crystal-lobby-hud > * { pointer-events: auto; }
 .crystal-lobby-explore {
