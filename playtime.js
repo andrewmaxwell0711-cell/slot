@@ -16,23 +16,24 @@
     const total = Math.max(0, Math.floor(Number(seconds) || 0));
     const h = Math.floor(total / 3600);
     const m = Math.floor((total % 3600) / 60);
-    const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
-    if (h > 0) return m > 0 ? plural(h, "hour") + " " + plural(m, "minute") : plural(h, "hour");
-    return plural(Math.max(1, m), "minute");
+    const hours = (n) => t("pt.hours", { count: n });
+    const mins = (n) => t("pt.minutes", { count: n });
+    if (h > 0) return m > 0 ? hours(h) + " " + mins(m) : hours(h);
+    return mins(Math.max(1, m));
   }
 
   function formatNet(net) {
     const n = Math.round(Number(net) || 0);
-    const fmt = (v) => Math.abs(v).toLocaleString("en-US");
-    if (n > 0) return "This session: " + fmt(n) + " coins up.";
-    if (n < 0) return "This session: " + fmt(n) + " coins down.";
-    return "This session: even (0 coins up or down).";
+    const fmt = (v) => Math.abs(v).toLocaleString(root.CCI18N ? root.CCI18N.tag() : "en-US");
+    if (n > 0) return t("pt.net_up", { n: fmt(n) });
+    if (n < 0) return t("pt.net_down", { n: fmt(n) });
+    return t("pt.net_even");
   }
 
   function formatLocal(iso, locale) {
     const d = new Date(iso);
     if (isNaN(d.getTime())) return "";
-    return d.toLocaleString(locale, {
+    return d.toLocaleString(locale || (root.CCI18N ? root.CCI18N.tag() : undefined), {
       weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short",
     });
   }
@@ -86,7 +87,7 @@
     let data = null;
     try { data = await res.json(); } catch (e) { data = null; }
     if (!res.ok) {
-      const err = new Error((data && data.error) || "Request failed (" + res.status + ")");
+      const err = new Error((data && data.error && (root.CCI18N ? root.CCI18N.msg(data.error) : data.error)) || t("pt.request_failed", { status: res.status }));
       err.status = res.status; err.data = data;
       throw err;
     }
@@ -123,7 +124,7 @@
     text.id = "playtime-banner-text";
     const link = doc.createElement("a");
     link.href = "/responsible-play";
-    link.textContent = "Responsible play";
+    link.textContent = t("ui.responsible_play");
     b.append(text, doc.createTextNode(" "), link);
     // Just before <main>, so the app's fixed mobile header never covers it.
     const main = doc.querySelector("main.layout");
@@ -143,14 +144,14 @@
     if (state.on_break) {
       const when = formatLocal(state.break_until);
       banner.hidden = false;
-      $("playtime-banner-text").textContent = "You're on a break until " + when + ". Games, the coin shop and free bonuses are paused.";
+      $("playtime-banner-text").textContent = t("pt.on_break_banner", { when: when });
       if (sw) { sw.checked = true; sw.disabled = true; }
-      if (status) status.textContent = "On a break until " + when + ". It can't be cancelled early, but you can make it longer.";
+      if (status) status.textContent = t("pt.on_break_status", { when: when });
       if (extend) extend.hidden = false;
     } else {
       banner.hidden = true;
       if (sw) { sw.checked = false; sw.disabled = false; }
-      if (status) status.textContent = "Pause games, the coin shop and free bonuses for 24 hours or 7 days. A break cannot be cancelled early.";
+      if (status) status.textContent = t("ui.pause_games_the_coin_shop_and");
       if (extend) extend.hidden = true;
     }
     schedulePrompt();
@@ -182,7 +183,7 @@
       return;
     }
     const s = state.session || { seconds: 0, net_coins: 0 };
-    $("pt-reminder-duration").textContent = "You've been playing for " + formatDuration(s.seconds) + " this session.";
+    $("pt-reminder-duration").textContent = t("pt.reminder_duration", { duration: formatDuration(s.seconds) });
     $("pt-reminder-net").textContent = formatNet(s.net_coins);
     openModal("modal-playtime-reminder");
   }
@@ -205,15 +206,15 @@
     const end = projectedEnd(state && state.on_break ? state.break_until : null, secs, Date.now());
     const t = $("pt-confirm-text");
     if (state && state.on_break) {
-      t.textContent = "Your break will end on " + formatLocal(end) + ". It is running until " + formatLocal(state.break_until) + " now. A break can only be made longer.";
+      t.textContent = t("pt.confirm_extend", { end: formatLocal(end), until: formatLocal(state.break_until) });
     } else {
-      t.textContent = "Your break will end on " + formatLocal(end) + ".";
+      t.textContent = t("pt.confirm_start", { end: formatLocal(end) });
     }
   }
   function openConfirm(mode) {
     confirmMode = mode;
-    $("pt-confirm-title").textContent = mode === "extend" ? "Extend your break" : "Take a break";
-    $("pt-confirm-yes").textContent = mode === "extend" ? "Extend break" : "Start break";
+    $("pt-confirm-title").textContent = mode === "extend" ? t("playtime.extend_your_break") : t("ui.take_a_break");
+    $("pt-confirm-yes").textContent = mode === "extend" ? t("ui.extend_break") : t("ui.start_break");
     $("pt-confirm-error").hidden = true;
     updateConfirmText();
     openModal("modal-playtime-confirm");
@@ -227,7 +228,7 @@
       render();
     } catch (e) {
       const err = $("pt-confirm-error");
-      err.textContent = e.message || "Could not start the break.";
+      err.textContent = e.message || t("playtime.could_not_start_the_break");
       err.hidden = false;
     } finally { btn.disabled = false; }
   }
@@ -243,7 +244,7 @@
     if (Date.now() - lastNoticeAt < 4000 || isOpen("modal-playtime-onbreak")) return;
     lastNoticeAt = Date.now();
     const when = data && data.break_until ? formatLocal(data.break_until) : "";
-    $("pt-onbreak-text").textContent = "Games, the coin shop and free bonuses are paused" + (when ? " until " + when : "") + ".";
+    $("pt-onbreak-text").textContent = (when ? t("pt.paused_until", { when: when }) : t("pt.paused"));
     openModal("modal-playtime-onbreak");
   }
 
@@ -280,7 +281,7 @@
         state = await getJson("/api/playtime/settings", { reminder_minutes: Number(sel.value) });
         render();
       } catch (e) {
-        if (status) status.textContent = e.message || "Could not save that.";
+        if (status) status.textContent = e.message || t("playtime.could_not_save_that");
         refresh();
       }
     });

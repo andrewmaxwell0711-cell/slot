@@ -6,13 +6,13 @@
   function CC() { return window.CrystalCasino; }
   function num(n) {
     if (CC() && CC().moneyShort) return CC().moneyShort(n);
-    return Math.round(Number(n) || 0).toLocaleString("en-US");
+    return Math.round(Number(n) || 0).toLocaleString(window.CCI18N.tag());
   }
   function toast(msg, err) {
     if (CC() && CC().toast) CC().toast(msg, !!err);
   }
   function api(path, opts) {
-    if (!CC() || !CC().api) return Promise.reject(new Error("Casino is still loading"));
+    if (!CC() || !CC().api) return Promise.reject(new Error(t("app.casino_loading")));
     return CC().api(path, opts);
   }
 
@@ -47,22 +47,22 @@
   }
 
   function statusLabel(status) {
-    if (status === "active") return "Live";
-    if (status === "upcoming") return "Upcoming";
-    return "Ended";
+    if (status === "active") return t("events.live");
+    if (status === "upcoming") return t("events.upcoming");
+    return t("events.ended");
   }
 
   function actionHtml(ev) {
-    if (ev.claimed) return `<button type="button" class="event-claim" disabled>Claimed</button>`;
+    if (ev.claimed) return `<button type="button" class="event-claim" disabled>${t("app.claimed_2")}</button>`;
     if (ev.can_claim) {
-      return `<button type="button" class="event-claim js-event-claim" data-event-id="${esc(ev.id)}">Claim</button>`;
+      return `<button type="button" class="event-claim js-event-claim" data-event-id="${esc(ev.id)}">${t("app.claim")}</button>`;
     }
     if (ev.type === "tournament") {
-      return `<button type="button" class="event-prizes js-event-prizes">View prizes</button>`;
+      return `<button type="button" class="event-prizes js-event-prizes">${t("events.view_prizes")}</button>`;
     }
-    if (ev.status === "ended") return `<button type="button" class="event-claim" disabled>Ended</button>`;
-    if (ev.status === "upcoming") return `<button type="button" class="event-claim" disabled>Opens later</button>`;
-    if (ev.type === "challenge") return `<button type="button" class="event-claim" disabled>In progress</button>`;
+    if (ev.status === "ended") return `<button type="button" class="event-claim" disabled>${t("events.ended")}</button>`;
+    if (ev.status === "upcoming") return `<button type="button" class="event-claim" disabled>${t("events.opens_later")}</button>`;
+    if (ev.type === "challenge") return `<button type="button" class="event-claim" disabled>${t("app.in_progress")}</button>`;
     return "";
   }
 
@@ -71,7 +71,7 @@
       const target = Number(ev.target || ev.target_plays || 0);
       const plays = Number(ev.plays || 0);
       const pct = target <= 0 ? 0 : Math.max(0, Math.min(100, Math.round(plays / target * 100)));
-      return `<div class="hint">${num(plays)} / ${num(target)} plays</div>
+      return `<div class="hint">${t("events.plays", { plays: num(plays), target: num(target) })}</div>
         <div class="event-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
           <span style="width:${pct}%"></span>
         </div>`;
@@ -80,7 +80,7 @@
       const target = Number(ev.target || ev.cap_plays || 0);
       const plays = Math.min(Number(ev.plays || 0), target);
       const pct = target <= 0 ? 0 : Math.max(0, Math.min(100, Math.round(plays / target * 100)));
-      return `<div class="hint">${num(ev.bonus_coins || 0)} bonus coins · ${num(plays)} / ${num(target)} plays</div>
+      return `<div class="hint">${t("events.bonus_coins_plays", { num: num(ev.bonus_coins || 0), plays: num(plays), target: num(target) })}</div>
         <div class="event-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
           <span style="width:${pct}%"></span>
         </div>`;
@@ -92,10 +92,10 @@
     const endLabel = ev.ends_at_label || ev.ends_at || "";
     if (ev.status === "upcoming") {
       const startLabel = ev.starts_at_label || ev.starts_at || "";
-      return `Opens ${esc(startLabel)}. Ends ${esc(endLabel)}.`;
+      return t("events.opens_ends", { startLabel: esc(startLabel), endLabel: esc(endLabel) });
     }
-    if (ev.status === "ended") return `Ended ${esc(endLabel)}.`;
-    return `Ends ${esc(endLabel)}.`;
+    if (ev.status === "ended") return t("events.ended_2", { endLabel: esc(endLabel) });
+    return t("events.ends", { endLabel: esc(endLabel) });
   }
 
   function group(title, list) {
@@ -119,9 +119,9 @@
     const root = $("#events-body");
     if (!root) return;
     const legal = state.legal
-      || "Event rewards are virtual and have no cash value. Boosts never change game payouts.";
+      || t("events.event_rewards_are_virtual_and_have");
     if (state.available === false) {
-      root.innerHTML = `<div class="events-card"><p class="hint">Live events are not available on this database yet.</p></div><p class="events-legal">${esc(legal)}</p>`;
+      root.innerHTML = `<div class="events-card"><p class="hint">${t("events.live_events_are_not_available_on")}</p></div><p class="events-legal">${esc(legal)}</p>`;
       return;
     }
     const all = state.events || [];
@@ -129,9 +129,9 @@
     const upcoming = all.filter((e) => e.status === "upcoming");
     const ended = all.filter((e) => e.status === "ended");
     root.innerHTML = `
-      ${group("Live now", live) || `<div class="events-card"><h3>Live now</h3><p class="hint">No events are running right now. Upcoming times are listed below.</p></div>`}
-      ${group("Upcoming", upcoming)}
-      ${group("Recently ended", ended)}
+      ${group(t("events.live_now"), live) || `<div class="events-card"><h3>${t("events.live_now")}</h3><p class="hint">${t("events.no_events_are_running_right_now")}</p></div>`}
+      ${group(t("events.upcoming"), upcoming)}
+      ${group(t("events.recently_ended"), ended)}
       <p class="events-legal">${esc(legal)}</p>
     `;
     bind();
@@ -145,7 +145,7 @@
       btn.addEventListener("click", () => {
         const open = document.querySelector(".js-prizes");
         if (open) open.click();
-        else toast("Open Prizes from Home to see the weekend board.");
+        else toast(t("events.open_prizes_from_home_to_see"));
       });
     });
   }
@@ -159,25 +159,25 @@
       applySnap(res);
       if (res && res.error && !res.already_claimed) { toast(res.error, true); return; }
       if (res && res.already_claimed) {
-        toast("Already claimed this event prize.");
+        toast(t("events.already_claimed_this_event_prize"));
       } else if (res && res.celebrate) {
         if (CC() && CC().celebrate) {
           await CC().celebrate({
             kind: "chest",
-            title: "EVENT PRIZE",
+            title: t("events.event_prize"),
             amountAud: res.awarded || null,
-            sub: "Event reward — virtual coins, no cash value.",
-            kicker: "LIVE EVENTS",
+            sub: t("events.event_reward_virtual_coins_no_cash"),
+            kicker: t("events.live_events"),
             hold: 3200,
           });
         } else {
-          toast("Claimed " + num(res.awarded || 0) + " coins");
+          toast(t("app.claimed_coins", { n: num(res.awarded || 0) }));
         }
       }
       state = res;
       render();
     } catch (e) {
-      toast((e && e.message) || "Could not claim that prize", true);
+      toast((e && e.message) || t("events.could_not_claim_that_prize"), true);
     }
   }
 

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "classic",
+    "name": "Classic Crystal",
+    "accent": "#a56bff",
+    "price": 0,
+    "preview": "/assets/customs/classic.webp"
+  },
+  {
+    "id": "royal",
+    "name": "Royal Gold",
+    "accent": "#d5ad56",
+    "price": 50000,
+    "preview": "/assets/customs/royal.webp"
+  },
+  {
+    "id": "cyber",
+    "name": "Cyber Casino",
+    "accent": "#00c8ee",
+    "price": 100000,
+    "preview": "/assets/customs/cyber.webp"
+  },
+  {
+    "id": "dragon",
+    "name": "Imperial Dragon",
+    "accent": "#ed5555",
+    "price": 150000,
+    "preview": "/assets/customs/dragon.webp"
+  },
+  {
+    "id": "diamond",
+    "name": "Diamond Palace",
+    "accent": "#9edfff",
+    "price": null,
+    "preview": "/assets/customs/diamond.webp"
+  },
+  {
+    "id": "vintage",
+    "name": "Vintage Vegas",
+    "accent": "#f3a34a",
+    "price": 75000,
+    "preview": "/assets/customs/vintage.webp"
+  }
+]

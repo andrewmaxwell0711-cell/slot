@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="{{ html_lang }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>{{ tr("delete.title") }} — Crystal Casino</title>
+  <meta name="theme-color" content="#08090b" />
+  <meta name="description" content="{{ tr("delete.desc") }}" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    .del-card { border: 1px solid rgba(243,196,65,.35); border-radius: 14px; padding: 1rem 1.1rem; margin: 1rem 0; background: rgba(255,255,255,.03); }
+    .del-card h3 { margin-top: 0; }
+    .del-form label { display: block; margin: .7rem 0 .25rem; font-weight: 600; }
+    .del-form input[type=text], .del-form input[type=email], .del-form textarea { width: 100%; box-sizing: border-box; padding: .6rem .7rem; border-radius: 8px; border: 1px solid rgba(243,196,65,.4); background: #120a22; color: #fff; font: inherit; }
+    .del-form .del-check { display: flex; align-items: flex-start; margin: .9rem 0; font-weight: 400; }
+    .del-form .del-check input { margin: .25rem .6rem 0 0; }
+    .del-form button { margin-top: .4rem; }
+    .del-msg { padding: .7rem .9rem; border-radius: 10px; margin: 0 0 1rem; }
+    .del-msg.ok { border: 1px solid #4caf7d; background: rgba(76,175,125,.12); }
+    .del-msg.err { border: 1px solid #e06666; background: rgba(224,102,102,.12); }
+    .del-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  </style>
+</head>
+<body class="legal-page">
+  <header class="legal-top">
+    <a class="brand" href="/">
+      <img class="brand-gem" src="/assets/ui/logo.webp" width="44" height="44" alt="" />
+      <div class="brand-text">
+        <h1>Crystal Casino</h1>
+        <span class="demo-badge">{{ tr("legalpage.badge") }}</span>
+      </div>
+    </a>
+    <nav class="legal-nav">
+      <a href="/privacy">{{ tr("legalpage.nav.privacy") }}</a>
+      <a href="/terms">{{ tr("legalpage.nav.terms") }}</a>
+      <a href="/responsible-play">{{ tr("legalpage.nav.responsible") }}</a>
+      <a href="/">{{ tr("legalpage.nav.play") }}</a>
+    </nav>
+  </header>
+  <main class="legal-body">
+    <h1>{{ tr("delete.title") }}</h1>
+    {# Catalog strings below may carry fixed markup (<strong>, <a>, <code>); every value inserted into them is escaped first. #}
+    <p class="legal-updated">{{ tr("delete.app_line", developer=developer|e)|safe }}</p>
+
+    {% if message %}
+    <p class="del-msg {{ 'ok' if message_ok else 'err' }}" role="status">{{ message }}</p>
+    {% endif %}
+
+    <p>{{ tr("delete.intro") }}</p>
+
+    <h2>{{ tr("delete.h_opt1") }}</h2>
+    <div class="del-card">
+      <p>{{ tr("delete.opt1_google")|safe }}</p>
+      <p>{{ tr("delete.opt1_guest") }}</p>
+    </div>
+
+    <h2>{{ tr("delete.h_opt2") }}</h2>
+    {% if signed_in %}
+    <div class="del-card">
+      <h3>{{ tr("delete.signed_in_as", name=display_name) }}</h3>
+      <form class="del-form" method="post" action="/delete-account/confirm">
+        <input type="hidden" name="csrf" value="{{ session_csrf }}" />
+        <label class="del-check"><input type="checkbox" name="confirm" value="yes" required /> <span>{{ tr("delete.confirm_check") }}</span></label>
+        <button class="btn btn-outline btn-danger" type="submit">{{ tr("delete.delete_btn") }}</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="del-card">
+      <h3>{{ tr("delete.signed_google_q") }}</h3>
+      <p>{{ tr("delete.signin_then")|safe }}</p>
+    </div>
+    {% endif %}
+
+    <div class="del-card">
+      <h3>{{ tr("delete.h_request") }}</h3>
+      {% if requests_available %}
+      <form class="del-form" method="post" action="/delete-account/request">
+        <input type="hidden" name="csrf" value="{{ form_csrf }}" />
+        <div class="del-hp" aria-hidden="true"><label for="del-website">{{ tr("delete.hp_label") }}</label><input id="del-website" type="text" name="website" tabindex="-1" autocomplete="off" /></div>
+        <label for="del-identifier">{{ tr("delete.id_label") }}</label>
+        <input id="del-identifier" type="text" name="identifier" maxlength="120" required value="{{ identifier or '' }}" />
+        <p class="hint">{{ tr("delete.id_hint") }}</p>
+        <label for="del-email">{{ tr("delete.email_label") }}</label>
+        <input id="del-email" type="email" name="contact_email" maxlength="200" required value="{{ contact_email or '' }}" />
+        <p class="hint">{{ tr("delete.email_hint") }}</p>
+        <label for="del-note">{{ tr("delete.note_label") }}</label>
+        <textarea id="del-note" name="note" rows="3" maxlength="500">{{ note or '' }}</textarea>
+        <button class="btn btn-gold" type="submit">{{ tr("delete.send_btn") }}</button>
+      </form>
+      {% else %}
+      <p>{{ tr("delete.form_unavailable") }}</p>
+      {% endif %}
+    </div>
+
+    <h2>{{ tr("delete.h_deleted") }}</h2>
+    <ul>
+      <li>{{ tr("delete.deleted_1") }}</li>
+      <li>{{ tr("delete.deleted_2") }}</li>
+      <li>{{ tr("delete.deleted_3") }}</li>
+    </ul>
+
+    <h2>{{ tr("delete.h_kept") }}</h2>
+    <ul>
+      <li>{{ tr("delete.kept_1")|safe }}</li>
+      <li>{{ tr("delete.kept_2")|safe }}</li>
+      <li>{{ tr("delete.kept_3") }}</li>
+    </ul>
+
+    <h2>{{ tr("delete.h_time") }}</h2>
+    <ul>
+      <li>{{ tr("delete.time_1")|safe }}</li>
+      <li>{{ tr("delete.time_2")|safe }}</li>
+    </ul>
+    <p>{{ tr("delete.see_privacy")|safe }}</p>
+
+    <aside class="legal-notice" role="note">
+      <p>{{ notice }}</p>
+      <p>{{ tr("legalpage.notice_extra") }}</p>
+    </aside>
+    <p class="legal-updated legal-lang">{{ tr("legalpage.language") }}:
+      {% for code, info in locales.items() %}{% if not loop.first %} · {% endif %}{% if code == locale %}<strong>{{ info[0] }}</strong>{% else %}<a href="?lang={{ code }}" hreflang="{{ info[1] }}" lang="{{ info[1] }}">{{ info[0] }}</a>{% endif %}{% endfor %}
+    </p>
+  </main>
+</body>
+</html>

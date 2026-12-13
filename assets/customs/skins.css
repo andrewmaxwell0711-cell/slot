@@ -1,0 +1,53 @@
+/* Crystal Customs skins (from the V29.3 pack's skins.css). Cosmetic only.
+   The equipped skin comes from the server (/api/customs) and is mirrored onto
+   <html data-cabinet-skin> and <html data-table-felt> by customs.js. Nothing here changes
+   reels, odds or payouts. Chrome 83 WebView: no color-mix() outside @supports, no inset. */
+html[data-cabinet-skin]{--custom-accent:#a56bff;--custom-dark:#211338;--custom-glow:rgba(165,107,255,.35)}
+html[data-cabinet-skin=royal]{--custom-accent:#d5ad56;--custom-dark:#292116;--custom-glow:rgba(213,173,86,.35)}
+html[data-cabinet-skin=cyber]{--custom-accent:#00c8ee;--custom-dark:#082734;--custom-glow:rgba(0,200,238,.35)}
+html[data-cabinet-skin=dragon]{--custom-accent:#ed5555;--custom-dark:#390d12;--custom-glow:rgba(237,85,85,.35)}
+html[data-cabinet-skin=diamond]{--custom-accent:#9edfff;--custom-dark:#14283d;--custom-glow:rgba(158,223,255,.35)}
+html[data-cabinet-skin=vintage]{--custom-accent:#f3a34a;--custom-dark:#382018;--custom-glow:rgba(243,163,74,.35)}
+
+/* Classic is the existing look: only non-classic skins restyle the cabinet. */
+html[data-cabinet-skin]:not([data-cabinet-skin=classic]) #cabinet{
+  background:linear-gradient(145deg,var(--custom-dark),#09090d);
+  border:2px solid var(--custom-accent);
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 18px var(--custom-glow);
+}
+@supports (color:color-mix(in srgb,red 50%,transparent)){
+  html[data-cabinet-skin]:not([data-cabinet-skin=classic]) #cabinet{
+    box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 18px color-mix(in srgb,var(--custom-accent) 35%,transparent);
+  }
+}
+html[data-cabinet-skin]:not([data-cabinet-skin=classic]) #cabinet .marquee,
+html[data-cabinet-skin]:not([data-cabinet-skin=classic]) #cabinet .bezel,
+html[data-cabinet-skin]:not([data-cabinet-skin=classic]) #cabinet .reels-frame,
+html[data-cabinet-skin]:not([data-cabinet-skin=classic]) #cabinet .mw-frame{border-color:var(--custom-accent)}
+html[data-cabinet-skin]:not([data-cabinet-skin=classic]) #cabinet .marquee{
+  background:linear-gradient(180deg,var(--custom-dark),rgba(9,9,13,.92));
+}
+html[data-cabinet-skin]:not([data-cabinet-skin=classic]) #cabinet .marquee-title{color:var(--custom-accent);text-shadow:0 0 10px var(--custom-glow)}
+html[data-cabinet-skin]:not([data-cabinet-skin=classic]) #cabinet .bezel{background:linear-gradient(180deg,rgba(255,255,255,.03),var(--custom-dark))}
+html[data-cabinet-skin]:not([data-cabinet-skin=classic]) #cabinet .ways-counter strong{color:var(--custom-accent)}
+/* Low graphics: flat border, no glow (static styles only, nothing animates). */
+html[data-crystal-quality=low][data-cabinet-skin]:not([data-cabinet-skin=classic]) #cabinet{box-shadow:0 0 0 1px var(--custom-accent)!important}
+html[data-crystal-quality=low][data-cabinet-skin] #cabinet .marquee-title{text-shadow:none}
+
+/* Table felts (item type table_felt). felt_classic = the existing green felt. Card tables only;
+   the roulette layout (.rl-v6) keeps its own felt so numbers stay readable. */
+html[data-table-felt=felt_aurora] .felt-table:not(.rl-v6),
+html[data-table-felt=felt_aurora] .game-stage .felt-table:not(.rl-v6){
+  background-color:#0b1f33;
+  background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0px,transparent 1px,transparent 3px),radial-gradient(ellipse at 50% 0%,rgba(140,210,255,.22),transparent 55%),radial-gradient(ellipse at top,#1d4f73,#0d2740 70%,#06121f);
+  border-color:#f5b301;
+  box-shadow:inset 0 0 0 3px #08090b,inset 0 0 0 4px rgba(245,179,1,.5),inset 0 0 60px rgba(0,0,0,.5),0 0 0 10px #121014,0 20px 50px rgba(0,0,0,.45);
+}
+html[data-table-felt=felt_inferno] .felt-table:not(.rl-v6),
+html[data-table-felt=felt_inferno] .game-stage .felt-table:not(.rl-v6){
+  background-color:#250609;
+  background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0px,transparent 1px,transparent 3px),radial-gradient(ellipse at 50% 0%,rgba(255,140,80,.2),transparent 55%),radial-gradient(ellipse at top,#6a1418,#3a0b0f 70%,#140304);
+  border-color:#ef4444;
+  box-shadow:inset 0 0 0 3px #08090b,inset 0 0 0 4px rgba(239,68,68,.5),inset 0 0 60px rgba(0,0,0,.5),0 0 0 10px #121014,0 20px 50px rgba(0,0,0,.45);
+}
+html[data-crystal-quality=low][data-table-felt] .felt-table{box-shadow:none!important}

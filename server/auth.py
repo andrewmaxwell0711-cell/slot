@@ -562,6 +562,9 @@ def merge_guest(account_id: str, guest_player_id: str) -> dict[str, Any]:
             (dest, guest_player_id),
         )
         conn.execute("DELETE FROM trophies WHERE player_id = ?", (guest_player_id,))
+        import customs
+
+        customs.merge_rows(conn, guest_player_id, dest)  # bought/earned cosmetics follow the player
 
         # Today's missions: take the better progress / claimed flag, then drop guest rows.
         _merge_missions(conn, dest, guest_player_id)
@@ -694,6 +697,12 @@ def _delete_player_rows(conn, player_id: str) -> None:
     import leagues
 
     leagues.delete_rows(conn, player_id)
+    import albums
+
+    albums.delete_rows(conn, player_id)
+    import customs
+
+    customs.delete_rows(conn, player_id)
     conn.execute("DELETE FROM players WHERE id = ?", (player_id,))
 
 
@@ -709,6 +718,11 @@ def delete_account(account_id: str) -> None:
         conn.execute("DELETE FROM auth_sessions WHERE account_id = ?", (account_id,))
         conn.execute("DELETE FROM guest_merges WHERE account_id = ?", (account_id,))
         conn.execute("DELETE FROM accounts WHERE id = ?", (account_id,))
+        import account_deletion
+
+        # Keep purchase records for tax/refund law, detached from the player. Also fixes deletion
+        # failing with a foreign-key error when the player had Google Play purchases.
+        account_deletion.detach_purchase_records(conn, player_id)
         _delete_player_rows(conn, player_id)
 
 

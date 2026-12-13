@@ -15,7 +15,7 @@ mkdirSync(out, { recursive: true });
 
 const files = readdirSync(root).filter((f) => f === "index.html" || f === "fx.css" || f === "styles.css" || f === "manifest.webmanifest" || (f.endsWith(".js") && f !== "sw.js"));
 for (const f of files) cpSync(join(root, f), join(out, f));
-for (const d of ["css", "assets"]) {
+for (const d of ["css", "assets", "i18n"]) { // i18n/: string catalogs fetched by i18n.js (/i18n/<code>.json)
   if (!existsSync(join(root, d))) continue;
   cpSync(join(root, d), join(out, d), {
     recursive: true,

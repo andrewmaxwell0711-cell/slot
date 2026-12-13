@@ -142,7 +142,7 @@ export function chipGraphic(value, colour = "#141414") {
         ctx.font = "bold 22px Georgia";
         ctx.fillText("CRYSTAL CASINO", cx, cy - 70);
         ctx.font = "bold 24px Georgia";
-        ctx.fillText("COINS", cx, cy + 75);
+        ctx.fillText((window.t ? window.t("ui.coins") : "COINS"), cx, cy + 75);
         return image.toDataURL("image/png");
     });
 }
