@@ -28,6 +28,7 @@ jobs:
       - run: npm run test:android
       - run: python3 -m unittest discover -s tests -p test_play_verification_unit.py -v
       - run: python3 -m unittest discover -s tests -p test_game_economy_unit.py -v
+      - run: python3 -m unittest discover -s tests -p test_ledger_integrity_unit.py -v
       - run: npx cap sync android
       - run: bash gradlew assembleDebug
         working-directory: android
