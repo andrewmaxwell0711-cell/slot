@@ -62,8 +62,7 @@ jobs:
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -F com.crystalcasino.app
             adb logcat -d -b crash > android-crash.log
             if grep -F 'Process: com.crystalcasino.app' android-crash.log; then exit 1; fi
-            timeout 15s adb shell dumpsys meminfo com.crystalcasino.app > android-memory.txt || echo 'Memory diagnostics unavailable' >> android-memory.txt
-            timeout 15s adb shell dumpsys gfxinfo com.crystalcasino.app > android-graphics.txt || echo 'Graphics diagnostics unavailable' >> android-graphics.txt
+            sleep 15
             adb shell pidof com.crystalcasino.app
             adb logcat -d -b crash > android-crash.log
             if grep -F 'Process: com.crystalcasino.app' android-crash.log; then exit 1; fi
@@ -80,8 +79,6 @@ jobs:
           path: |
             android-crash.log
             android-startup.txt
-            android-memory.txt
-            android-graphics.txt
             android-asset-sizes.txt
             android-live-logcat.txt
             android-host.txt
