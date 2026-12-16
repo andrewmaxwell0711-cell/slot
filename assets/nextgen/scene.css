@@ -1,1 +1,13 @@
 #lobby{position:relative;isolation:isolate}.nextgen-scene{position:absolute;inset:0 0 auto;width:100%;height: min(340px,55vh);z-index:-1;pointer-events:none;border-radius:16px;opacity:.85}#lobby[hidden] .nextgen-scene{display:none}@media(prefers-reduced-motion:reduce){.nextgen-scene{opacity:.65}}
+/* V52: static architectural art, no outcome or navigation changes. */
+#lobby > .lobby-head{position:relative;isolation:isolate;overflow:hidden;min-height:180px;padding:clamp(16px,3vw,36px);align-items:flex-end;flex-wrap:wrap;border:1px solid #9d7849;border-radius:22px;background:#14111e;box-shadow:0 16px 40px #0006;color:#fff5dc}
+#lobby > .lobby-head::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#090910e8,#09091070),url("./hall.svg") center/cover no-repeat;pointer-events:none}
+#lobby > .lobby-head h2{font-size:clamp(1.65rem,4vw,2.8rem);letter-spacing:.04em;color:#fff0ce}
+#lobby > .lobby-head .hint{color:#e5ddce;max-width:42ch}
+#lobby .lobby-tile{border-color:#a98a59;background:linear-gradient(150deg,#272131,#100e17);box-shadow:0 8px 20px #0005}
+#lobby .tile-copy{border-top:1px solid #a98a5966;padding:12px}
+#lobby .tile-copy p{color:#d9d3e0}
+#lobby a:focus-visible,#lobby button:focus-visible{outline:3px solid #fff0b8;outline-offset:3px}
+#lobby .tile-shine{animation:none}
+@media(max-width:600px){#lobby > .lobby-head{min-height:140px;padding:16px}#lobby .lobby-head-actions{justify-content:flex-start}#lobby .tile-copy{padding:9px}}
+@media(prefers-reduced-motion:reduce){#lobby .lobby-tile{transition:none;transform:none}}
