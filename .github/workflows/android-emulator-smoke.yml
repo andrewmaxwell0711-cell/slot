@@ -39,6 +39,9 @@ jobs:
           du -sh dist
           du -ah dist | sort -rh | head -30 > android-asset-sizes.txt
           cat android-asset-sizes.txt
+      - name: Stop Gradle daemons before emulator
+        working-directory: android
+        run: bash gradlew --stop
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -58,12 +61,18 @@ jobs:
             adb shell am start -W -n com.crystalcasino.app/.MainActivity > android-startup.txt
             cat android-startup.txt
             sleep 15
-            adb shell pidof com.crystalcasino.app
+            free -m >> android-runtime-host.txt
+            ps -eo pid,rss,comm --sort=-rss | head -20 >> android-runtime-host.txt
+            timeout 10s adb get-state || { echo 'ADB transport unavailable'; exit 1; }
+            timeout 10s adb shell pidof com.crystalcasino.app
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -F com.crystalcasino.app
             adb logcat -d -b crash > android-crash.log
             if grep -F 'Process: com.crystalcasino.app' android-crash.log; then exit 1; fi
             sleep 15
-            adb shell pidof com.crystalcasino.app
+            free -m >> android-runtime-host.txt
+            ps -eo pid,rss,comm --sort=-rss | head -20 >> android-runtime-host.txt
+            timeout 10s adb get-state || { echo 'ADB transport unavailable'; exit 1; }
+            timeout 10s adb shell pidof com.crystalcasino.app
             adb logcat -d -b crash > android-crash.log
             if grep -F 'Process: com.crystalcasino.app' android-crash.log; then exit 1; fi
       - name: Capture host diagnostics
@@ -82,4 +91,5 @@ jobs:
             android-asset-sizes.txt
             android-live-logcat.txt
             android-host.txt
+            android-runtime-host.txt
           if-no-files-found: ignore
