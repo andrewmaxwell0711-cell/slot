@@ -1,7 +1,7 @@
 name: Android debug APK
 on:
   push:
-    branches: [release/android-v28]
+    branches: [release/android-v28, nextgen/v51-v60]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,7 @@ jobs:
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - run: npm install
       - run: npm run test:android
+      - run: node --test tests/nextgen-scene.test.mjs
       - run: python3 -m unittest discover -s tests -p test_customs_unit.py -v
       - run: npx cap sync android
       - run: bash gradlew assembleDebug
