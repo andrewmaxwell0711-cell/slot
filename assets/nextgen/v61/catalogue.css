@@ -1,0 +1,22 @@
+/* V61 navigation uses a static, legible panel; no new animation or engagement ranking. */
+#v61-catalogue {
+  display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;
+  align-items:end; gap:12px; margin:0 0 18px; padding:16px;
+  border:1px solid #8b754c; border-radius:16px; background:#15121e; color:#fff5e2;
+}
+#v61-catalogue label {display:block;font-weight:650;font-size:.88rem;margin:0 0 6px;color:#e6d7ba}
+#v61-catalogue input,#v61-catalogue select,#v61-clear {
+  box-sizing:border-box; width:100%; min-width:0; min-height:46px; padding:10px 12px;
+  border:1px solid #8b754c; border-radius:9px; color:#fff5e2; background:#211d2e; font:inherit;
+}
+#v61-catalogue input::placeholder {color:#c4bbd0;opacity:1}
+#v61-clear {width:auto;cursor:pointer;background:#3a2e1d}
+#v61-clear:disabled {opacity:.6;cursor:default}
+#v61-catalogue :focus {outline:3px solid #f7d784;outline-offset:2px}
+#v61-count {margin:0;grid-column:1/-1;color:#d8cda9;font-size:.85rem}
+#v61-empty {margin:0 0 16px;padding:16px;border:1px solid #8b754c;border-radius:12px;background:#15121e;color:#fff5e2}
+#v61-empty[hidden],#lobby-grid .lobby-cat[hidden],#lobby-grid .lobby-tile[hidden],#lobby-grid .recent-row[hidden] {display:none!important}
+@media(max-width:600px) {
+  #v61-catalogue {grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px}
+  #v61-catalogue .v61-search-field {grid-column:1/-1}
+}

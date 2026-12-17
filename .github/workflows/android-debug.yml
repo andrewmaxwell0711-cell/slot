@@ -1,7 +1,7 @@
 name: Android debug APK
 on:
   push:
-    branches: [release/android-v28, nextgen/v51-v60]
+    branches: [release/android-v28, nextgen/v51-v60, nextgen/v61-v70]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - run: npm install
       - run: npm run test:android
-      - run: node --test tests/nextgen-scene.test.mjs tests/nextgen-reels.test.mjs tests/nextgen-tables.test.mjs
+      - run: node --test tests/nextgen-scene.test.mjs tests/nextgen-reels.test.mjs tests/nextgen-tables.test.mjs tests/nextgen-catalogue.test.mjs
       - name: Idle render budget
         run: |
           npm install --no-save playwright-core@1

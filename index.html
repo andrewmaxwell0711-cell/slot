@@ -95,6 +95,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   </noscript>
 <link rel="stylesheet" href="/assets/customs/skins.css?v=29.13">
 <link rel="stylesheet" href="/assets/nextgen/scene.css" />
+<link rel="stylesheet" href="/assets/nextgen/v61/catalogue.css" />
 <link rel="stylesheet" href="/assets/nextgen/reels/reels.css" />
   <link rel="stylesheet" href="/assets/nextgen/tables/tables.css" />
 </head>
@@ -539,6 +540,26 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
       </div>
     </div>
     <div class="lobby-3d-slot" id="lobby-3d" hidden></div>
+    <form id="v61-catalogue" role="search" aria-label="Game catalogue">
+      <div class="v61-search-field">
+        <label for="v61-search">Find a game</label>
+        <input id="v61-search" type="search" placeholder="Search titles or features" autocomplete="off" aria-controls="lobby-grid" />
+      </div>
+      <div>
+        <label for="v61-category">Category</label>
+        <select id="v61-category" aria-controls="lobby-grid">
+          <option value="">All games</option>
+          <option>Next-Gen Slots</option>
+          <option>Slots</option>
+          <option>Table Games</option>
+          <option>Card Games</option>
+          <option>Instant/Mini</option>
+        </select>
+      </div>
+      <button type="button" id="v61-clear" disabled>Clear filters</button>
+      <p id="v61-count" role="status" aria-live="polite"></p>
+    </form>
+    <p id="v61-empty" hidden>No games match. Try another title or clear the filters.</p>
     <div class="lobby-cats" id="lobby-grid">
       <div class="lobby-skel" aria-hidden="true">
         <div class="skel-title"></div>
@@ -1130,6 +1151,7 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
   </script>
 <script defer src="/assets/customs/shop.js?v=29.13"></script>
 <script type="module" src="/assets/nextgen/scene.mjs"></script>
+<script type="module" src="/assets/nextgen/v61/catalogue.mjs"></script>
 <script type="module" src="/assets/nextgen/reels/app.mjs"></script>
   <script type="module" src="/assets/nextgen/tables/tables.mjs"></script>
 </body>

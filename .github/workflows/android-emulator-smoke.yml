@@ -1,13 +1,13 @@
 name: Android emulator smoke test
 on:
   push:
-    branches: [release/android-v28, nextgen/v51-v60]
+    branches: [release/android-v28, nextgen/v51-v60, nextgen/v61-v70]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   smoke:
-    if: github.ref == 'refs/heads/release/android-v28' || github.ref == 'refs/heads/nextgen/v51-v60'
+    if: github.ref == 'refs/heads/release/android-v28' || github.ref == 'refs/heads/nextgen/v51-v60' || github.ref == 'refs/heads/nextgen/v61-v70'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:

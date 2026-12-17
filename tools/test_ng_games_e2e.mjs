@@ -37,6 +37,22 @@ for (const vp of VIEWPORTS) {
   const tiles = await page.$$eval(".lobby-tile[data-game]", (els) => els.map((e) => e.dataset.game));
   check(GAMES.every((g) => tiles.includes(g)), `${vp.name}: lobby lists all five next-gen games`);
   if (vp.name === "phone") await page.screenshot({ path: `${out}/lobby-${vp.name}.png` });
+  // V61: filter real lobby links without changing their navigation, stake, or server state.
+  if (await page.$("#v61-catalogue")) {
+    const select = "#v61-category", search = "#v61-search";
+    const shown = () => page.$eval("#lobby-grid .lobby-cat .lobby-tile[data-game]:not([hidden])", els => els.map(e=>e.dataset.game));
+    await page.fill(search,"pharaoh");
+    await page.selectOption(select,"Next-Gen Slots");
+    await page.waitForFunction(() => document.querySelector("#v61-count").textContent.startsWith("1 of "));
+    check((await shown()).join(",") === "pharaohfortune", `${vp.name}: combined lobby filters select the right original route`);
+    await page.fill(search,"not-a-game-xyz");
+    check(await page.locator("#v61-empty").isVisible(), `${vp.name}: catalogue empty state`);
+    await page.click("#v61-clear");
+    check((await shown()).length === new Set(tiles).size, `${vp.name}: clear restores full catalogue`);
+    check(await page.$eval(search, e => e === document.activeElement), `${vp.name}: clear returns keyboard focus`);
+    const toolbar = await page.$eval("#v61-catalogue", e => ({ width:e.clientWidth, scroll:e.scrollWidth }));
+    check(toolbar.scroll <= toolbar.width + 2, `${vp.name}: catalogue controls fit viewport`);
+  }
   for (const gid of GAMES) {
     await page.evaluate((g) => { location.hash = "#/" + g; }, gid);
     await page.waitForSelector(`#ng-stage[data-game="${gid}"] .ng-canvas`, { timeout: 8000 });
