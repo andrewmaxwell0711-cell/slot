@@ -38,7 +38,8 @@ for (const vp of VIEWPORTS) {
   check(GAMES.every((g) => tiles.includes(g)), `${vp.name}: lobby lists all five next-gen games`);
   if (vp.name === "phone") await page.screenshot({ path: `${out}/lobby-${vp.name}.png` });
   // V61: filter real lobby links without changing their navigation, stake, or server state.
-  if (await page.$("#v61-catalogue")) {
+  {
+    check(!!(await page.$("#v61-catalogue")), `${vp.name}: catalogue exists`);
     const select = "#v61-category", search = "#v61-search";
     const shown = () => page.$eval("#lobby-grid .lobby-cat .lobby-tile[data-game]:not([hidden])", els => els.map(e=>e.dataset.game));
     await page.fill(search,"pharaoh");
