@@ -36,7 +36,8 @@ the files listed under "In progress".
 | V53-V57 client (games, lobby tiles) | Done, CI green (APK job runs the browser e2e against the real Flask server) | 1d9ddca; tools/test_ng_games_e2e.mjs |
 | V58 animation engine | Canvas2D reel engine: dynamic resolution, low/medium/high/ultra budgets, idle stop, pause/resume | engine.mjs; tests/nextgen-reels.test.mjs |
 | V59 audio engine | Synthesised per-game identities; silence on loss; ambience suspended when hidden/paused | audio.mjs |
-| V60 consolidation | In progress: presets incl. Ultra, battery saver, network recovery, version 60.0.0 done | 42d25ac, d5eec1b |
+| V60 consolidation | Presets incl. Ultra, battery saver, network recovery, version 60.0.0, settings copy, gated release workflow | 42d25ac, d5eec1b, 9af5b8e |
+| Phase 3 table games | Own painted felt, rail and room for all 11 table/instant games; printed rules checked against the server; roulette standing-player camera | edb399d, 880f935 |
 
 ### V52.3 — second emulator cause (infrastructure)
 Run https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49985035844 (1d9ddca) failed with `adb shell` unresponsive while the app was running (launched in 3.1 s,
@@ -52,6 +53,10 @@ cache is dropped before boot. All checks are unchanged.
 | d0b81a3 | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49985886735 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49985886743 success |
 | d5eec1b | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49986539893 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49986539963 success |
 | a00792b | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49987360929 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49987360868 success |
+| edb399d | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49997886292 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49997886277 failure (desktop roulette readiness) |
+| 9af5b8e | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49999099252 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49999099213 failure (same) |
+| 880f935 | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50000575037 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50000575022 success |
+| 770275c | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50000694111 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50000694101 success |
 
 ### V60 so far
 - Ultra preset honoured by reel games (settings.js `resolveGraphics`); battery saver when not charging and <= 20%.
@@ -61,9 +66,20 @@ cache is dropped before boot. All checks are unchanged.
 - Android versionName 60.0.0 / versionCode 60. V50 (release/android-v28) is versionCode 3, so V60 installs over V50;
   going back to V50 on a device needs an uninstall (Android refuses downgrades).
 
-In progress (Claude Code): assets/nextgen/reels/*, server/reelgames.py, casino.js (TILES/router ng view),
-index.html, assets/v23/quality.css, tools/test_*.mjs, .github/workflows/android-{debug,emulator-smoke}.yml.
-Not touched: release/android-v28, android-release.yml (signed AAB needs the Play keystore secrets and runs only from
-the release branch or internal-v33-* tags).
-Next: emulator repeat runs; Settings screen copy for Ultra/battery saver; Phase 3 table-game polish
-(roulette, blackjack, baccarat, keno); V60 release notes and GitHub release once verified.
+### Phase 3 and roulette
+- assets/nextgen/tables/: per-game felt (printed rules), rail and room, painted once, no animation.
+  tests/nextgen-tables.test.mjs checks every printed rule against side.catalogue(); tools/test_tables_e2e.mjs
+  checks all 11 games on phone and desktop (THREE_DIR / CPU_THROTTLE options for local runs).
+- Roulette (user request): idle camera from a standing player's eye line (48 deg), lacquered pockets, PBR Neutral
+  tone mapping (ACES turned reds salmon), tilted SVG fallback wheel.
+- CI runs 49997886277 and 49999099213 failed one check (desktop roulette environment not ready in 8 s while the
+  real 3D wheel compiled shaders on the runner); 880f935 paints the room synchronously on open.
+
+### Release
+.github/workflows/nextgen-release.yml publishes a debug-signed pre-release for a v60.* tag only when the tagged
+commit is on nextgen/v51-v60 and both the APK and emulator workflows passed for it. Notes: docs/v60/RELEASE_NOTES.md.
+
+In progress (Claude Code): assets/nextgen/*, assets/graphics/{cinematicCamera,roulette3d,ultraRenderer}.js,
+server/reelgames.py, casino.js (router hooks), index.html, assets/v23/quality.css, tools/test_*.mjs, workflows.
+Not touched: release/android-v28, android-release.yml.
+Next: tag v60.0.0 once 880f935+ is green in both workflows; then lobby entrance polish.
