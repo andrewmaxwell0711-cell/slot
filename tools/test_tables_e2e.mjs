@@ -26,6 +26,8 @@ for (const vp of VIEWPORTS) {
     localStorage.setItem("crystal-casino-tutorial-v1", JSON.stringify({ status: "skipped" }));
   });
   const page = await ctx.newPage();
+  // CPU_THROTTLE=6 reproduces a slow CI runner or phone (Chromium DevTools CPU throttling).
+  if (process.env.CPU_THROTTLE) { const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.CPU_THROTTLE) }); }
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_TUNNEL|net::/.test(m.text())) errors.push(m.text()); });
@@ -34,7 +36,7 @@ for (const vp of VIEWPORTS) {
   const skip = async () => { for (const s of ["#tutorial:not([hidden]) #tut-skip"]) { const b = await page.$(s); if (b && await b.isVisible()) await b.click(); } };
   await skip();
   const serverCoins = () => page.evaluate(async () => (await (await fetch("/api/balance", { credentials: "same-origin" })).json()).coins);
-  const looks = new Set();
+  const looks = new Set(), rooms = new Set();
   for (const id of TABLES) {
     await page.evaluate((g) => { location.hash = "#/" + g; }, id);
     const ready = await page.waitForFunction((g) => document.getElementById("game-stage").dataset.tableReady === g, id, { timeout: 8000 }).then(() => true).catch(() => false);
@@ -44,7 +46,7 @@ for (const vp of VIEWPORTS) {
       const f = s.querySelector(".felt-table:not(.rl-table)");
       return { room: cs.getPropertyValue("--tbl-room").trim(), felt: f ? getComputedStyle(f).backgroundImage : "", rail: cs.getPropertyValue("--tbl-rail-a").trim() };
     });
-    check(/^url\(/.test(look.room), `${vp.name}/${id}: painted room backdrop`);
+    check(/^url\(/.test(look.room), `${vp.name}/${id}: painted room backdrop`); rooms.add(look.room);
     if (id !== "roulette") { check(/^url\(/.test(look.felt), `${vp.name}/${id}: painted felt`); looks.add(look.felt); }
     if (PLAY[id]) {
       await skip();
@@ -60,6 +62,7 @@ for (const vp of VIEWPORTS) {
     }
     await page.screenshot({ path: `${out}/${id}-${vp.name}.png` });
   }
+  check(rooms.size === TABLES.length, `${vp.name}: every room is its own (${rooms.size}), none left over from the previous table`);
   check(looks.size === TABLES.length - 1, `${vp.name}: every felt is distinct (${looks.size})`);
   // Idle cost: at Low the table environment must not start any frame loop or infinite animation of its own.
   await page.evaluate(() => { document.documentElement.dataset.crystalQuality = "low"; location.hash = "#/war"; });

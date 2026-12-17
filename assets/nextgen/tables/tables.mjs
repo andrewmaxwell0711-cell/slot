@@ -259,9 +259,13 @@ async function bitmapUrl(key, paint) {
 }
 const bucket = (n) => Math.max(64, Math.ceil(n / 64) * 64);
 
-let current = null, ro = null, pending = 0;
+let current = null, ro = null, gen = 0, seq = 0, appliedRoom = 0, appliedFelt = 0;
+// A table switch (gen) cancels older paints. Resize repaints of the same table never cancel each other:
+// each result is applied if it is newer than what is already shown, so a layout that keeps moving
+// (the 3D roulette wheel loading) still gets its environment.
 async function dress(stageEl, id) {
-  const token = ++pending;
+  const myGen = gen, mySeq = ++seq;
+  const live = () => myGen === gen && current === id;
   const t = TABLES[id];
   const [r0, r1, r2] = railColours(id);
   stageEl.style.setProperty("--tbl-rail-a", r0); stageEl.style.setProperty("--tbl-rail-b", r1); stageEl.style.setProperty("--tbl-rail-hi", r2);
@@ -269,27 +273,33 @@ async function dress(stageEl, id) {
   const dpr = Math.min(2, window.devicePixelRatio || 1) * q;
   const vw = bucket(innerWidth * Math.min(1, q)), vh = bucket(innerHeight * Math.min(1, q));
   const room = await bitmapUrl(`room:${id}:${vw}x${vh}`, (c) => paintRoom(c, id, vw, vh));
-  if (token !== pending) return;
-  stageEl.style.setProperty("--tbl-room", `url("${room}")`);
+  if (!live()) return;
+  if (mySeq > appliedRoom) { appliedRoom = mySeq; stageEl.style.setProperty("--tbl-room", `url("${room}")`); }
   const felt = stageEl.querySelector(".felt-table");
   if (t.felt && felt) {
     const r = felt.getBoundingClientRect();
     const fw = bucket(Math.min(1600, r.width * dpr)), fh = bucket(Math.min(1800, Math.max(r.height, 360) * dpr));
     const url = await bitmapUrl(`felt:${id}:${fw}x${fh}`, (c) => paintFelt(c, id, fw, fh));
-    if (token !== pending) return;
-    stageEl.style.setProperty("--tbl-felt", `url("${url}")`);
+    if (!live()) return;
+    if (mySeq > appliedFelt) { appliedFelt = mySeq; stageEl.style.setProperty("--tbl-felt", `url("${url}")`); }
   } else stageEl.style.removeProperty("--tbl-felt");
   stageEl.dataset.tableReady = id;
 }
 
+const VARS = ["--tbl-room", "--tbl-felt", "--tbl-rail-a", "--tbl-rail-b", "--tbl-rail-hi"];
 export function open(path) {
   const stageEl = document.getElementById("game-stage");
   const id = tableFor(path);
   if (!stageEl) return;
   if (!id) { close(); return; }
+  if (current !== id) {
+    // Never show the previous game's room or felt while this one paints.
+    gen++; appliedRoom = appliedFelt = 0;
+    VARS.forEach((p) => stageEl.style.removeProperty(p));
+    delete stageEl.dataset.tableReady;
+  }
   current = id;
   stageEl.dataset.table = id;
-  delete stageEl.dataset.tableReady;
   // The game paints its felt synchronously after routing; dress on the next frame so it exists.
   requestAnimationFrame(() => { if (current === id) dress(stageEl, id); });
   if (!ro && "ResizeObserver" in window) {
@@ -305,10 +315,10 @@ export function open(path) {
 
 export function close() {
   const stageEl = document.getElementById("game-stage");
-  current = null; pending++;
+  current = null; gen++; appliedRoom = appliedFelt = 0;
   if (!stageEl) return;
   delete stageEl.dataset.table; delete stageEl.dataset.tableReady;
-  ["--tbl-room", "--tbl-felt", "--tbl-rail-a", "--tbl-rail-b", "--tbl-rail-hi"].forEach((p) => stageEl.style.removeProperty(p));
+  VARS.forEach((p) => stageEl.style.removeProperty(p));
 }
 
 export const stats = () => ({ table: current, bitmaps: urls.size });
