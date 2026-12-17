@@ -6,6 +6,7 @@ set +e
 echo "::group::Smoke failure diagnostics"
 echo "--- host memory"; free -m
 echo "--- host top"; top -b -n 1 | head -20
+echo "--- host io (vmstat 1 3)"; vmstat 1 3 || true
 echo "--- guest meminfo at first check"; head -8 android-meminfo-1.txt 2>/dev/null
 echo "--- guest cpuinfo at first check"; head -25 android-cpuinfo-1.txt 2>/dev/null
 echo "--- logcat: kills, low memory, ANR, crashes, WebView renderer"
