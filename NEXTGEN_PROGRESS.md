@@ -82,4 +82,9 @@ commit is on nextgen/v51-v60 and both the APK and emulator workflows passed for 
 In progress (Claude Code): assets/nextgen/*, assets/graphics/{cinematicCamera,roulette3d,ultraRenderer}.js,
 server/reelgames.py, casino.js (router hooks), index.html, assets/v23/quality.css, tools/test_*.mjs, workflows.
 Not touched: release/android-v28, android-release.yml.
-Next: tag v60.0.0 once 880f935+ is green in both workflows; then lobby entrance polish.
+RELEASED: v60.0.0 at 9cc1871 (on nextgen/v51-v60; APK+e2e and emulator smoke green for that commit).
+https://github.com/andrewmaxwell0711-cell/slot/releases/tag/v60.0.0 — files attached by release run
+https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50173991680 (the release itself was created in the
+GitHub app). APK sha256 07b8ccfb9803676cdf2ecbf6f5a150c16ae69fcaf8de2b9deeb5323363cd2f71.
+release/android-v28 still at 64ce03b (V50). Branch release/v60 only triggers the release workflow.
+Next: lobby entrance polish (V52 list).
