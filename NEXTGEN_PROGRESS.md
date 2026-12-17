@@ -31,7 +31,7 @@ the files listed under "In progress".
 
 | Milestone | State | Evidence |
 |---|---|---|
-| V52 emulator blocker | Fixed (two causes), CI green on d0b81a3; further repeat runs being recorded below | V52.1 section above; V52.3 below |
+| V52 emulator blocker | Fixed (two causes); emulator smoke green 3 runs in a row (d0b81a3, d5eec1b, a00792b) | V52.1 section above; V52.3 below |
 | V53-V57 server maths | Done, tested | 5dbbb18; tests/test_reelgames_unit.py (18 tests, all 46,656 Reactor X height configs) |
 | V53-V57 client (games, lobby tiles) | Done, CI green (APK job runs the browser e2e against the real Flask server) | 1d9ddca; tools/test_ng_games_e2e.mjs |
 | V58 animation engine | Canvas2D reel engine: dynamic resolution, low/medium/high/ultra budgets, idle stop, pause/resume | engine.mjs; tests/nextgen-reels.test.mjs |
@@ -51,6 +51,7 @@ cache is dropped before boot. All checks are unchanged.
 | 1d9ddca | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49985035844 failure (V52.3 cause) | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49985035993 success |
 | d0b81a3 | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49985886735 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49985886743 success |
 | d5eec1b | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49986539893 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49986539963 success |
+| a00792b | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49987360929 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49987360868 success |
 
 ### V60 so far
 - Ultra preset honoured by reel games (settings.js `resolveGraphics`); battery saver when not charging and <= 20%.
