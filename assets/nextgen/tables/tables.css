@@ -1,0 +1,55 @@
+/* V60 Phase 3: per-game table environments. Variables are set by assets/nextgen/tables/tables.mjs.
+   Static only: no animation, so an idle table draws no frames. Plain selectors (WebView 83 has no :is()). */
+
+#game-stage[data-table-ready]::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--tbl-room) center top / cover no-repeat, #050505;
+}
+
+/* Painted felt replaces the shared green cloth; the rail is the game's own material. */
+#game-stage[data-table-ready] .felt-table:not(.rl-table) {
+  background-color: transparent;
+  background-image: var(--tbl-felt);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  border: 0;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .06),
+    inset 0 0 60px rgba(0, 0, 0, .45),
+    0 0 0 6px var(--tbl-rail-b),
+    0 0 0 9px var(--tbl-rail-a),
+    0 0 0 10px var(--tbl-rail-hi),
+    0 22px 44px rgba(0, 0, 0, .55);
+}
+#game-stage[data-table-ready] .stage-head h2 { color: var(--tbl-rail-hi); letter-spacing: .14em; }
+#game-stage[data-table-ready] .bet-circle { border-color: var(--tbl-rail-hi); }
+
+/* Rail materials that read as more than a colour. */
+#game-stage[data-table="blackjack"] .felt-table,
+#game-stage[data-table="threecard"] .felt-table {
+  border-radius: 40% 40% 22px 22px / 22% 22% 22px 22px;  /* kidney-shaped card table */
+}
+#game-stage[data-table="baccarat"] .felt-table { border-radius: 28px 28px 120px 120px / 28px 28px 60px 60px; }
+#game-stage[data-table="videopoker"] .felt-table {
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 2px rgba(150, 200, 255, .25), inset 0 0 50px rgba(40, 120, 255, .18),
+    0 0 0 8px #1a2438, 0 0 0 10px #8fb3e6, 0 0 0 11px #e6f2ff, 0 24px 48px rgba(0, 0, 0, .6);
+}
+#game-stage[data-table="keno"] .felt-table,
+#game-stage[data-table="mines"] .felt-table,
+#game-stage[data-table="scratch"] .felt-table { border-radius: 18px; }
+
+/* Low preset: keep the identity (colours, printed felt) but drop the layered shadows. */
+html[data-crystal-quality="low"] #game-stage[data-table-ready] .felt-table:not(.rl-table) {
+  box-shadow: 0 0 0 6px var(--tbl-rail-b), 0 0 0 8px var(--tbl-rail-hi);
+}
+
+@media (max-width: 720px) {
+  #game-stage[data-table="blackjack"] .felt-table,
+  #game-stage[data-table="threecard"] .felt-table { border-radius: 28% 28% 18px 18px / 10% 10% 18px 18px; }
+}
+
+@media (forced-colors: active) {
+  #game-stage[data-table-ready]::before { display: none; }
+  #game-stage[data-table-ready] .felt-table:not(.rl-table) { background-image: none; }
+}

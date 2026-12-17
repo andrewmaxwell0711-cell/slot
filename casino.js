@@ -162,6 +162,7 @@
     if (eventsPage) eventsPage.hidden = view !== "events";
     if (view === "ng") NG.open(path.replace(/^\//, ""));
     else if (NG) NG.close();
+    if (window.CrystalTables) { if (view === "table") window.CrystalTables.open(path); else window.CrystalTables.close(); }
 
     $$(".view-nav button").forEach((b) => {
       const r = b.dataset.route || b.dataset.view;

@@ -27,7 +27,7 @@ jobs:
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - run: npm install
       - run: npm run test:android
-      - run: node --test tests/nextgen-scene.test.mjs tests/nextgen-reels.test.mjs
+      - run: node --test tests/nextgen-scene.test.mjs tests/nextgen-reels.test.mjs tests/nextgen-tables.test.mjs
       - name: Idle render budget
         run: |
           npm install --no-save playwright-core@1
@@ -38,6 +38,7 @@ jobs:
           (cd server && PORT=8799 python3 app.py > ../ng-server.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8799/ >/dev/null && break; sleep 1; done
           BASE=http://127.0.0.1:8799 CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_ng_games_e2e.mjs ng-screens
+          BASE=http://127.0.0.1:8799 CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_tables_e2e.mjs ng-screens/tables
       - uses: actions/upload-artifact@v4
         if: always()
         with:
