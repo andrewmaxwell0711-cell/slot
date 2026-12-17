@@ -26,6 +26,10 @@ jobs:
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - run: npm install
       - run: npm run test:android
+      - name: Idle render budget (Low preset must not keep the WebView redrawing)
+        run: |
+          npm install --no-save playwright-core@1
+          CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_idle_render.mjs
       - run: python3 -m unittest discover -s tests -p test_play_verification_unit.py -v
       - run: python3 -m unittest discover -s tests -p test_game_economy_unit.py -v
       - run: python3 -m unittest discover -s tests -p test_ledger_integrity_unit.py -v
@@ -60,6 +64,8 @@ jobs:
             adb logcat -v threadtime > android-live-logcat.txt 2>&1 &
             adb shell am start -W -n com.crystalcasino.app/.MainActivity > android-startup.txt
             cat android-startup.txt
+            timeout 20s adb shell dumpsys cpuinfo > android-cpuinfo-1.txt || echo 'cpuinfo unavailable' >> android-cpuinfo-1.txt
+            timeout 20s adb exec-out screencap -p > android-screen-1.png || echo 'screencap unavailable'
             sleep 15
             free -m >> android-runtime-host.txt
             ps -eo pid,rss,comm --sort=-rss | head -20 >> android-runtime-host.txt
@@ -75,6 +81,8 @@ jobs:
             timeout 10s adb shell pidof com.crystalcasino.app
             adb logcat -d -b crash > android-crash.log
             if grep -F 'Process: com.crystalcasino.app' android-crash.log; then exit 1; fi
+            timeout 20s adb shell top -b -n 1 -m 15 > android-top.txt || echo 'top unavailable' >> android-top.txt
+            timeout 20s adb exec-out screencap -p > android-screen-2.png || echo 'screencap unavailable'
       - name: Capture host diagnostics
         if: always()
         run: |
@@ -92,4 +100,7 @@ jobs:
             android-live-logcat.txt
             android-host.txt
             android-runtime-host.txt
+            android-cpuinfo-1.txt
+            android-top.txt
+            android-screen-*.png
           if-no-files-found: ignore

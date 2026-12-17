@@ -4,3 +4,18 @@ html[data-crystal-quality=low] :is(.symbol:not(.win):not(.scatter-hit) img,.mw-c
 html[data-crystal-quality=low] .symbol.hi::after{animation:none!important}
 html[data-crystal-quality=low] .cr22-dealer img{animation:none!important}
 html[data-crystal-quality=medium] :is(.felt-table,.lobby-tile){backdrop-filter:none!important}
+
+/* V52.1: the Low preset stops ambient, never-ending decoration on idle screens. These loops kept the
+   WebView compositing at 60 fps with nothing changing (~130% CPU under software GL), draining battery
+   on weak phones and starving adbd in the CI emulator. Spin, win and other event feedback is untouched.
+   Plain selectors only: Android System WebView 83 has no :is(). */
+html[data-crystal-quality=low] .gem-bg-caustics,
+html[data-crystal-quality=low] .gem-bg-sweep,
+html[data-crystal-quality=low] .gem-bg-glow,
+html[data-crystal-quality=low] .bg-aurora::after,
+html[data-crystal-quality=low] .home-marquee .bulbs,
+html[data-crystal-quality=low] .jackpot-plaque::after,
+html[data-crystal-quality=low] .home-ticker::after,
+html[data-crystal-quality=low] .coin-icon,
+html[data-crystal-quality=low] .hud-shop-btn,
+html[data-crystal-quality=low] .btn-wallet{animation:none!important}

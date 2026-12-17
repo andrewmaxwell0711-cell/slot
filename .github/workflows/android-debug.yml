@@ -25,6 +25,10 @@ jobs:
       - run: npm install
       - run: npm run test:android
       - run: node --test tests/nextgen-scene.test.mjs
+      - name: Idle render budget
+        run: |
+          npm install --no-save playwright-core@1
+          CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_idle_render.mjs
       - run: python3 -m unittest discover -s tests -p test_customs_unit.py -v
       - run: npx cap sync android
       - run: bash gradlew assembleDebug

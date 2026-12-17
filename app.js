@@ -1287,7 +1287,12 @@
   function ambient() {
     // gentle twinkles around the cabinet to keep the machine "alive"
     if (REDUCE || document.hidden || particles.length > 160) return;
+    // V52.1: only while the cabinet is on screen, and never at the Low preset. Each twinkle restarts the
+    // full-screen sparkle canvas loop, so ticking on the home/lobby view (cabinet hidden) kept an idle
+    // app redrawing at 60 fps: ~1.3 cores under software GL, starving adbd in the CI emulator.
+    if (document.documentElement.dataset.crystalQuality === "low") return;
     const r = cabinetEl.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > innerHeight) return;
     for (let i = 0; i < 2; i++) {
       const edge = Math.random();
       const x = edge < 0.5 ? r.left + Math.random() * r.width : (Math.random() < 0.5 ? r.left - 10 + Math.random() * 30 : r.right - 20 + Math.random() * 30);
