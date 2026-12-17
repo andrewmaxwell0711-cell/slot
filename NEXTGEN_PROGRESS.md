@@ -31,24 +31,38 @@ the files listed under "In progress".
 
 | Milestone | State | Evidence |
 |---|---|---|
-| V52.1/52.2 emulator blocker | Root cause fixed in code; CI green once (eb033b0); repeat runs pending | see V52.1 section above |
-| V53-V57 server maths | Done, tested | 5dbbb18; tests/test_reelgames_unit.py (18 tests) |
-| V53-V57 client (games, lobby tiles) | Implemented, local e2e green, CI pending | this commit; tools/test_ng_games_e2e.mjs |
-| V58 animation engine | Canvas2D reel engine with dynamic resolution, quality budgets, idle stop | assets/nextgen/reels/engine.mjs |
-| V59 audio engine | Synthesised per-game identities on the app audio host | assets/nextgen/reels/audio.mjs |
-| V60 consolidation | Not started | - |
+| V52 emulator blocker | Fixed (two causes), CI green on d0b81a3; further repeat runs being recorded below | V52.1 section above; V52.3 below |
+| V53-V57 server maths | Done, tested | 5dbbb18; tests/test_reelgames_unit.py (18 tests, all 46,656 Reactor X height configs) |
+| V53-V57 client (games, lobby tiles) | Done, CI green (APK job runs the browser e2e against the real Flask server) | 1d9ddca; tools/test_ng_games_e2e.mjs |
+| V58 animation engine | Canvas2D reel engine: dynamic resolution, low/medium/high/ultra budgets, idle stop, pause/resume | engine.mjs; tests/nextgen-reels.test.mjs |
+| V59 audio engine | Synthesised per-game identities; silence on loss; ambience suspended when hidden/paused | audio.mjs |
+| V60 consolidation | In progress: presets incl. Ultra, battery saver, network recovery, version 60.0.0 done | 42d25ac, d5eec1b |
 
-Exact RTP (server/reelgames.py, computed with Fractions): Lucky 777 94.545%, Pharaoh's Fortune 94.996%,
-Crown Jewels Progressive 93.996% + 1% progressive contribution = 94.996%, Underworld Empire 94.961%, Reactor X 94.928%.
-Naming: the V55 game id is `crystalcrown` but it is shown as "Crown Jewels Progressive" because the existing
-Crystal Slots jackpot is already called "Crystal Crown progressive" (header, slot info, trophy). Two jackpots with
-one name would mislead players.
+### V52.3 — second emulator cause (infrastructure)
+Run https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49985035844 (1d9ddca) failed with `adb shell` unresponsive while the app was running (launched in 3.1 s,
+1.3 GB guest memory free). Host diagnostics: 44% iowait, qemu mostly idle waiting on disk, guest logcat full of
+Google Play services first-boot work (checkin, indexing, RCS) and "user setup not complete". The app uses no Play
+services (google-services.json absent), so the smoke test now runs the AOSP `default` image, and the host page
+cache is dropped before boot. All checks are unchanged.
 
-Emulator follow-up: the idle-render test then found two more Low-preset loops on featured tiles (tile-shine-loop,
-tile-preview-idle) that only run when the home tiles have rendered, matching the intermittent emulator failures.
-Both now stop at Low (assets/v23/quality.css).
+| Commit | Emulator smoke | Debug APK (+ e2e) |
+|---|---|---|
+| eb033b0 | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49981171496 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49981171494 success |
+| 1d9ddca | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49985035844 failure (V52.3 cause) | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49985035993 success |
+| d0b81a3 | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49985886735 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49985886743 success |
+| d5eec1b | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49986539893 success | https://github.com/andrewmaxwell0711-cell/slot/actions/runs/49986539963 success |
+
+### V60 so far
+- Ultra preset honoured by reel games (settings.js `resolveGraphics`); battery saver when not charging and <= 20%.
+- Capacitor `pause`/`resume` stop and wake the render loop and ambience.
+- Network failures: offline message, error state (never shown as a win or loss), balance resync; a lost reply is
+  retried once with the same play_id and the server replays the settled result (e2e covers both).
+- Android versionName 60.0.0 / versionCode 60. V50 (release/android-v28) is versionCode 3, so V60 installs over V50;
+  going back to V50 on a device needs an uninstall (Android refuses downgrades).
 
 In progress (Claude Code): assets/nextgen/reels/*, server/reelgames.py, casino.js (TILES/router ng view),
-index.html (ng-stage, reels.css/app.mjs includes), assets/v23/quality.css, tools/test_*.mjs, workflows.
-Next: confirm CI (APK + e2e + emulator x3), then V60 (graphics presets incl. ultra in engine, battery-aware
-rendering, Settings integration, release packaging) and Phase 3 table-game polish.
+index.html, assets/v23/quality.css, tools/test_*.mjs, .github/workflows/android-{debug,emulator-smoke}.yml.
+Not touched: release/android-v28, android-release.yml (signed AAB needs the Play keystore secrets and runs only from
+the release branch or internal-v33-* tags).
+Next: emulator repeat runs; Settings screen copy for Ultra/battery saver; Phase 3 table-game polish
+(roulette, blackjack, baccarat, keno); V60 release notes and GitHub release once verified.
