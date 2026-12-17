@@ -178,6 +178,15 @@ function overlay(root, html, ms) {
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+async function resyncBalance(root) {
+  try {
+    const snap = CC() && CC().api ? await CC().api("/api/balance") : await (await fetch("/api/balance", { credentials: "same-origin" })).json();
+    if (snap && CC() && CC().applySnapshot) CC().applySnapshot(snap);
+    if (window.CrystalShell && window.CrystalShell.refreshHud) window.CrystalShell.refreshHud(snap);
+    if (snap && snap.coins != null) setText(root, "coins", fmt(snap.coins));
+  } catch (e) { /* still offline: the next successful request refreshes the HUD */ }
+}
+
 async function spin(ctx) {
   const { root, stage, audio, gid } = ctx;
   if (ctx.busy) return;
@@ -200,8 +209,16 @@ async function spin(ctx) {
       res = await post(gid, body);
     }
   } catch (err) {
-    setText(root, "result", (err && err.message) || "Connection problem. Your balance is safe; refresh and try again.");
-    if (CC() && CC().toast) CC().toast(err.message || "Connection problem");
+    // Server refusals (stake, cool-off, balance) carry a status and a message meant for the player.
+    // Transport failures do not: say plainly what happened, then resync the balance, because the
+    // stake may have settled on the server even though the reply was lost.
+    const msg = err && err.status ? err.message
+      : (navigator.onLine === false ? "You're offline. No spin was played from this device; reconnect and try again."
+        : "Connection problem. If the spin reached the server, your balance below is already up to date.");
+    setText(root, "result", msg);
+    root.querySelector('[data-bind="result"]').dataset.outcome = "error";
+    if (CC() && CC().toast) CC().toast(msg);
+    if (!(err && err.status)) await resyncBalance(root);
     ctx.busy = false; btn.disabled = false; root.classList.remove("is-spinning");
     return;
   }

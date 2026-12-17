@@ -68,6 +68,35 @@ for (const vp of VIEWPORTS) {
   const rtp = await page.$eval(".ng-dialog[open]", (d) => d.textContent.includes("Long-run return to player"));
   check(rtp, `${vp.name}: paytable shows return-to-player`);
   await page.keyboard.press("Escape");
+  const coinsNow = async () => (await page.evaluate(async () => (await (await fetch("/api/balance", { credentials: "same-origin" })).json()).coins));
+  const settled = () => page.waitForFunction(() => { const b = document.querySelector("#ng-stage .ng-spin"); return b && !b.disabled; }, null, { timeout: 60000 });
+  // Offline: no spin is played, the player is told so, and the button comes back.
+  const before = await coinsNow();
+  await ctx.setOffline(true);
+  await page.click("#ng-stage .ng-spin");
+  await settled();
+  const offText = await page.$eval('[data-bind="result"]', (e) => `${e.dataset.outcome}|${e.textContent}`);
+  await ctx.setOffline(false);
+  check(offText.startsWith("error|") && /offline|Connection/.test(offText), `${vp.name}: offline spin reports the connection problem (${offText})`);
+  check((await coinsNow()) === before, `${vp.name}: offline spin charged nothing`);
+  // Lost reply: the first request reaches the server and settles, but its response is dropped.
+  // The client retries with the same play_id and the server must replay, not charge twice.
+  let seen = 0, ids = [];
+  await page.route("**/api/side/*", async (route) => {
+    seen += 1; ids.push(JSON.parse(route.request().postData() || "{}").play_id);
+    if (seen === 1) { await route.fetch(); return route.abort("connectionreset"); }
+    return route.continue();
+  });
+  const b2 = await coinsNow();
+  await page.click("#ng-stage .ng-spin");
+  await settled();
+  await page.unroute("**/api/side/*");
+  const lost = await page.$eval('[data-bind="result"]', (e) => e.textContent);
+  const after = await coinsNow();
+  const shownAfter = await page.$eval('[data-bind="coins"]', (e) => Number(e.textContent.replace(/[^0-9]/g, "")));
+  check(seen === 2 && ids[0] && ids[0] === ids[1], `${vp.name}: lost reply retried once with the same play_id`);
+  check(/recovered after a connection drop/.test(lost), `${vp.name}: retry received the server's replayed result`);
+  check(shownAfter === Math.round(after), `${vp.name}: balance after recovery matches server (${shownAfter} vs ${after}, was ${b2})`);
   // leaving disposes the engine (no frames afterwards)
   await page.evaluate(() => { location.hash = "#/home"; });
   await page.waitForTimeout(800);
