@@ -24,3 +24,31 @@ game_economy, ledger_integrity, responsible_play, customs OK, `npm run test:andr
 Files touched: app.js, assets/v23/quality.css, tools/test_idle_render.mjs, .github/workflows/android-*.yml.
 Next: push, confirm APK + emulator CI green, then V53 (note: /pharaoh, /neon, /dragon slot themes already exist;
 inspect them before V54 to extend rather than duplicate).
+
+## Status board (owner: Claude Code, updated 2026-12-17)
+Active owner of nextgen/v51-v60 work: Claude Code. ChatGPT automation: please read this board before committing and avoid
+the files listed under "In progress".
+
+| Milestone | State | Evidence |
+|---|---|---|
+| V52.1/52.2 emulator blocker | Root cause fixed in code; CI green once (eb033b0); repeat runs pending | see V52.1 section above |
+| V53-V57 server maths | Done, tested | 5dbbb18; tests/test_reelgames_unit.py (18 tests) |
+| V53-V57 client (games, lobby tiles) | Implemented, local e2e green, CI pending | this commit; tools/test_ng_games_e2e.mjs |
+| V58 animation engine | Canvas2D reel engine with dynamic resolution, quality budgets, idle stop | assets/nextgen/reels/engine.mjs |
+| V59 audio engine | Synthesised per-game identities on the app audio host | assets/nextgen/reels/audio.mjs |
+| V60 consolidation | Not started | - |
+
+Exact RTP (server/reelgames.py, computed with Fractions): Lucky 777 94.545%, Pharaoh's Fortune 94.996%,
+Crown Jewels Progressive 93.996% + 1% progressive contribution = 94.996%, Underworld Empire 94.961%, Reactor X 94.928%.
+Naming: the V55 game id is `crystalcrown` but it is shown as "Crown Jewels Progressive" because the existing
+Crystal Slots jackpot is already called "Crystal Crown progressive" (header, slot info, trophy). Two jackpots with
+one name would mislead players.
+
+Emulator follow-up: the idle-render test then found two more Low-preset loops on featured tiles (tile-shine-loop,
+tile-preview-idle) that only run when the home tiles have rendered, matching the intermittent emulator failures.
+Both now stop at Low (assets/v23/quality.css).
+
+In progress (Claude Code): assets/nextgen/reels/*, server/reelgames.py, casino.js (TILES/router ng view),
+index.html (ng-stage, reels.css/app.mjs includes), assets/v23/quality.css, tools/test_*.mjs, workflows.
+Next: confirm CI (APK + e2e + emulator x3), then V60 (graphics presets incl. ultra in engine, battery-aware
+rendering, Settings integration, release packaging) and Phase 3 table-game polish.

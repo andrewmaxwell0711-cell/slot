@@ -18,6 +18,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -29,6 +32,20 @@ jobs:
         run: |
           npm install --no-save playwright-core@1
           CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_idle_render.mjs
+      - name: Next-gen reel games end-to-end (server + browser)
+        run: |
+          python3 -m pip install --quiet -r requirements.txt
+          (cd server && PORT=8799 python3 app.py > ../ng-server.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8799/ >/dev/null && break; sleep 1; done
+          BASE=http://127.0.0.1:8799 CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_ng_games_e2e.mjs ng-screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nextgen-screens
+          path: |
+            ng-screens
+            ng-server.log
+          if-no-files-found: ignore
       - run: python3 -m unittest discover -s tests -p test_customs_unit.py -v
       - run: python3 -m unittest discover -s tests -p test_reelgames_unit.py -v
       - run: npx cap sync android

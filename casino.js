@@ -15,6 +15,12 @@
   const SUIT = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
 
   const TILES = [
+    // V53-V57 next-generation reel games (assets/nextgen/reels, server/reelgames.py)
+    { id: "lucky777", name: "Lucky 777 Classic", cat: "Next-Gen Slots", tag: "3 mechanical reels · 5 lines · 94.5% RTP", glyph: "7", art: "/assets/tiles/lucky777.webp", artSm: "/assets/tiles/lucky777-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
+    { id: "pharaohfortune", name: "Pharaoh's Fortune", cat: "Next-Gen Slots", tag: "5 reels · 10 lines · free spins ×3 · 95.0% RTP", glyph: "☥", art: "/assets/tiles/pharaohfortune.webp", artSm: "/assets/tiles/pharaohfortune-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
+    { id: "crystalcrown", name: "Crown Jewels", cat: "Next-Gen Slots", tag: "Progressive · 20 lines · 95.0% RTP", glyph: "♛", art: "/assets/tiles/crystalcrown.webp", artSm: "/assets/tiles/crystalcrown-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
+    { id: "underworld", name: "Underworld Empire", cat: "Next-Gen Slots", tag: "Neon noir · vault bonus · 95.0% RTP", glyph: "♠", art: "/assets/tiles/underworld.webp", artSm: "/assets/tiles/underworld-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
+    { id: "reactorx", name: "Reactor X", cat: "Next-Gen Slots", tag: "6 reels · 2–7 rows · up to 117,649 ways · 94.9% RTP", glyph: "Ω", art: "/assets/tiles/reactorx.webp", artSm: "/assets/tiles/reactorx-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
     { id: "slots", name: "Crystal Slots", cat: "Slots", tag: "Megaways & 25-line classic · ~95% RTP", glyph: "💎", art: "/assets/tiles/slots.webp", artSm: "/assets/tiles/slots-sm.webp", ribbon: "hot", ribbonLabel: "HOT" },
     { id: "dragon", name: "Dragon's Gold", cat: "Slots", tag: "Imperial dragons · same ~95% slot engine", glyph: "🐉", art: "/assets/tiles/dragon.webp", artSm: "/assets/tiles/dragon-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
     { id: "pharaoh", name: "Pharaoh's Sun", cat: "Slots", tag: "Temple of Ra · same ~95% slot engine", glyph: "☀", art: "/assets/tiles/pharaoh.webp", artSm: "/assets/tiles/pharaoh-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
@@ -30,8 +36,8 @@
     { id: "scratch", name: "Dragon Scratch", cat: "Instant/Mini", tag: "Scratch card · ~95% RTP", glyph: "🐉", art: "/assets/tiles/scratch.webp", artSm: "/assets/tiles/scratch-sm.webp" },
     { id: "dice", name: "Lucky Dice", cat: "Instant/Mini", tag: "2d6 duel · tie is a push", glyph: "🎲", art: "/assets/tiles/dice.webp", artSm: "/assets/tiles/dice-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
   ];
-  const CATS = ["Slots", "Table Games", "Card Games", "Instant/Mini"];
-  const FEATURED = ["dragon", "baccarat", "keno", "pharaoh"];
+  const CATS = ["Next-Gen Slots", "Slots", "Table Games", "Card Games", "Instant/Mini"];
+  const FEATURED = ["lucky777", "reactorx", "pharaohfortune", "crystalcrown"];
 
   const JOB_PAYS = [
     ["Royal Flush", "800×"], ["Straight Flush", "50×"], ["Four of a Kind", "25×"],
@@ -111,7 +117,9 @@
 
     const SLOT_PATHS = { "/slots": "crystal", "/dragon": "dragon", "/pharaoh": "pharaoh", "/neon": "neon" };
     let view = "home";
-    if (SLOT_PATHS[path]) view = "slots";
+    const NG = window.CrystalNextGen;
+    if (NG && NG.handles(path)) view = "ng";
+    else if (SLOT_PATHS[path]) view = "slots";
     else if (path === "/lobby" || path === "/games") view = "lobby";
     else if (path === "/profile") view = "profile";
     else if (path === "/clubs") view = "clubs";
@@ -128,6 +136,7 @@
     document.body.classList.toggle("view-clubs", view === "clubs");
     document.body.classList.toggle("view-season", view === "season");
     document.body.classList.toggle("view-events", view === "events");
+    document.body.classList.toggle("view-ng", view === "ng");
     const html = document.documentElement;
     html.classList.toggle("view-home", view === "home");
     html.classList.toggle("view-lobby", view === "lobby");
@@ -137,10 +146,11 @@
     html.classList.toggle("view-clubs", view === "clubs");
     html.classList.toggle("view-season", view === "season");
     html.classList.toggle("view-events", view === "events");
-    if (window.loadViewCss) window.loadViewCss(view);
+    html.classList.toggle("view-ng", view === "ng");
+    if (window.loadViewCss && view !== "ng") window.loadViewCss(view);
     const gameId = (SLOT_PATHS[path] || (path || "").replace(/^\//, "")).replace(/[^a-z0-9-]/g, "");
     if (view === "slots") noteRecent({ "/slots": "slots", "/dragon": "dragon", "/pharaoh": "pharaoh", "/neon": "neon" }[path] || "slots");
-    else if (view === "table" && gameId && gameId !== "home") noteRecent(gameId);
+    else if ((view === "table" || view === "ng") && gameId && gameId !== "home") noteRecent(gameId);
 
     const home = $("#home"), lobby = $("#lobby"), stage = $("#game-stage"), profile = $("#profile-page"), clubsPage = $("#clubs-page"), seasonPage = $("#season-page"), eventsPage = $("#events-page");
     if (home) home.hidden = view !== "home";
@@ -150,14 +160,16 @@
     if (clubsPage) clubsPage.hidden = view !== "clubs";
     if (seasonPage) seasonPage.hidden = view !== "season";
     if (eventsPage) eventsPage.hidden = view !== "events";
+    if (view === "ng") NG.open(path.replace(/^\//, ""));
+    else if (NG) NG.close();
 
     $$(".view-nav button").forEach((b) => {
       const r = b.dataset.route || b.dataset.view;
-      b.classList.toggle("active", (r === "home" && view === "home") || (r === "lobby" && (view === "lobby" || view === "table" || view === "slots")));
+      b.classList.toggle("active", (r === "home" && view === "home") || (r === "lobby" && (view === "lobby" || view === "table" || view === "slots" || view === "ng")));
     });
     $$(".bottom-nav [data-nav]").forEach((b) => {
       const r = b.dataset.nav;
-      b.classList.toggle("active", (r === "home" && view === "home") || (r === "lobby" && (view === "lobby" || view === "table" || view === "slots")));
+      b.classList.toggle("active", (r === "home" && view === "home") || (r === "lobby" && (view === "lobby" || view === "table" || view === "slots" || view === "ng")));
     });
 
     if (view === "clubs" && window.CrystalClubs && window.CrystalClubs.load) {

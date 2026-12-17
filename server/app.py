@@ -1616,7 +1616,7 @@ def api_side_session():
 
 @app.get("/api/progressive/crystalcrown")
 def api_crown_progressive():
-    """Current Crystal Crown progressive (virtual coins) and its published rules."""
+    """Current Crown Jewels progressive (virtual coins, game id crystalcrown) and its published rules."""
     import reelgames
 
     state = ledger.crown_pool()

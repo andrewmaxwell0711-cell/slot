@@ -90,15 +90,16 @@ GAMES: dict[str, dict[str, Any]] = {
         "free_spins": {3: 8, 4: 10, 5: 14},       # free spins awarded, 5+ uses the 5 value
         "free_mult": 3,
     },
-    # V55 — luxury progressive: 20 lines, crown wild, server-managed shared jackpot pool.
+    # V55 — Crown Jewels Progressive (id crystalcrown): 20 lines, prism wild, server-managed shared progressive.
+    # Shown as "Crown Jewels" because the existing Crystal Slots jackpot is already called "Crystal Crown".
     "crystalcrown": {
-        "name": "Crystal Crown Progressive",
+        "name": "Crown Jewels Progressive",
         "kind": "lines",
         "reels": 5,
         "rows": 3,
         "lines": LINES_5,
         "symbols": ["crown", "diamond", "ruby", "emerald", "sapphire", "amethyst", "topaz", "wild"],
-        "names": {"crown": "Crystal Crown", "diamond": "Diamond", "ruby": "Ruby", "emerald": "Emerald", "sapphire": "Sapphire",
+        "names": {"crown": "Jewelled Crown", "diamond": "Diamond", "ruby": "Ruby", "emerald": "Emerald", "sapphire": "Sapphire",
                   "amethyst": "Amethyst", "topaz": "Topaz", "wild": "Prism Wild"},
         "weights": [
             [2, 4, 6, 7, 8, 10, 12, 0],
@@ -572,7 +573,7 @@ def catalogue_block(game_id: str) -> dict[str, Any]:
             out["jackpot_rules"] = {
                 "contribution_percent": _pct(JACKPOT_CONTRIBUTION),
                 "seed": JACKPOT_SEED,
-                "trigger": "Five Crystal Crowns on one line (no wilds).",
+                "trigger": "Five Jewelled Crowns on one line (no wilds).",
                 "award": f"Stakes of {JACKPOT_BET_REF:,} coins or more win the whole progressive; smaller stakes win stake / {JACKPOT_BET_REF:,} of it.",
                 "after_award": "Any remainder stays in the progressive; if it is below the seed, the house tops it up to the seed.",
                 "chance_per_line": float(rtp["p_jackpot_line"]),

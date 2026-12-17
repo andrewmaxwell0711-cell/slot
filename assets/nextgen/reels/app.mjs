@@ -1,0 +1,293 @@
+// V53-V57 next-generation reel games: screen, controls, features and server integration.
+// The server decides everything (POST /api/side/<game>); this module only presents the returned result.
+
+import { ReelStage } from "./engine.mjs";
+import { SCENES, clearScenes } from "./scenes.mjs";
+import { SYMBOL_IDS } from "./art.mjs";
+import { createGameAudio } from "./audio.mjs";
+
+export const GAMES = {
+  lucky777: { title: "Lucky 777 Classic", short: "Lucky 777", reels: 3, rows: 3, aspect: "4 / 4.2", tagline: "Three mechanical reels · 5 lines · cherries pay from the left" },
+  pharaohfortune: { title: "Pharaoh's Fortune", short: "Pharaoh's Fortune", reels: 5, rows: 3, aspect: "16 / 11", tagline: "Five reels · 10 lines · Temple Gate free spins ×3" },
+  crystalcrown: { title: "Crown Jewels Progressive", short: "Crown Jewels", reels: 5, rows: 3, aspect: "16 / 11.5", tagline: "Five reels · 20 lines · shared progressive" },
+  underworld: { title: "Underworld Empire", short: "Underworld Empire", reels: 5, rows: 3, aspect: "16 / 11", tagline: "Five reels · 20 lines · Safehouse vault bonus" },
+  reactorx: { title: "Reactor X", short: "Reactor X", reels: 6, rows: 7, aspect: "16 / 12", variable: true, tagline: "Six reels · 2–7 rows each · up to 117,649 ways" },
+};
+
+const $ = (sel, el = document) => el.querySelector(sel);
+const CC = () => window.CrystalCasino;
+const fmt = (n) => Number(n || 0).toLocaleString();
+const reducedMotion = () => document.documentElement.classList.contains("reduce-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const quality = () => document.documentElement.dataset.crystalQuality || "medium";
+const newPlayId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+let current = null;
+
+function rules(gid) {
+  const side = (CC() && CC().config && CC().config.side) || {};
+  return side[gid] || null;
+}
+function stakes() {
+  const side = (CC() && CC().config && CC().config.side) || {};
+  return side.bets || [100, 200, 500, 1000, 2000, 5000, 10000, 25000, 50000];
+}
+
+async function post(gid, body) {
+  if (CC() && CC().api) return CC().api(`/api/side/${gid}`, { method: "POST", body: JSON.stringify(body) });
+  const res = await fetch(`/api/side/${gid}`, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) throw Object.assign(new Error((data && data.error) || `Request failed (${res.status})`), { status: res.status });
+  return data;
+}
+
+function paytableHtml(gid) {
+  const r = rules(gid);
+  if (!r) return "<p>Rules are loading. Check your connection and try again.</p>";
+  const name = Object.fromEntries((r.symbols || []).map((s) => [s.id, s.name]));
+  const rows = [];
+  if (r.kind === "classic") {
+    Object.entries(r.pays3).forEach(([s, m]) => rows.push([`3 × ${name[s]}`, `${m} × line bet`]));
+    rows.push(["Any 3 BARs (mixed)", `${r.any_bar} × line bet`]);
+    Object.entries(r.cherry).sort((a, b) => b[0] - a[0]).forEach(([n, m]) => rows.push([`${n} Cherr${n === "1" ? "y" : "ies"} from the left`, `${m} × line bet`]));
+  } else if (r.kind === "lines") {
+    Object.entries(r.pays).forEach(([s, t]) => rows.push([name[s], Object.entries(t).map(([k, m]) => `${k}× ${m}`).join(" · ")]));
+    if (r.scatter) rows.push([`${name[r.scatter]} (anywhere)`, Object.entries(r.scatter_pays_total_bet || {}).map(([k, m]) => `${k}× ${m} × stake`).join(" · ")]);
+  } else {
+    Object.entries(r.pays_per_way_units).forEach(([s, t]) => rows.push([name[s], Object.entries(t).map(([k, m]) => `${k} reels ${m}`).join(" · ")]));
+  }
+  const extra = [];
+  if (r.pay_unit) extra.push(`Pays are in ${r.pay_unit}.`);
+  if (r.unit) extra.push(`Ways pays are per way, ${r.unit}. Each reel shows 2–7 symbols; ways = symbols per reel multiplied left to right.`);
+  if (r.wild) extra.push(`${name[r.wild]} substitutes for every paying symbol${r.scatter ? ` except ${name[r.scatter]}` : ""}.`);
+  if (r.free_spins) extra.push(`3/4/5+ ${name[r.scatter]} award ${Object.values(r.free_spins).join("/")} free spins with every win ×${r.free_mult}. Chance per spin: ${(r.p_free_spins * 100).toFixed(2)}%.`);
+  if (r.vault) extra.push(`3+ ${name[r.scatter]} open the vault: one prize of ${r.vault.map((v) => `${v.mult}× (${v.chance_percent}%)`).join(", ")} of your stake. The prize is fixed by the server when the bonus triggers.`);
+  if (r.jackpot_rules) { const j = r.jackpot_rules; extra.push(`Progressive: ${j.contribution_percent}% of every stake is added. ${j.trigger} ${j.award} ${j.after_award} Seed ${fmt(j.seed)} coins.`); }
+  return `<table class="ng-pay"><tbody>${rows.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join("")}</tbody></table>
+    <ul class="ng-rules">${extra.map((e) => `<li>${e}</li>`).join("")}
+      <li>Long-run return to player: <strong>${r.rtp_percent}%</strong> (exact, from the published weights).</li>
+      <li>Every result is decided by the server before the reels move. Coins are virtual, have no cash value and cannot be redeemed.</li></ul>`;
+}
+
+const ratio = (a) => { const [w, h] = a.split("/").map(Number); return (w / h).toFixed(4); };
+
+function render(gid) {
+  const g = GAMES[gid];
+  const stage = document.getElementById("ng-stage");
+  stage.dataset.game = gid;
+  stage.innerHTML = `
+    <div class="ng-shell ng-${gid}">
+      <header class="ng-head">
+        <button type="button" class="ng-btn ng-back" data-act="back" aria-label="Back to the games lobby">‹ Lobby</button>
+        <h2 class="ng-title">${g.title}</h2>
+        <button type="button" class="ng-btn" data-act="info" aria-haspopup="dialog">Paytable</button>
+      </header>
+      ${gid === "crystalcrown" ? `<div class="ng-jackpot" aria-live="off"><span>Progressive</span><strong data-bind="jackpot">—</strong></div>` : ""}
+      <div class="ng-cabinet" style="aspect-ratio:${g.aspect};max-width:calc(var(--ng-cab-vh, 58vh) * ${ratio(g.aspect)})">
+        <canvas class="ng-canvas" role="img" aria-label="${g.title} reels"></canvas>
+        <div class="ng-overlay" hidden></div>
+      </div>
+      <p class="ng-result" aria-live="polite" data-bind="result">${g.tagline}</p>
+      <div class="ng-controls">
+        <div class="ng-stake" role="group" aria-label="Stake">
+          <button type="button" class="ng-btn" data-act="less" aria-label="Lower stake">−</button>
+          <output data-bind="stake" aria-live="polite"></output>
+          <button type="button" class="ng-btn" data-act="more" aria-label="Raise stake">+</button>
+        </div>
+        <button type="button" class="ng-spin" data-act="spin" aria-keyshortcuts="Space">SPIN</button>
+        <div class="ng-balance"><span>Balance</span><strong data-bind="coins">—</strong></div>
+      </div>
+      <p class="ng-note">Virtual coins only · no cash value · 18+ · results decided by the server</p>
+      <dialog class="ng-dialog" aria-label="${g.title} paytable"><div class="ng-dialog-body"></div><form method="dialog"><button class="ng-btn">Close</button></form></dialog>
+    </div>`;
+  return stage;
+}
+
+function setText(root, key, value) { const el = root.querySelector(`[data-bind="${key}"]`); if (el) el.textContent = value; }
+
+function describe(result) {
+  const p = result.payout, b = result.bet;
+  if (p > b) return { cls: "win", text: `Win ${fmt(p)} coins (+${fmt(p - b)})` };
+  if (p === b) return { cls: "push", text: `Stake returned (${fmt(p)} coins)` };
+  if (p > 0) return { cls: "partial", text: `Returned ${fmt(p)} of your ${fmt(b)} stake` };
+  return { cls: "loss", text: "No win this spin" };
+}
+
+async function playFeature(ctx, result) {
+  const { stage, root, audio, gid } = ctx;
+  if (result.free_spins) {
+    const fs = result.free_spins;
+    audio.feature();
+    setText(root, "result", `Temple Gate: ${fs.count} free spins, every win ×${fs.mult}`);
+    await overlay(root, `<h3>${fs.count} Free Spins</h3><p>Every win ×${fs.mult}</p>`, reducedMotion() ? 400 : 1600);
+    let total = 0;
+    for (let i = 0; i < fs.spins.length; i++) {
+      if (!current || current.gid !== gid) return;
+      const s = fs.spins[i];
+      await stage.spin({ grid: s.grid });
+      stage.showWins(s.wins, { net: s.win, lines: ctx.lines });
+      total += s.win;
+      setText(root, "result", `Free spin ${i + 1} of ${fs.spins.length} · bonus total ${fmt(total)} coins`);
+      await wait(reducedMotion() ? 150 : s.win ? 900 : 350);
+    }
+  }
+  if (result.vault) {
+    audio.feature();
+    const v = result.vault;
+    await new Promise((resolve) => {
+      const html = `<h3>The Vault</h3><p>Pick a safe. Your prize was fixed when the bonus triggered.</p>
+        <div class="ng-safes">${[0, 1, 2].map((i) => `<button type="button" class="ng-safe" data-i="${i}" aria-label="Safe ${i + 1}">${i + 1}</button>`).join("")}</div>`;
+      const ov = root.querySelector(".ng-overlay");
+      ov.innerHTML = html; ov.hidden = false;
+      ov.querySelectorAll(".ng-safe").forEach((b) => b.addEventListener("click", () => {
+        ov.innerHTML = `<h3>${v.mult}× stake</h3><p>${fmt(v.coins)} coins</p><p class="ng-small">Possible prizes: ${v.table.map((m) => `${m}×`).join(" · ")}</p>`;
+        setTimeout(() => { ov.hidden = true; resolve(); }, reducedMotion() ? 600 : 1800);
+      }, { once: true }));
+      ov.querySelector(".ng-safe").focus();
+    });
+  }
+  if (result.jackpot_award) {
+    await overlay(root, `<h3>Crown Jewels Progressive</h3><p>${fmt(result.jackpot_award)} coins</p>`, reducedMotion() ? 800 : 2600);
+  }
+}
+
+function overlay(root, html, ms) {
+  const ov = root.querySelector(".ng-overlay");
+  ov.innerHTML = html; ov.hidden = false;
+  return wait(ms).then(() => { ov.hidden = true; });
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function spin(ctx) {
+  const { root, stage, audio, gid } = ctx;
+  if (ctx.busy) return;
+  ctx.busy = true;
+  root.classList.add("is-spinning");
+  const btn = root.querySelector('[data-act="spin"]');
+  btn.disabled = true;
+  stage.clearWins();
+  const playId = newPlayId();
+  const body = { bet: ctx.stake, play_id: playId };
+  let res;
+  try {
+    try {
+      res = await post(gid, body);
+    } catch (err) {
+      // Network failure: retry once with the SAME play_id. The server replays a settled result instead of
+      // charging again, so this can never double-debit or double-pay.
+      if (err && err.status) throw err;
+      await wait(1200);
+      res = await post(gid, body);
+    }
+  } catch (err) {
+    setText(root, "result", (err && err.message) || "Connection problem. Your balance is safe; refresh and try again.");
+    if (CC() && CC().toast) CC().toast(err.message || "Connection problem");
+    ctx.busy = false; btn.disabled = false; root.classList.remove("is-spinning");
+    return;
+  }
+  const result = res.result || res;
+  audio.spinStart();
+  await stage.spin(result);
+  const d = describe(result);
+  stage.showWins(result.wins || [], { net: result.payout - result.bet, lines: ctx.lines });
+  audio.outcome(result);
+  await playFeature(ctx, result);
+  if (CC() && CC().applySnapshot) CC().applySnapshot(res);
+  if (window.CrystalShell && window.CrystalShell.refreshHud) window.CrystalShell.refreshHud(res);
+  setText(root, "coins", fmt(res.coins ?? (CC() && CC().coins)));
+  if (typeof result.crown_progressive === "number") setText(root, "jackpot", fmt(result.crown_progressive));
+  const r = root.querySelector('[data-bind="result"]');
+  r.textContent = d.text + (result.replayed ? " (recovered after a connection drop)" : "");
+  r.dataset.outcome = d.cls;
+  ctx.busy = false; btn.disabled = false; root.classList.remove("is-spinning");
+}
+
+function intro(root, gid) {
+  const key = `ng-intro-${gid}`;
+  if (reducedMotion() || sessionStorage.getItem(key)) return;
+  sessionStorage.setItem(key, "1");
+  const shell = root.querySelector(".ng-shell");
+  shell.classList.add("ng-intro");
+  setTimeout(() => shell.classList.remove("ng-intro"), 1700);
+}
+
+export function open(gid) {
+  if (!GAMES[gid]) return false;
+  if (current && current.gid === gid) return true;
+  close();
+  const g = GAMES[gid];
+  const root = render(gid);
+  root.hidden = false;
+  window.scrollTo(0, 0);
+  const canvas = root.querySelector(".ng-canvas");
+  const audio = createGameAudio(gid);
+  const r = rules(gid);
+  const symbols = SYMBOL_IDS[gid];
+  const stage = new ReelStage(canvas, {
+    game: gid, theme: SCENES[gid], symbols, reels: g.reels, rows: g.rows, variable: !!g.variable,
+    heights: g.variable ? [4, 5, 6, 6, 5, 4] : null,
+    quality: quality(), reduced: reducedMotion(),
+    onReelStop: (i) => audio.reelStop(i),
+  });
+  const list = stakes();
+  const ctx = { gid, root, stage, audio, lines: (r && r.lines) || null, stake: list[Math.min(3, list.length - 1)], busy: false, timers: [] };
+  current = ctx;
+  setText(root, "stake", fmt(ctx.stake));
+  setText(root, "coins", fmt(CC() && CC().coins));
+  root.addEventListener("click", (e) => {
+    const act = e.target.closest("[data-act]") && e.target.closest("[data-act]").dataset.act;
+    if (!act) return;
+    if (act === "spin") spin(ctx);
+    else if (act === "back") { if (window.CrystalShell) window.CrystalShell.go("/lobby"); else location.hash = "#/lobby"; }
+    else if (act === "info") { const dlg = root.querySelector(".ng-dialog"); dlg.querySelector(".ng-dialog-body").innerHTML = paytableHtml(gid); dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", ""); }
+    else if (act === "less" || act === "more") {
+      if (ctx.busy) return;
+      const i = list.indexOf(ctx.stake) + (act === "more" ? 1 : -1);
+      ctx.stake = list[Math.max(0, Math.min(list.length - 1, i))];
+      setText(root, "stake", fmt(ctx.stake));
+    }
+  });
+  ctx.onKey = (e) => {
+    if (e.target && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
+    if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); spin(ctx); }
+  };
+  document.addEventListener("keydown", ctx.onKey);
+  ctx.onGraphics = () => stage.setQuality(quality(), reducedMotion());
+  window.addEventListener("crystal:graphics", ctx.onGraphics);
+  if (gid === "crystalcrown") {
+    const refresh = async () => {
+      if (document.hidden || current !== ctx) return;
+      try {
+        const api = CC() && CC().api;
+        const data = api ? await api("/api/progressive/crystalcrown", { method: "GET" }) : await (await fetch("/api/progressive/crystalcrown")).json();
+        setText(root, "jackpot", fmt(data.amount));
+      } catch (e) { /* ticker only */ }
+    };
+    refresh();
+    ctx.timers.push(setInterval(refresh, 30000));
+  }
+  intro(root, gid);
+  // Ambience starts on the first user gesture (autoplay policy), not on page load.
+  root.addEventListener("pointerdown", () => audio.startAmbience(), { once: true });
+  return true;
+}
+
+export function close() {
+  if (!current) return;
+  const ctx = current;
+  current = null;
+  ctx.stage.dispose();
+  ctx.audio.dispose();
+  ctx.timers.forEach(clearInterval);
+  document.removeEventListener("keydown", ctx.onKey);
+  window.removeEventListener("crystal:graphics", ctx.onGraphics);
+  clearScenes();
+  const stage = document.getElementById("ng-stage");
+  if (stage) { stage.innerHTML = ""; stage.hidden = true; }
+}
+
+export function handles(path) { return Object.prototype.hasOwnProperty.call(GAMES, String(path || "").replace(/^\//, "")); }
+export function stats() { return current ? { game: current.gid, scale: current.stage.scale, quality: current.stage.quality } : null; }
+
+window.CrystalNextGen = { open, close, handles, stats, GAMES };
+// Deferred module: if the shell routed before this loaded (cold start on #/lucky777), route again.
+if (window.CrystalShell && window.CrystalShell.apply && handles((location.hash || "").replace(/^#/, ""))) window.CrystalShell.apply();

@@ -551,7 +551,7 @@ def _migrate(conn: Any) -> None:
         )
         """
     )
-    # V55: shared Crystal Crown progressive pool (virtual coins).
+    # V55: shared Crown Jewels progressive (game id crystalcrown; virtual coins).
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS progressive_pools (

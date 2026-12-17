@@ -42,6 +42,8 @@ async function idle(graphics) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base + "/", { waitUntil: "load" });
   await page.waitForTimeout(3000);
+  await page.waitForSelector("#home-features .feature-tile", { timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(500);
   const rafPerSec = await page.evaluate(() => new Promise((ok) => { const n = window.__rafCalls; setTimeout(() => ok((window.__rafCalls - n) / 3), 3000); }));
   const state = await page.evaluate(() => ({
     quality: document.documentElement.dataset.crystalQuality,
