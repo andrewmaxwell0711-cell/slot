@@ -53,3 +53,18 @@ html[data-crystal-quality="low"] #game-stage[data-table-ready] .felt-table:not(.
   #game-stage[data-table-ready]::before { display: none; }
   #game-stage[data-table-ready] .felt-table:not(.rl-table) { background-image: none; }
 }
+
+/* V60 roulette: when the 3D wheel is unavailable (no WebGL, or three.js could not load), the SVG wheel
+   is seen from the same place as the 3D camera: a player standing at the table, looking down at ~48°.
+   The ball lives inside the SVG, so it tilts with the wheel and stays on the server's pocket. */
+#game-stage .wheel-box:not(.premium-active) {
+  perspective: 1100px;
+  perspective-origin: 50% 0%;
+}
+#game-stage .wheel-box:not(.premium-active) svg.rl-wheel-svg {
+  transform: rotateX(42deg) rotateZ(-8deg);
+  transform-origin: 50% 55%;
+  margin: -6% 0 -12%;
+  filter: drop-shadow(0 26px 22px rgba(0, 0, 0, .6));
+}
+html[data-crystal-quality="low"] #game-stage .wheel-box:not(.premium-active) svg.rl-wheel-svg { filter: none; }

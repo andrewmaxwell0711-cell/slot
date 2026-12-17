@@ -248,14 +248,27 @@ function quality() {
   const q = document.documentElement.dataset.crystalQuality || "medium";
   return { low: .6, medium: .85, high: 1, ultra: 1 }[q] || .85;
 }
+function remember(key, url) {
+  if (urls.size >= MAX_URLS) { const [k, u] = urls.entries().next().value; if (u.startsWith("blob:")) URL.revokeObjectURL(u); urls.delete(k); }
+  urls.set(key, url);
+  return url;
+}
 async function bitmapUrl(key, paint) {
   if (urls.has(key)) return urls.get(key);
   const c = paint(document.createElement("canvas"));
   const blob = await new Promise((res) => c.toBlob ? c.toBlob(res, "image/webp", .86) : res(null));
-  const url = blob ? URL.createObjectURL(blob) : c.toDataURL("image/png");
-  if (urls.size >= MAX_URLS) { const [k, u] = urls.entries().next().value; if (u.startsWith("blob:")) URL.revokeObjectURL(u); urls.delete(k); }
-  urls.set(key, url);
-  return url;
+  return remember(key, blob ? URL.createObjectURL(blob) : c.toDataURL("image/png"));
+}
+// Synchronous variant for the room: it is painted the moment a table opens, before heavy work that the
+// game starts next (the 3D roulette wheel compiling shaders) can hold the main thread for seconds.
+function bitmapUrlNow(key, paint) {
+  if (urls.has(key)) return urls.get(key);
+  return remember(key, paint(document.createElement("canvas")).toDataURL("image/webp", .86));
+}
+function roomKey(id) {
+  const q = quality();
+  const vw = bucket(innerWidth * Math.min(1, q)), vh = bucket(innerHeight * Math.min(1, q));
+  return { key: `room:${id}:${vw}x${vh}`, vw, vh };
 }
 const bucket = (n) => Math.max(64, Math.ceil(n / 64) * 64);
 
@@ -271,8 +284,8 @@ async function dress(stageEl, id) {
   stageEl.style.setProperty("--tbl-rail-a", r0); stageEl.style.setProperty("--tbl-rail-b", r1); stageEl.style.setProperty("--tbl-rail-hi", r2);
   const q = quality();
   const dpr = Math.min(2, window.devicePixelRatio || 1) * q;
-  const vw = bucket(innerWidth * Math.min(1, q)), vh = bucket(innerHeight * Math.min(1, q));
-  const room = await bitmapUrl(`room:${id}:${vw}x${vh}`, (c) => paintRoom(c, id, vw, vh));
+  const { key, vw, vh } = roomKey(id);
+  const room = await bitmapUrl(key, (c) => paintRoom(c, id, vw, vh));
   if (!live()) return;
   if (mySeq > appliedRoom) { appliedRoom = mySeq; stageEl.style.setProperty("--tbl-room", `url("${room}")`); }
   const felt = stageEl.querySelector(".felt-table");
@@ -300,6 +313,14 @@ export function open(path) {
   }
   current = id;
   stageEl.dataset.table = id;
+  if (!stageEl.style.getPropertyValue("--tbl-room")) {
+    const { key, vw, vh } = roomKey(id);
+    const [r0, r1, r2] = railColours(id);
+    stageEl.style.setProperty("--tbl-rail-a", r0); stageEl.style.setProperty("--tbl-rail-b", r1); stageEl.style.setProperty("--tbl-rail-hi", r2);
+    stageEl.style.setProperty("--tbl-room", `url("${bitmapUrlNow(key, (c) => paintRoom(c, id, vw, vh))}")`);
+    appliedRoom = 0.5; // any later (resize) paint is newer
+    if (!TABLES[id].felt) stageEl.dataset.tableReady = id; // roulette: the room is the whole environment
+  }
   // The game paints its felt synchronously after routing; dress on the next frame so it exists.
   requestAnimationFrame(() => { if (current === id) dress(stageEl, id); });
   if (!ro && "ResizeObserver" in window) {

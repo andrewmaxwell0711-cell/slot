@@ -80,7 +80,7 @@ function pocketTexture(maxAniso) {
         const a0 = (i / N) * Math.PI * 2 - Math.PI / 2;
         const a1 = ((i + 1) / N) * Math.PI * 2 - Math.PI / 2;
         const num = WHEEL[i];
-        const base = num === 0 ? "#0b7a3b" : REDS.has(num) ? "#b3121f" : "#141414";
+        const base = num === 0 ? "#0b7a3b" : REDS.has(num) ? "#9c0d1a" : "#111111";
         const deep = num === 0 ? "#04431f" : REDS.has(num) ? "#5e0910" : "#050505";
         // Pocket floor (darker, gives depth) then the number band.
         let grad = g.createRadialGradient(0, 0, 114, 0, 0, NUM_IN);
@@ -353,7 +353,8 @@ export function createRoulette3D(host, options = {}) {
         }),
         brass: new THREE.MeshStandardMaterial({ color: 0xd9ad55, metalness: 1, roughness: 0.22 }),
         gold: new THREE.MeshStandardMaterial({ color: 0xf0c76a, metalness: 1, roughness: 0.16 }),
-        pockets: new THREE.MeshStandardMaterial({ map: pocketMap, roughness: 0.42, metalness: 0.05 }),
+        // V60: lacquered pockets (clear coat over the paint) like a real wheel, instead of matte card.
+        pockets: new THREE.MeshPhysicalMaterial({ map: pocketMap, roughness: 0.38, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.12 }),
         rotorBase: new THREE.MeshStandardMaterial({ color: 0x1a1008, roughness: 0.6 }),
         cone: new THREE.MeshPhysicalMaterial({
             color: 0x7a4c3c, map: woodMap, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06

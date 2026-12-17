@@ -7,8 +7,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm";
 const DEG = Math.PI / 180;
 
 export const SHOTS = {
-    // Betting / idle (V6): low front angle, wheel filling the width, blurred hall above it.
-    overview: { target: [0, 0.0, -0.1], az: 0, el: 22, fit: 2.22, fov: 30, lift: 0.75, portraitFit: 2.12, portraitLift: 0.12 },
+    // Betting / idle (V60): a player standing at the table. Eye line well above the bowl, looking
+    // down across it from a little to the right, so the whole wheel, its pockets and the ball track
+    // are in view with natural perspective (near rim larger than far rim).
+    overview: { target: [0, 0.0, 0.0], az: 14, el: 48, fit: 1.95, fov: 36, lift: -0.18, portraitFit: 1.62, portraitLift: 0.02 },
     // Dealer welcome (only used when a dealer model is loaded).
     dealer:   { target: [0, 1.2, -2.6], az: 0, el: 14, fit: 3.0, fov: 38, lift: 0 },
     // Ball launch: a little higher and tighter.

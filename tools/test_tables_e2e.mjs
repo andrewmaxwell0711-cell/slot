@@ -25,6 +25,19 @@ for (const vp of VIEWPORTS) {
     localStorage.setItem("crystal-casino-age-ok-v1", "1");
     localStorage.setItem("crystal-casino-tutorial-v1", JSON.stringify({ status: "skipped" }));
   });
+  // THREE_DIR=<node_modules/three> serves three@0.170.0 from disk where the CDN is unreachable, so the real
+  // 3D roulette wheel loads (and compiles its shaders) as it does in CI and on devices.
+  if (process.env.THREE_DIR) {
+    const CDN = "https://cdn.jsdelivr.net/npm/three@0.170.0/";
+    await ctx.route(/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//, (route) => {
+      let rel = route.request().url().slice(CDN.length).replace(/\/\+esm$/, "");
+      if (rel === "+esm" || rel === "") rel = "build/three.module.js";
+      const file = process.env.THREE_DIR.replace(/\/?$/, "/") + rel;
+      if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "" });
+      const body = fs.readFileSync(file, "utf8").replace(/from\s*['"]three['"]/g, `from '${CDN}+esm'`);
+      return route.fulfill({ status: 200, contentType: "application/javascript", body, headers: { "access-control-allow-origin": "*" } });
+    });
+  }
   const page = await ctx.newPage();
   // CPU_THROTTLE=6 reproduces a slow CI runner or phone (Chromium DevTools CPU throttling).
   if (process.env.CPU_THROTTLE) { const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.CPU_THROTTLE) }); }

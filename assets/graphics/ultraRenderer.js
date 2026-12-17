@@ -48,7 +48,9 @@ export function createUltraRenderer(renderer, scene, camera, container, options 
     let postReady = Promise.resolve();
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // V60: Khronos PBR Neutral keeps the wheel's lacquer red and ebony black true; ACES Filmic lifted
+    // and desaturated them toward salmon and grey. Fallback for older three builds.
+    renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.ACESFilmicToneMapping;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     function pixelRatio() {
