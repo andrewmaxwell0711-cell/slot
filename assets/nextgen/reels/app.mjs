@@ -18,7 +18,28 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const CC = () => window.CrystalCasino;
 const fmt = (n) => Number(n || 0).toLocaleString();
 const reducedMotion = () => document.documentElement.classList.contains("reduce-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches;
-const quality = () => document.documentElement.dataset.crystalQuality || "medium";
+// V60: the player's resolved preset (Auto picks Low/Medium/High from device signals; Ultra only by choice).
+// <html data-crystal-quality> folds Ultra into High for older CSS, so read Settings directly when available.
+function quality() {
+  try {
+    const S = window.CrystalSettings;
+    if (S && S.resolveGraphics) { const st = S.load ? S.load() : {}; return S.resolveGraphics(st.graphics || "auto"); }
+  } catch (e) { /* fall back */ }
+  return document.documentElement.dataset.crystalQuality || "medium";
+}
+// V60 battery-aware rendering: on battery below 20% the engine drops ambient motion and particles.
+const power = { saver: false };
+if (navigator.getBattery) {
+  navigator.getBattery().then((b) => {
+    const update = () => {
+      const saver = !b.charging && b.level <= 0.2;
+      if (saver !== power.saver) { power.saver = saver; if (current) current.stage.setPowerSaver(saver); }
+    };
+    update();
+    b.addEventListener("levelchange", update);
+    b.addEventListener("chargingchange", update);
+  }).catch(() => {});
+}
 const newPlayId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
 let current = null;
@@ -228,6 +249,7 @@ export function open(gid) {
     quality: quality(), reduced: reducedMotion(),
     onReelStop: (i) => audio.reelStop(i),
   });
+  stage.setPowerSaver(power.saver);
   const list = stakes();
   const ctx = { gid, root, stage, audio, lines: (r && r.lines) || null, stake: list[Math.min(3, list.length - 1)], busy: false, timers: [] };
   current = ctx;

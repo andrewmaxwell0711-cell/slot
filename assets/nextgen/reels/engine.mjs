@@ -55,6 +55,11 @@ export class ReelStage {
     this.setQuality(opts.quality, opts.reduced);
     this._onVis = () => (document.hidden ? this.stop() : this.wake());
     document.addEventListener("visibilitychange", this._onVis);
+    // Capacitor fires pause/resume on the document when Android backgrounds the app.
+    this._onPause = () => this.stop();
+    this._onResume = () => this.wake();
+    document.addEventListener("pause", this._onPause);
+    document.addEventListener("resume", this._onResume);
     this._ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => this.resize()) : null;
     if (this._ro) this._ro.observe(canvas);
     this.resize();
@@ -64,7 +69,14 @@ export class ReelStage {
     this.quality = quality;
     this.reduced = !!reduced;
     this.budget = qualityBudget(quality, reduced);
+    if (this.powerSaver) this.budget = { ...this.budget, ambientFps: 0, particles: Math.min(this.budget.particles, 20), dprCap: Math.min(this.budget.dprCap, 1.5) };
     this.resize();
+  }
+
+  /** V60: battery saver keeps spins and wins readable but stops ambient motion and caps resolution. */
+  setPowerSaver(on) {
+    this.powerSaver = !!on;
+    this.setQuality(this.quality, this.reduced);
   }
 
   resize() {
@@ -322,6 +334,8 @@ export class ReelStage {
     this.disposed = true;
     this.stop();
     document.removeEventListener("visibilitychange", this._onVis);
+    document.removeEventListener("pause", this._onPause);
+    document.removeEventListener("resume", this._onResume);
     if (this._ro) this._ro.disconnect();
     clearSprites();
   }
