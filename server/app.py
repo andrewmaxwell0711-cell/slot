@@ -486,6 +486,8 @@ SPA_PAGES = {
     "home", "lobby", "games", "slots", "dragon", "pharaoh", "neon", "profile",
     "baccarat", "keno", "roulette", "blackjack", "poker", "war", "highcard",
     "mines", "scratch", "dice", "videopoker", "threecard", "clubs", "season", "events",
+    # V53-V57 next-generation reel games
+    "lucky777", "pharaohfortune", "crystalcrown", "underworld", "reactorx",
 }
 
 
@@ -1610,6 +1612,15 @@ def api_side_session():
     out = _public_snap(ledger.snapshot(g.player_id))
     out["session"] = sess
     return jsonify(out)
+
+
+@app.get("/api/progressive/crystalcrown")
+def api_crown_progressive():
+    """Current Crystal Crown progressive (virtual coins) and its published rules."""
+    import reelgames
+
+    state = ledger.crown_pool()
+    return jsonify({"amount": state["amount"], "rules": reelgames.catalogue_block("crystalcrown")["jackpot_rules"]})
 
 
 @app.post("/api/side/<game>")

@@ -30,6 +30,7 @@ jobs:
           npm install --no-save playwright-core@1
           CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_idle_render.mjs
       - run: python3 -m unittest discover -s tests -p test_customs_unit.py -v
+      - run: python3 -m unittest discover -s tests -p test_reelgames_unit.py -v
       - run: npx cap sync android
       - run: bash gradlew assembleDebug
         working-directory: android

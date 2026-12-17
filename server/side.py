@@ -14,7 +14,9 @@ _rng = secrets.SystemRandom()
 # Standard coin stakes offered in the lobby (virtual coins, no cash value).
 BETS = (100, 200, 500, 1_000, 2_000, 5_000, 10_000, 25_000, 50_000)
 
-GAMES = ("blackjack", "roulette", "highcard", "mines", "scratch", "dice", "videopoker", "threecard", "war", "baccarat", "keno")
+GAMES = ("blackjack", "roulette", "highcard", "mines", "scratch", "dice", "videopoker", "threecard", "war", "baccarat", "keno",
+         # V53-V57 next-generation reel games (server/reelgames.py)
+         "lucky777", "pharaohfortune", "crystalcrown", "underworld", "reactorx")
 
 SUITS = ("hearts", "diamonds", "clubs", "spades")
 RANKS = ("A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K")
@@ -108,6 +110,7 @@ def catalogue() -> dict[str, Any]:
         },
         "baccarat": __import__("baccarat").catalogue_block(),
         "keno": __import__("keno").catalogue_block(),
+        **{gid: __import__("reelgames").catalogue_block(gid) for gid in __import__("reelgames").GAME_IDS},
     }
 
 

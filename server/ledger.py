@@ -536,6 +536,34 @@ def _migrate(conn: Any) -> None:
         )
         """
     )
+    # V53: replay guard. A client-generated play_id is stored with the settled result inside the same
+    # transaction as the debit/credit, so a retried or replayed request returns the original result and
+    # never debits or pays twice.
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS play_requests (
+            player_id TEXT NOT NULL,
+            play_id TEXT NOT NULL,
+            game TEXT NOT NULL,
+            result TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (player_id, play_id)
+        )
+        """
+    )
+    # V55: shared Crystal Crown progressive pool (virtual coins).
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS progressive_pools (
+            id TEXT PRIMARY KEY,
+            amount INTEGER NOT NULL,
+            contributed INTEGER NOT NULL DEFAULT 0,
+            seeded INTEGER NOT NULL DEFAULT 0,
+            awarded INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
 
 
 def _house_row(conn: Any) -> dict[str, float]:
@@ -825,6 +853,59 @@ def clear_side_session(player_id: str) -> None:
         conn.execute("DELETE FROM side_sessions WHERE player_id = ?", (player_id,))
 
 
+CROWN_POOL_ID = "crystalcrown"
+
+
+def _crown_pool_row(conn: Any) -> Any:
+    import reelgames as _reel
+    row = conn.execute(
+        "SELECT amount, contributed, seeded, awarded FROM progressive_pools WHERE id = ? FOR UPDATE", (CROWN_POOL_ID,)
+    ).fetchone()
+    if not row:
+        conn.execute(
+            "INSERT INTO progressive_pools (id, amount, contributed, seeded, awarded, updated_at) VALUES (?, ?, 0, ?, 0, ?)",
+            (CROWN_POOL_ID, _reel.JACKPOT_SEED, _reel.JACKPOT_SEED, _utc_now()),
+        )
+        row = conn.execute(
+            "SELECT amount, contributed, seeded, awarded FROM progressive_pools WHERE id = ? FOR UPDATE", (CROWN_POOL_ID,)
+        ).fetchone()
+    return row
+
+
+def _crown_pool_add(conn: Any, coins: int) -> int:
+    """Add a stake contribution (inside the caller's transaction) and return the new pool."""
+    _crown_pool_row(conn)
+    conn.execute(
+        "UPDATE progressive_pools SET amount = amount + ?, contributed = contributed + ?, updated_at = ? WHERE id = ?",
+        (int(coins), int(coins), _utc_now(), CROWN_POOL_ID),
+    )
+    return int(_crown_pool_row(conn)["amount"])
+
+
+def _crown_pool_award(conn: Any, award: int, player_id: str) -> int:
+    """Pay `award` out of the pool, re-seed to the published seed if it falls below, return the new pool."""
+    import reelgames as _reel
+    row = _crown_pool_row(conn)
+    award = int(award)
+    if award <= 0 or award > int(row["amount"]):
+        raise ValueError("Jackpot award exceeds the pool")
+    remaining = int(row["amount"]) - award
+    top_up = max(0, _reel.JACKPOT_SEED - remaining)
+    conn.execute(
+        "UPDATE progressive_pools SET amount = ?, awarded = awarded + ?, seeded = seeded + ?, updated_at = ? WHERE id = ?",
+        (remaining + top_up, award, top_up, _utc_now(), CROWN_POOL_ID),
+    )
+    # The award is credited with the rest of the spin's payout by play_side's _finish (one ledger entry).
+    return remaining + top_up
+
+
+def crown_pool() -> dict:
+    """Public pool state for the jackpot display."""
+    with transaction() as conn:
+        row = _crown_pool_row(conn)
+        return {k: int(row[k]) for k in ("amount", "contributed", "seeded", "awarded")}
+
+
 def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
     """Debit/credit coins around a side-game action and persist any open hand."""
     import json as _json
@@ -835,10 +916,26 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
         raise ValueError("Unknown game")
     ensure_player(player_id)
     action = str(payload.get("action") or "").lower().strip()
+    import reelgames as _reel
+    # V53 replay guard: optional client play_id (letters, digits, - and _), checked and recorded in the
+    # same transaction as the stake and payout.
+    play_id = str(payload.get("play_id") or "").strip()[:64] or None
+    if play_id and not all(c.isalnum() or c in "-_" for c in play_id):
+        raise ValueError("Invalid play reference")
 
     def _run_side():
         with transaction() as conn:
             lock_player(conn, player_id)
+            if play_id:
+                seen = conn.execute(
+                    "SELECT game, result FROM play_requests WHERE player_id = ? AND play_id = ?", (player_id, play_id)
+                ).fetchone()
+                if seen:
+                    if seen["game"] != game:
+                        raise ValueError("That play reference was already used")
+                    cached = _json.loads(seen["result"])
+                    cached["replayed"] = True
+                    return cached
             row = conn.execute(
                 "SELECT game, state FROM side_sessions WHERE player_id = ?", (player_id,)
             ).fetchone()
@@ -864,6 +961,11 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
                 _pay_coins(conn, player_id, int(payout), "side_win", f"{game} payout {int(payout)} coins")
                 pub = _side.public_state(state)
                 pub["coins"] = _coin_balance(conn, player_id)
+                if play_id:
+                    conn.execute(
+                        "INSERT INTO play_requests (player_id, play_id, game, result, created_at) VALUES (?, ?, ?, ?, ?)",
+                        (player_id, play_id, game, _json.dumps(pub), _utc_now()),
+                    )
                 return pub
 
             # --- one-shot games ---
@@ -1072,7 +1174,24 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
                 _save(None)
                 return _finish(result, result["bet"], result["payout"])
 
+            if game in _reel.GAMES:
+                if existing:
+                    raise ValueError("Finish your current game first")
+                stake = _reel.valid_stake(payload.get("bet") or payload.get("coins") or 0)
+                _take_coins(conn, player_id, stake, "side_bet", f"{game} {stake} coins")
+                pool = None
+                if game == "crystalcrown":
+                    pool = _crown_pool_add(conn, _reel.jackpot_contribution(stake))
+                result = _reel.play(game, stake, jackpot_pool=pool)
+                if result.get("jackpot_award"):
+                    result["crown_progressive"] = _crown_pool_award(conn, int(result["jackpot_award"]), player_id)
+                elif pool is not None:
+                    result["crown_progressive"] = pool
+                _save(None)
+                return _finish(result, stake, result["payout"])
+
             raise ValueError("Unknown game")
+
         return None
     pub = _run_side()
     if pub and pub.get("done"):
