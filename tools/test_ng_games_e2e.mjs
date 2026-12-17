@@ -41,7 +41,7 @@ for (const vp of VIEWPORTS) {
   {
     check(!!(await page.$("#v61-catalogue")), `${vp.name}: catalogue exists`);
     const select = "#v61-category", search = "#v61-search";
-    const shown = () => page.$eval("#lobby-grid .lobby-cat .lobby-tile[data-game]:not([hidden])", els => els.map(e=>e.dataset.game));
+    const shown = () => page.$$eval("#lobby-grid .lobby-cat .lobby-tile[data-game]:not([hidden])", els => els.map(e=>e.dataset.game));
     await page.fill(search,"pharaoh");
     await page.selectOption(select,"Next-Gen Slots");
     await page.waitForFunction(() => document.querySelector("#v61-count").textContent.startsWith("1 of "));
