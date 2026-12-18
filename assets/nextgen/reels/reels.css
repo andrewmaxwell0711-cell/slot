@@ -74,3 +74,16 @@ html[data-crystal-quality=low] .ng-underworld .ng-spin,html[data-crystal-quality
 }
 @media (min-width:900px) and (orientation:landscape){.ng-shell{--ng-cab-vh:60vh}}
 @supports not (aspect-ratio:1/1){.ng-cabinet{height:min(62vh,78vw)}}
+
+/* V62: static cabinet bezel and readable, keyboard-accessible settlement panel.
+   Inset shadow avoids changing canvas dimensions or pointer coordinates. */
+.ng-cabinet{border:2px solid var(--ng-edge);box-sizing:border-box;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.ng-result-details{max-width:760px;margin:8px auto 14px;border:1px solid var(--ng-edge);border-radius:12px;background:#10141c;color:#f1f5f9;overflow-wrap:anywhere}
+.ng-result-details summary{box-sizing:border-box;min-height:44px;padding:12px 14px;cursor:pointer;font-weight:700;line-height:20px}
+.ng-result-details summary:focus{outline:2px solid #fff;outline-offset:-4px}
+.ng-result-details [data-bind="details"]{border-top:1px solid #526071;padding:10px 14px;font-size:.9rem;line-height:1.5}
+.ng-result-details p{margin:0 0 6px}
+.ng-result-details p:last-child{margin-bottom:0}
+.ng-result-details p:first-child{font-weight:700;font-variant-numeric:tabular-nums}
+html[data-crystal-quality=low] .ng-cabinet{box-shadow:none}
+@media(max-width:600px){.ng-result-details{margin:8px 0 12px}.ng-result-details [data-bind="details"]{padding:10px}}
