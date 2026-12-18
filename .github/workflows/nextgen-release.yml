@@ -1,8 +1,11 @@
 name: Next-gen V60 release
-# Publishes a GitHub pre-release for a v60.* tag, or for a push to release/v60 (the tag is then created by
-# this workflow from versionName in android/app/build.gradle), but only when the commit is on nextgen/v51-v60
-# and both verification workflows (APK build + browser e2e, emulator install/launch smoke) already passed
-# for that exact commit. It never touches release/android-v28 (stable V50) or the Play signing workflow.
+# Publishes the V60 release for a v60.* tag, or for a push to release/v60 (version from versionName in
+# android/app/build.gradle). It only ever publishes a build of a commit that is on nextgen/v51-v60 and for
+# which both verification workflows (APK build + browser e2e, emulator install/launch smoke) passed.
+# If a release for the version already exists (for example created by hand in the GitHub app), it builds
+# exactly the commit that release's tag points to and attaches the files to it; it refuses if that release
+# already has files. A new release is published as a full release and marked Latest (owner's choice, v60.1.0).
+# It never touches release/android-v28 (stable V50) or the Play signing workflow.
 on:
   push:
     tags: ['v60.*']
@@ -14,32 +17,43 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Release version
+      - name: Release version and the commit to build
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then v="$GITHUB_REF_NAME"; else
             v="v$(sed -n 's/.*versionName "\([0-9.]*\)".*/\1/p' android/app/build.gradle)"; fi
           case "$v" in v60.*) ;; *) echo "::error::not a V60 version: $v"; exit 1;; esac
-          echo "VERSION=$v" >> "$GITHUB_ENV"
-          if gh release view "$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "::error::$v is already released"; exit 1; fi
-        env:
-          GH_TOKEN: ${{ github.token }}
+          target="$GITHUB_SHA"; mode=create
+          if gh release view "$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            n=$(gh release view "$v" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets|length')
+            test "$n" -eq 0 || { echo "::error::$v is already published with $n file(s); not replacing them"; exit 1; }
+            git fetch --force origin "refs/tags/$v:refs/tags/$v"
+            target=$(git rev-parse "$v^{commit}"); mode=attach
+            echo "Release $v exists without files; building its tagged commit $target"
+          fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"; echo "TARGET=$target" >> "$GITHUB_ENV"; echo "MODE=$mode" >> "$GITHUB_ENV"
+      - name: Check out the commit to build
+        run: git checkout --detach "$TARGET" && git log -1 --oneline
       - name: Commit must be on nextgen/v51-v60
         run: |
           git fetch origin nextgen/v51-v60
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/nextgen/v51-v60
+          git merge-base --is-ancestor "$TARGET" origin/nextgen/v51-v60
       - name: Require green verification runs for this commit
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           for wf in android-debug.yml android-emulator-smoke.yml; do
-            c=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?head_sha=$GITHUB_SHA&status=success" -q '.total_count')
-            echo "$wf successful runs for $GITHUB_SHA: $c"
-            test "$c" -ge 1 || { echo "::error::$wf has not passed for $GITHUB_SHA"; exit 1; }
+            c=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?head_sha=$TARGET&status=success" -q '.total_count')
+            echo "$wf successful runs for $TARGET: $c"
+            test "$c" -ge 1 || { echo "::error::$wf has not passed for $TARGET"; exit 1; }
           done
+      - name: Built version must match the release
+        run: |
+          built="v$(sed -n 's/.*versionName "\([0-9.]*\)".*/\1/p' android/app/build.gradle)"
+          test "$built" = "$VERSION" || { echo "::error::commit builds $built, release is $VERSION"; exit 1; }
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -62,12 +76,17 @@ jobs:
           (cd dist && zip -qr "../crystal-casino-${v}-web.zip" .)
           sha256sum crystal-casino-${v}-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - name: Publish pre-release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Publish
         run: |
           v="$VERSION"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then tagopt="--verify-tag"; else tagopt="--target $GITHUB_SHA"; fi
-          gh release create "$v" "crystal-casino-${v}-debug.apk" "crystal-casino-${v}-web.zip" SHA256SUMS.txt \
-            --repo "$GITHUB_REPOSITORY" --prerelease $tagopt \
-            --title "Crystal Casino ${v} (next-gen, debug-signed)" --notes-file docs/v60/RELEASE_NOTES.md
+          files="crystal-casino-${v}-debug.apk crystal-casino-${v}-web.zip SHA256SUMS.txt"
+          if [ "$MODE" = attach ]; then
+            gh release upload "$v" $files --repo "$GITHUB_REPOSITORY"
+            body=$(gh release view "$v" --repo "$GITHUB_REPOSITORY" --json body -q '.body')
+            if [ -z "$body" ]; then gh release edit "$v" --repo "$GITHUB_REPOSITORY" --notes-file docs/v60/RELEASE_NOTES.md; fi
+          else
+            if [ "$GITHUB_REF_TYPE" = tag ]; then tagopt="--verify-tag"; else tagopt="--target $TARGET"; fi
+            gh release create "$v" $files --repo "$GITHUB_REPOSITORY" --latest $tagopt \
+              --title "Crystal Casino ${v} (next-gen, debug-signed)" --notes-file docs/v60/RELEASE_NOTES.md
+          fi
+          gh release view "$v" --repo "$GITHUB_REPOSITORY" --json url,assets -q '.url, (.assets[]|.name+" "+.url)'

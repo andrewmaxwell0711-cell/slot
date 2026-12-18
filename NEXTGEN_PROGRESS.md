@@ -82,4 +82,31 @@ commit is on nextgen/v51-v60 and both the APK and emulator workflows passed for 
 In progress (Claude Code): assets/nextgen/*, assets/graphics/{cinematicCamera,roulette3d,ultraRenderer}.js,
 server/reelgames.py, casino.js (router hooks), index.html, assets/v23/quality.css, tools/test_*.mjs, workflows.
 Not touched: release/android-v28, android-release.yml.
-Next: tag v60.0.0 once 880f935+ is green in both workflows; then lobby entrance polish.
+RELEASED: v60.0.0 at 9cc1871 (on nextgen/v51-v60; APK+e2e and emulator smoke green for that commit).
+https://github.com/andrewmaxwell0711-cell/slot/releases/tag/v60.0.0 — files attached by release run
+https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50173991680 (the release itself was created in the
+GitHub app). APK sha256 07b8ccfb9803676cdf2ecbf6f5a150c16ae69fcaf8de2b9deeb5323363cd2f71.
+release/android-v28 still at 64ce03b (V50). Branch release/v60 only triggers the release workflow.
+V52 lobby entrance (assets/nextgen/lobby/): first lobby visit per session the lacquered doors with the crystal
+crest swing open (soft neutral door sound on the effects bus); every visit the headings draw a gold underline and
+the first 20 headings/cards rise in sequence. CSS only, removed after ~2 s or on any tap; doors ignore touches;
+none of it runs for reduced motion, reduced effects or Low. tools/test_lobby_entrance.mjs (in CI).
+CI: 95bffe2 APK run 50242669666 failed (tap during cascade could be lost; fixed in ec894df), ec894df green:
+emulator https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50243751467, APK+e2e https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50243751586.
+Not in the published v60.0.0 APK (built from 9cc1871); ships in the next release.
+Finding for the V51 owner (not changed): assets/nextgen/scene.mjs repaints the lobby canvas at 60 fps on High
+for glows that drift over ~50 s; measured 60 rAF/s in the idle lobby with or without the entrance. Capping it
+(e.g. 10 fps, or repaint only on change) would save battery on phones.
+RELEASED: v60.1.0 at 47e4066 (lobby entrance, lobby scene capped at 12/8 fps, tap fix; version code 61).
+https://github.com/andrewmaxwell0711-cell/slot/releases/tag/v60.1.0 — release run
+https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50246919597 (gates: APK+e2e 50245943956 and emulator
+50245943930 green for 47e4066). APK sha256 5b39e3a2a97ee7ce15b04f0e84411cc7fedd6480270ac4ccca13d8b0c4914cd0.
+The V51 scene finding above is resolved in 47e4066. release/android-v28 still at 64ce03b (V50).
+Next: none planned by Claude Code; open to requests.
+
+### 2821142 → follow-up (Claude)
+- Release workflow now publishes new releases as full releases marked Latest (owner's choice).
+- APK run 50264237918 failed on "a tap finishes the entrance": the test read state before the
+  deliberately deferred (setTimeout 0) finish had run. The test now waits up to 500 ms for it; the
+  entrance code is unchanged. Passes locally at CPU_THROTTLE 1 and 4.
+
