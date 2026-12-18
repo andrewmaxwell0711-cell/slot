@@ -103,3 +103,14 @@ html[data-crystal-quality=low] .ng-cabinet{box-shadow:none}
   .ng-head{flex-wrap:wrap}
   .ng-title{flex-basis:100%;order:-1;overflow-wrap:anywhere}
 }
+
+/* V63 original static cabinet header motifs; no animation or interactive overlays.
+   CSS-only artwork, independent of outcomes and canvas geometry. */
+.ng-shell .ng-head{padding:8px;border-radius:12px;background-color:rgba(0,0,0,.24)}
+.ng-lucky777 .ng-head{background-image:repeating-linear-gradient(90deg,transparent 0 18px,rgba(255,224,138,.12) 18px 20px)}
+.ng-pharaohfortune .ng-head{background-image:repeating-linear-gradient(135deg,transparent 0 16px,rgba(200,150,47,.16) 16px 19px),repeating-linear-gradient(45deg,transparent 0 16px,rgba(79,240,228,.08) 16px 19px)}
+.ng-crystalcrown .ng-head{background-image:linear-gradient(120deg,rgba(143,180,255,.22),transparent 35%,rgba(191,240,255,.12) 50%,transparent 65%,rgba(143,180,255,.22))}
+.ng-underworld .ng-head{background-image:linear-gradient(90deg,rgba(47,179,255,.18),transparent 35%,transparent 65%,rgba(255,46,209,.18))}
+.ng-reactorx .ng-head{background-image:repeating-linear-gradient(0deg,transparent 0 8px,rgba(143,245,255,.10) 8px 9px),repeating-linear-gradient(90deg,transparent 0 24px,rgba(255,210,31,.10) 24px 25px)}
+html[data-crystal-quality=low] .ng-shell .ng-head{background-image:none}
+@media(max-width:380px){.ng-shell .ng-head{padding:4px}}
