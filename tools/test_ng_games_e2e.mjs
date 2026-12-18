@@ -74,9 +74,9 @@ for (const vp of VIEWPORTS) {
       const detail = page.locator(".ng-result-details");
       if (!(await detail.evaluate(e => e.open))) await detail.locator("summary").click();
       const detailText = await detail.locator('[data-bind="details"]').innerText();
-      const amounts = detailText.match(/Stake: ([\\d,]+) coins · Returned: ([\\d,]+) coins · Net: (-?[\\d,]+) coins/);
-      const nums = amounts ? amounts.slice(1).map(s => Number(s.replace(/,/g, ""))) : [];
-      check(nums.length === 3 && nums[0] > 0 && nums[1] - nums[0] === nums[2], `${vp.name}/${gid}: settled detail net reconciles`);
+      const amounts = detailText.match(/Stake: ([0-9,]+) coins · Returned: ([0-9,]+) coins · Net: ([-+−]?[0-9,]+) coins/);
+      const nums = amounts ? amounts.slice(1).map(s => Number(s.replace(/,/g, "").replace("−", "-"))) : [];
+      check(nums.length === 3 && nums[0] > 0 && nums[1] - nums[0] === nums[2], `${vp.name}/${gid}: settled detail net reconciles (${detailText.split("\n")[0]})`);
       check(await detail.locator('[data-bind="details"] p').count() >= (gid === "lucky777" ? 4 : gid === "reactorx" ? 7 : 6), `${vp.name}/${gid}: reel text available`);
       await detail.locator("summary").click();
       outcomes.push(await page.$eval('[data-bind="result"]', (e) => `${e.dataset.outcome}: ${e.textContent}`));
