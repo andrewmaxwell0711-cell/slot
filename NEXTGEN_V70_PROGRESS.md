@@ -44,4 +44,5 @@ Next (Claude): V65 audio (mechanical reel, roulette ball and card/chip sounds, o
 - Measured (OfflineAudioContext render in Chromium): all sounds audible, peak <= 0.13 (no clipping), silent afterwards; roulette impacts on the timeline; motor silent after last stop; muted host renders nothing; net loss silent; partial return 0.048 peak vs net win 0.156.
 - Local: node tests 24/24, audio render 16/16, ng games e2e 305 PASS, tables e2e 82 PASS, all 0 FAIL.
 Next (Claude, V65 part 2): Settings — separate ambience volume and game-sound identity check on device; CI evidence below once green.
+CI for V65 part 1: 8b51973 Android debug 50345101547 (incl. 24 unit tests and the audio render checks) and emulator 50345101351 passed. On the way: 50341562096 failed because the new audio test needed the playwright-core fallback (fixed 7f87d28); 50342877080 hit an intermittent lobby-entrance test fault (forced tap on a card under the fixed tab bar) - test now taps mid-screen and asserts the card is the hit target (stricter).
 
