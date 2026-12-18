@@ -1,4 +1,4 @@
-# Crystal Casino V60 — next-generation build
+# Crystal Casino V60.1 — next-generation build
 
 Social casino for entertainment only. Virtual coins have no cash value and cannot be redeemed. 18+.
 Every game result is decided and settled by the server; the app only displays it.
@@ -6,6 +6,18 @@ Every game result is decided and settled by the server; the app only displays it
 This is a **debug-signed pre-release** from `nextgen/v51-v60`, built by CI only after the APK + browser e2e
 workflow and the Android emulator smoke test passed for the same commit. The stable store build is still
 V50 on `release/android-v28`, which is unchanged.
+
+## New in 60.1.0
+- **Lobby entrance.** The first time you open the Games lobby in a session, a pair of lacquered casino doors
+  with a crystal crest swing open onto the game floor, with a soft door sound. Every visit, the section
+  headings draw a gold underline and the game cards rise in one after another. It takes about 2 seconds,
+  any tap finishes it, the doors never block a tap, and it is off for reduced motion, reduced effects
+  and the Low graphics preset.
+- **Lighter lobby background.** The lobby's animated background now redraws about 12 times a second on
+  High (8 on Medium) instead of 60. On a phone-sized test page the idle lobby's main-thread time fell from
+  58% to 28%, which saves battery while you browse games.
+- Fixed: a tap on a game card while the cards were still rising could be lost.
+- Version 60.1.0 (code 61); installs over 60.0.0.
 
 ## What's new since V50
 
@@ -44,7 +56,7 @@ felt, rail material and room. Rules printed on a felt are checked against the se
 
 ## Install
 - **Android:** download `crystal-casino-v60.*-debug.apk`, allow installs from your browser or file
-  manager, and open it. Package `com.crystalcasino.app`, version 60.0.0 (code 60). It installs over an
+  manager, and open it. Package `com.crystalcasino.app`, version 60.1.0 (code 61). It installs over an
   earlier debug build. Android refuses it over a Play Store install (different signing key): uninstall that
   first. Coins of a signed-in account are kept on the server; a guest session stored only in the app is lost
   on uninstall, so sign in first.

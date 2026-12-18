@@ -17,7 +17,9 @@ async function session(name, opts = {}) {
     localStorage.setItem("crystal-casino-age-ok-v1", "1");
     localStorage.setItem("crystal-casino-tutorial-v1", JSON.stringify({ status: "skipped" }));
     const o = window.requestAnimationFrame; window.__entranceRaf = 0;
-    window.requestAnimationFrame = function (cb) { if (/lobby\/entrance/.test(new Error().stack || "")) window.__entranceRaf++; return o.call(window, cb); };
+    window.__sceneRaf = 0;
+    window.requestAnimationFrame = function (cb) { const st = new Error().stack || "";
+      if (/lobby\/entrance/.test(st)) window.__entranceRaf++; if (/nextgen\/scene\.mjs/.test(st)) window.__sceneRaf++; return o.call(window, cb); };
     const k = "crystal-casino-settings-v12"; const s = JSON.parse(localStorage.getItem(k) || "{}"); s.graphics = g; localStorage.setItem(k, JSON.stringify(s));
   }, opts.graphics || "high");
   if (process.env.THREE_DIR) { // serve three@0.170.0 from disk so the 3D lobby hall loads as it does in CI
@@ -68,6 +70,9 @@ async function session(name, opts = {}) {
   check(b.loops === 0, "no entrance animation left running");
   // The entrance itself never requests frames (CSS only). Other lobby layers are measured elsewhere.
   check(await s.page.evaluate(() => window.__entranceRaf === 0), "entrance requested no animation frames");
+  // V51 lobby scene battery cap (V60.1): at most ~12 paints a second on High while the lobby sits idle.
+  const sceneRate = await s.page.evaluate(() => new Promise((res) => { const a = window.__sceneRaf; setTimeout(() => res((window.__sceneRaf - a) / 3), 3000); }));
+  check(sceneRate > 0 && sceneRate <= 14, `idle lobby scene paints ${sceneRate.toFixed(1)}/s on High (cap 12)`);
   // 2. Second visit in the same session: no doors, cascade only.
   await s.page.evaluate(() => { location.hash = "#/home"; }); await s.page.waitForTimeout(500);
   const c = await s.enter();
