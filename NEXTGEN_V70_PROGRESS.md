@@ -9,7 +9,7 @@ User requested V60 to V70; roadmap below is the engineering proposal. Each miles
 |---|---|---|
 | V61 | Mobile accessible lobby search, categories, empty state and focus | Verified on f3330ffa: Android debug 50180795539 and emulator 50180795595 passed |
 | V62 | Next-gen cabinet presentation and accessible reel result details | Verified on 7ad78faf: Android debug 50215400110 and emulator 50215400147 passed |
-| V63 | Distinct original cabinet art and responsive game HUDs | Pending |
+| V63 | Distinct original cabinet art and responsive game HUDs | Verified on e3619b52: Android debug 50238152161 and emulator 50238152063 passed |
 | V64 | Table-game presentation and readable game history | Pending |
 | V65 | User-controlled audio, focus and lifecycle fixes | Pending |
 | V66 | Network recovery and pending transaction reconciliation | Pending |
@@ -22,8 +22,10 @@ V61 adds read-only local filtering of the existing catalogue. No new server call
 
 Local verification: `node --test tests/nextgen-catalogue.test.mjs` (5/5), `node --check` for catalogue and e2e scripts passed. Browser fixture could not launch locally because /usr/bin/chromium points to a missing executable; actual phone/desktop browser assertions were added to the existing GitHub Actions e2e script. APK and emulator verification pending.
 
-Active work: V63 (ChatGPT). Coordinate here before any overlapping changes. Preserve nonredeemable social coins, server outcomes, transaction integrity, responsible play, accessibility, and true net-win presentation. No claims of cinematic fidelity or performance without measured evidence.
+Active work: V64 (ChatGPT). Coordinate here before any overlapping changes. Preserve nonredeemable social coins, server outcomes, transaction integrity, responsible play, accessibility, and true net-win presentation. No claims of cinematic fidelity or performance without measured evidence.
 
 2026-12-18: V61 exact-commit CI passed browser/server e2e, Android build, emulator, reel maths, economy, ledger and responsible-play tests. V62 adds expandable settled-spin text (stake, return, net, reel symbols and bonus details), using only server response. Targeted browser assertions and cabinet styling remain pending. No protected branch changes.
 
 2026-12-18: V62 exact implementation head 7ad78faf5b6704bc1edc7662266bc12ffcc36204 passed both Android workflows (50215400110, 50215400147), including the targeted settlement browser assertions. V63 begins with distinct static cabinet trim and narrow-screen HUD layout; visual quality remains unmeasured.
+
+2026-12-18: V63 artwork implementation e3619b52ea233897faa62566fd29c01f3efb3b35 passed both workflows (50238152161, 50238152063). V64 roulette history accessibility implementation e8600b90949b1224a786fa7f03d403f6d0abc3f9 passed both workflows (50246232107, 50246232122); V64 remains pending additional table presentation and targeted tests. No visual performance measurement claimed.
