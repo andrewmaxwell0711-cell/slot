@@ -108,6 +108,7 @@ function render(gid) {
         <div class="ng-overlay" hidden></div>
       </div>
       <p class="ng-result" aria-live="polite" data-bind="result">${g.tagline}</p>
+      <details class="ng-result-details"><summary>Last settled spin details</summary><div data-bind="details">No settled spin yet.</div></details>
       <div class="ng-controls">
         <div class="ng-stake" role="group" aria-label="Stake">
           <button type="button" class="ng-btn" data-act="less" aria-label="Lower stake">−</button>
@@ -236,6 +237,17 @@ async function spin(ctx) {
   const r = root.querySelector('[data-bind="result"]');
   r.textContent = d.text + (result.replayed ? " (recovered after a connection drop)" : "");
   r.dataset.outcome = d.cls;
+  const details = root.querySelector('[data-bind="details"]');
+  details.replaceChildren();
+  const add = (text) => { const p = document.createElement("p"); p.textContent = text; details.appendChild(p); };
+  add(`Stake: ${fmt(result.bet)} coins · Returned: ${fmt(result.payout)} coins · Net: ${fmt(result.payout - result.bet)} coins`);
+  const names = Object.fromEntries(((rules(gid) || {}).symbols || []).map(s => [s.id, s.name]));
+  if (Array.isArray(result.grid)) result.grid.forEach((reel, i) => {
+    if (Array.isArray(reel)) add(`Reel ${i + 1}: ${reel.map(id => names[id] || String(id)).join(", ")}`);
+  });
+  if (result.free_spins) add(`Includes ${result.free_spins.count} free spins.`);
+  if (result.vault) add(`Vault return: ${fmt(result.vault.coins)} coins.`);
+  if (result.jackpot_award) add(`Progressive return: ${fmt(result.jackpot_award)} coins.`);
   ctx.busy = false; btn.disabled = false; root.classList.remove("is-spinning");
 }
 
