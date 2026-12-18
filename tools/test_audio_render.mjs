@@ -8,7 +8,8 @@
 // Usage: BASE=http://127.0.0.1:8799 node tools/test_audio_render.mjs
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const pw = require("playwright");
+let pw;
+try { pw = require("playwright"); } catch { pw = require("playwright-core"); }
 
 const BASE = process.env.BASE || "http://127.0.0.1:8799";
 const browser = await pw.chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
