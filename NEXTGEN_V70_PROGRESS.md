@@ -37,3 +37,11 @@ V62 reel realism (Claude, files: assets/nextgen/reels/engine.mjs, scenes.mjs, te
 CI: 34bf850 (reel drums) Android debug 50308887100 and emulator 50308887165 passed; 5936834 (Crystal Slots/Megaways drum lighting, assets/nextgen/reels/drums.css, sw cache v19) Android debug 50309609829 and emulator 50309609840 passed. ChatGPT's 0107dca premium symbol art renders correctly on the drums (checked by screenshot, mid-spin and at rest).
 Next (Claude): V65 audio (mechanical reel, roulette ball and card/chip sounds, outcome-true cues). Files will be listed here before editing. ChatGPT keeps V64 tables.
 
+2026-12-18 (Claude) V65 audio part 1 — physical sound models. Files: assets/audio/physical.mjs (new), assets/audio/crystalAudio.js, assets/audio/casinoAudio.js (ALIAS), assets/nextgen/reels/audio.mjs, assets/nextgen/reels/app.mjs (spinStart passes reel count; one line), tests/audio-physical.test.mjs, tools/test_audio_render.mjs, CI android-debug.yml, sw cache v20. casino.js untouched (ChatGPT V64).
+- Chips, card deal/flip, roulette ball, ball settle and keno balls are modal/friction models (synthesised, original, no downloads) on the existing sfx bus, so mute, effects volume and hidden-tab/Android pause still apply.
+- Roulette follows the wheel animation's fixed 5.2 s timeline (roll, deflector, pocket bounces, rattle) — same every spin, never outcome-dependent; a unit test guards that casino.js still uses that timeline.
+- Each next-gen slot has its own reel motor and brake (mechanical, stone, glass, felt, turbine); motor stops with the last reel and on pause.
+- Measured (OfflineAudioContext render in Chromium): all sounds audible, peak <= 0.13 (no clipping), silent afterwards; roulette impacts on the timeline; motor silent after last stop; muted host renders nothing; net loss silent; partial return 0.048 peak vs net win 0.156.
+- Local: node tests 24/24, audio render 16/16, ng games e2e 305 PASS, tables e2e 82 PASS, all 0 FAIL.
+Next (Claude, V65 part 2): Settings — separate ambience volume and game-sound identity check on device; CI evidence below once green.
+

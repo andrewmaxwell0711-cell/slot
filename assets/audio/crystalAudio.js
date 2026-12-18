@@ -3,8 +3,26 @@
 //   CrystalAudio.play(name)   // chip, card, wheelTick, ball, reelStop, kenoBall, button, result
 //   CrystalAudio.syncSettings() // applies the Settings "Table ambience" switch
 import { createCasinoAudio } from "./casinoAudio.js";
+import { createPhysical, appHost } from "./physical.mjs";
 
 const cc = window.CrystalCasino;
+if (cc && cc.audioHost && cc.sfx) {
+    // V65: physically modelled chips, cards, roulette ball and keno balls replace the single-oscillator
+    // versions. Same sfx bus, so mute, effects volume and the hidden-tab pause all still apply.
+    // Roulette follows the wheel animation's fixed 5.2 s timeline (casino.js), never the outcome.
+    const phys = createPhysical(appHost(cc.audioHost));
+    Object.assign(cc.sfx, {
+        chip: () => phys.chip(),
+        card: () => phys.cardDeal(),
+        cardDeal: () => phys.cardDeal(),
+        cardFlip: () => phys.cardFlip(),
+        roulette: () => phys.roulette(5200),
+        ballSettle: () => phys.ballSettle(),
+        kenoBall: () => phys.kenoBall(),
+    });
+    document.addEventListener("pause", () => phys.stopAll());
+    document.addEventListener("visibilitychange", () => { if (document.hidden) phys.stopAll(); });
+}
 if (cc && cc.audioHost) {
     const audio = createCasinoAudio(Object.assign({}, cc.audioHost, { sfx: cc.sfx }));
     const settings = () => (window.CrystalSettings ? window.CrystalSettings.load() : { ambience: false });

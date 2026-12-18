@@ -224,7 +224,7 @@ async function spin(ctx) {
     return;
   }
   const result = res.result || res;
-  audio.spinStart();
+  audio.spinStart((result.grid || []).length || 5);
   await stage.spin(result);
   const d = describe(result);
   stage.showWins(result.wins || [], { net: result.payout - result.bet, lines: ctx.lines });

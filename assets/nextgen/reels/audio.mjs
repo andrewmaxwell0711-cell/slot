@@ -11,6 +11,8 @@
 // * Lifecycle: ambience stops when the page is hidden (Android pause / app switch) and resumes on return;
 //   the context is suspended when no game is open.
 
+import { createPhysical } from "../../audio/physical.mjs";
+
 let own = null;
 function host() {
   const h = window.CrystalCasino && window.CrystalCasino.audioHost;
@@ -76,11 +78,13 @@ const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const IDENTITIES = {
   lucky777: {
     spin(v) { for (let i = 0; i < 10; i++) v.hiss({ t: i * 0.05, d: 0.02, gain: 0.07, freq: 2600, q: 6 }); },
-    stop(v, r) { v.hiss({ d: 0.04, gain: 0.22, freq: 900, q: 3 }); v.tone(90 - r * 6, { d: 0.12, gain: 0.35, to: 55 }); },
+    motor: "mechanical",
+    stop() { /* the mechanical brake (physical model) is the whole stop sound */ },
     win(v, tier) { const n = 2 + tier * 3; for (let i = 0; i < n; i++) [1, 2.76, 5.4].forEach((p, k) => v.tone(1046 * p, { t: i * 0.16, d: 0.6 - k * 0.15, gain: 0.12 / (k + 1) })); },
     ambience: { wind: true }, // low casino-floor room tone
   },
   pharaohfortune: {
+    motor: "stone",
     spin(v) { v.hiss({ d: 0.5, gain: 0.05, freq: 6000, q: 0.7, type: "highpass" }); },
     stop(v) { v.tone(110, { d: 0.25, gain: 0.32, to: 70 }); v.hiss({ d: 0.08, gain: 0.05, freq: 7000, type: "highpass" }); },
     win(v, tier) { const scale = [52, 53, 56, 57, 59, 60, 62, 64]; const n = 4 + tier * 4; for (let i = 0; i < n; i++) v.tone(midi(scale[i % scale.length] + 12 * Math.floor(i / scale.length)), { type: "triangle", t: i * 0.09, d: 0.35, gain: 0.14 }); },
@@ -88,6 +92,7 @@ const IDENTITIES = {
     ambience: { drone: [40, 47], wind: true },
   },
   crystalcrown: {
+    motor: "glass",
     spin(v) { v.tone(1800, { d: 0.6, gain: 0.03, to: 2600 }); },
     stop(v, r) { v.tone(2093 + r * 180, { d: 0.35, gain: 0.1 }); v.tone(4186 + r * 360, { d: 0.2, gain: 0.04 }); },
     win(v, tier) { const chord = [72, 76, 79, 83, 86]; const n = 5 + tier * 3; for (let i = 0; i < n; i++) { const f = midi(chord[i % chord.length] + 12 * Math.floor(i / chord.length)); v.tone(f, { t: i * 0.07, d: 0.9, gain: 0.08 }); v.tone(f, { t: i * 0.07, d: 0.9, gain: 0.05, detune: 9 }); } },
@@ -95,6 +100,7 @@ const IDENTITIES = {
     ambience: { drone: [60, 67, 71], pad: true },
   },
   underworld: {
+    motor: "felt",
     spin(v) { v.hiss({ d: 0.3, gain: 0.04, freq: 3000, q: 0.5 }); },
     stop(v, r) { v.tone(midi([33, 36, 38, 40, 43][r % 5]), { type: "triangle", d: 0.3, gain: 0.3 }); },
     win(v, tier) { const stab = [57, 60, 64, 67, 71]; const reps = 1 + tier; for (let k = 0; k < reps; k++) stab.forEach((n) => v.tone(midi(n), { type: "sawtooth", t: k * 0.32, d: 0.22, gain: 0.04 })); },
@@ -102,6 +108,7 @@ const IDENTITIES = {
     ambience: { rain: true, drone: [33] },
   },
   reactorx: {
+    motor: "turbine",
     spin(v) { v.tone(220, { type: "sawtooth", d: 0.7, gain: 0.04, to: 660 }); },
     stop(v) { v.tone(140, { type: "square", d: 0.08, gain: 0.12, to: 70 }); v.hiss({ d: 0.05, gain: 0.08, freq: 400 }); },
     win(v, tier) { v.tone(220, { type: "sawtooth", d: 0.5 + tier * 0.3, gain: 0.08, to: 880 * (1 + tier) }); for (let i = 0; i < 3 + tier * 3; i++) v.tone(midi(72 + i * 2), { type: "square", t: 0.2 + i * 0.06, d: 0.1, gain: 0.05 }); },
@@ -113,6 +120,10 @@ export function createGameAudio(gameId) {
   const id = IDENTITIES[gameId] || IDENTITIES.lucky777;
   let amb = null;
   let H = null;
+  // V65: reel motors and brakes (physical models), on the same effects bus and controls.
+  const phys = createPhysical(() => { const h = H || host(); return h ? { ctx: h.ctx, sfx: h.sfx, silent: () => h.silent() || document.hidden } : null; });
+  let motor = null, reelCount = 0;
+  const stopMotor = () => { if (motor) { motor.stop(); motor = null; } };
   const ready = () => {
     H = H || host();
     if (!H) return null;
@@ -150,13 +161,25 @@ export function createGameAudio(gameId) {
     a.out.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
     setTimeout(() => { a.nodes.forEach((n) => { try { n.stop(); } catch (e) { /* already stopped */ } }); a.out.disconnect(); }, 500);
   }
-  const onVis = () => (document.hidden ? stopAmbience() : null);
+  const onPause = () => { stopAmbience(); stopMotor(); };
+  const onVis = () => (document.hidden ? onPause() : null);
   document.addEventListener("visibilitychange", onVis);
-  document.addEventListener("pause", stopAmbience); // Capacitor / Cordova app pause
+  document.addEventListener("pause", onPause); // Capacitor / Cordova app pause
 
   return {
-    spinStart() { const v = voice(); v && id.spin(v); },
-    reelStop(r) { const v = voice(); v && id.stop(v, r); },
+    spinStart(reels = 5) {
+      stopMotor();
+      reelCount = reels;
+      const v = voice(); if (!v) return;
+      id.spin(v);
+      motor = phys.reelMotor(id.motor, reels);
+    },
+    reelStop(r) {
+      if (motor) { motor.reelStopped(); if (r >= reelCount - 1) motor = null; }
+      const v = voice(); if (!v) return;
+      phys.reelBrake(id.motor, r, reelCount);
+      id.stop(v, r);
+    },
     /** Outcome sound from the server result: only a net gain is celebrated. */
     outcome(result) {
       const v = voice(); if (!v) return;
@@ -172,8 +195,10 @@ export function createGameAudio(gameId) {
     startAmbience, stopAmbience,
     dispose() {
       stopAmbience();
+      stopMotor();
+      phys.stopAll();
       document.removeEventListener("visibilitychange", onVis);
-      document.removeEventListener("pause", stopAmbience);
+      document.removeEventListener("pause", onPause);
       if (own && own.ctx.state === "running") own.ctx.suspend().catch(() => {});
     },
   };

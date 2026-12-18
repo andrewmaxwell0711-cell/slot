@@ -13,7 +13,8 @@
 // button -> click.  The pack's voices are used for ball, kenoBall and result (and for any name
 // the host lacks).
 
-const ALIAS = { chip: "chip", card: "cardDeal", wheelTick: "wheelTick", reelStop: "stop", button: "click" };
+// V65: ball and kenoBall now use the physical models patched onto the host's sfx (crystalAudio.js).
+const ALIAS = { chip: "chip", card: "cardDeal", wheelTick: "wheelTick", reelStop: "stop", button: "click", ball: "ballSettle", kenoBall: "kenoBall" };
 const MAX_VOICES = 48;
 
 export function createCasinoAudio(host) {
