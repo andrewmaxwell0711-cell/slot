@@ -1,5 +1,6 @@
 // V52 lobby entrance browser test. Usage: BASE=http://127.0.0.1:8799 node tools/test_lobby_entrance.mjs
 import { createRequire } from "node:module";
+import fs from "node:fs";
 const require = createRequire(import.meta.url);
 let pw;
 try { pw = require("playwright"); } catch { pw = require("playwright-core"); }
@@ -19,7 +20,19 @@ async function session(name, opts = {}) {
     window.requestAnimationFrame = function (cb) { if (/lobby\/entrance/.test(new Error().stack || "")) window.__entranceRaf++; return o.call(window, cb); };
     const k = "crystal-casino-settings-v12"; const s = JSON.parse(localStorage.getItem(k) || "{}"); s.graphics = g; localStorage.setItem(k, JSON.stringify(s));
   }, opts.graphics || "high");
+  if (process.env.THREE_DIR) { // serve three@0.170.0 from disk so the 3D lobby hall loads as it does in CI
+    const CDN = "https://cdn.jsdelivr.net/npm/three@0.170.0/";
+    await ctx.route(/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//, (route) => {
+      let rel = route.request().url().slice(CDN.length).replace(/\/\+esm$/, "");
+      if (rel === "+esm" || rel === "") rel = "build/three.module.js";
+      const file = process.env.THREE_DIR.replace(/\/?$/, "/") + rel;
+      if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "" });
+      return route.fulfill({ status: 200, contentType: "application/javascript", headers: { "access-control-allow-origin": "*" },
+        body: fs.readFileSync(file, "utf8").replace(/from\s*['"]three['"]/g, `from '${CDN}+esm'`) });
+    });
+  }
   const page = await ctx.newPage();
+  if (process.env.CPU_THROTTLE) { const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.CPU_THROTTLE) }); }
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(BASE + "/#/home", { waitUntil: "load" });
@@ -73,7 +86,8 @@ async function session(name, opts = {}) {
   check(a.doors === 1, "doors showing");
   await s.page.locator('#lobby .lobby-tile[data-game="lucky777"]').first().click({ force: true });
   await s.page.waitForTimeout(800);
-  check(await s.page.evaluate(() => location.hash === "#/lucky777"), "a game opens while the doors are opening");
+  const where = await s.page.evaluate(() => location.hash);
+  check(where === "#/lucky777", `a game opens while the doors are opening (at ${where})`);
   check(await s.page.evaluate(() => document.querySelectorAll(".ng-doors").length === 0), "doors removed on leaving the lobby");
   await s.ctx.close();
 }

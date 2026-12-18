@@ -60,7 +60,7 @@ function finish(lobby) {
   lobby.classList.remove("ng-enter", "ng-enter-doors");
   document.querySelectorAll(".ng-doors").forEach((d) => d.remove());
   lobby.querySelectorAll("[data-ng-i]").forEach((el) => { el.style.removeProperty("--ng-i"); el.removeAttribute("data-ng-i"); });
-  if (current && current.onTap) document.removeEventListener("pointerdown", current.onTap, true);
+  if (current && current.onTap) document.removeEventListener("pointerup", current.onTap, true);
   current = null;
 }
 
@@ -82,9 +82,12 @@ export function play() {
   void lobby.offsetWidth;
   lobby.classList.add("ng-enter");
   const total = delay + n * STEP_MS + 650;
-  const onTap = () => finish(lobby);
+  // Finish after the tap, not on pointerdown: snapping the rising cards between pointerdown and pointerup
+  // can move the card out from under the finger, and the browser then sends the click to the container,
+  // so the chosen game would not open. The deferred finish runs after the click has been dispatched.
+  const onTap = () => setTimeout(() => { if (current && current.onTap === onTap) finish(lobby); }, 0);
   current = { onTap };
-  document.addEventListener("pointerdown", onTap, true);
+  document.addEventListener("pointerup", onTap, true);
   timer = setTimeout(() => finish(lobby), total);
   return { played: true, doors, cards: n, ms: total };
 }
