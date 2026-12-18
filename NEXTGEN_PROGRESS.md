@@ -103,3 +103,10 @@ https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50246919597 (gates: 
 50245943930 green for 47e4066). APK sha256 5b39e3a2a97ee7ce15b04f0e84411cc7fedd6480270ac4ccca13d8b0c4914cd0.
 The V51 scene finding above is resolved in 47e4066. release/android-v28 still at 64ce03b (V50).
 Next: none planned by Claude Code; open to requests.
+
+### 2821142 → follow-up (Claude)
+- Release workflow now publishes new releases as full releases marked Latest (owner's choice).
+- APK run 50264237918 failed on "a tap finishes the entrance": the test read state before the
+  deliberately deferred (setTimeout 0) finish had run. The test now waits up to 500 ms for it; the
+  entrance code is unchanged. Passes locally at CPU_THROTTLE 1 and 4.
+

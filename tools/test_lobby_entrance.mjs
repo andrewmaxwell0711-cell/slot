@@ -79,6 +79,9 @@ async function session(name, opts = {}) {
   check(c.running && c.doors === 0 && c.indexed > 4, `return visit: cascade without doors (${JSON.stringify(c)})`);
   // 3. A tap finishes it at once.
   await s.page.mouse.click(5, 300);
+  // The finish is deferred by one task after pointerup (so a tapped card still opens); allow that
+  // task to run, but no more than 500 ms, so "at once" is still enforced.
+  await s.page.waitForFunction(() => !window.CrystalLobbyEntrance.state().running, null, { timeout: 500 }).catch(() => {});
   const d = await s.settled();
   check(!d.running && d.indexed === 0 && d.hidden === 0, `a tap finishes the entrance (${JSON.stringify(d)})`);
   check(s.errors.length === 0, `no page errors (${s.errors.join(" | ") || "none"})`);
