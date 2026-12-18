@@ -92,7 +92,14 @@ async function session(name, opts = {}) {
   const s = await session("tap-through");
   const a = await s.enter();
   check(a.doors === 1, "doors showing");
-  await s.page.locator('#lobby .lobby-tile[data-game="lucky777"]').first().click({ force: true });
+  // Tap the card where a player would see it: mid-screen. (At the bottom edge the fixed tab bar covers
+  // it, and a forced click there lands on the tab bar instead - CI run 50342877080.) Still during the doors.
+  const tile = s.page.locator('#lobby .lobby-tile[data-game="lucky777"]').first();
+  await tile.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const hit = await tile.evaluate((el) => { const r = el.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && el.contains(t) || (t && t.closest && t.closest(".ng-doors") ? "doors" : t && t.className); });
+  check(hit === true, `the card is the topmost element under the tap (${hit})`);
+  check(await s.page.evaluate(() => window.CrystalLobbyEntrance.state().running), "entrance still running at the tap");
+  await tile.click({ force: true });
   await s.page.waitForTimeout(800);
   const where = await s.page.evaluate(() => location.hash);
   check(where === "#/lucky777", `a game opens while the doors are opening (at ${where})`);
