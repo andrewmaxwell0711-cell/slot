@@ -4,7 +4,8 @@ name: Next-gen V60 release
 # which both verification workflows (APK build + browser e2e, emulator install/launch smoke) passed.
 # If a release for the version already exists (for example created by hand in the GitHub app), it builds
 # exactly the commit that release's tag points to and attaches the files to it; it refuses if that release
-# already has files. It never touches release/android-v28 (stable V50) or the Play signing workflow.
+# already has files. A new release is published as a full release and marked Latest (owner's choice, v60.1.0).
+# It never touches release/android-v28 (stable V50) or the Play signing workflow.
 on:
   push:
     tags: ['v60.*']
@@ -85,7 +86,7 @@ jobs:
             if [ -z "$body" ]; then gh release edit "$v" --repo "$GITHUB_REPOSITORY" --notes-file docs/v60/RELEASE_NOTES.md; fi
           else
             if [ "$GITHUB_REF_TYPE" = tag ]; then tagopt="--verify-tag"; else tagopt="--target $TARGET"; fi
-            gh release create "$v" $files --repo "$GITHUB_REPOSITORY" --prerelease $tagopt \
+            gh release create "$v" $files --repo "$GITHUB_REPOSITORY" --latest $tagopt \
               --title "Crystal Casino ${v} (next-gen, debug-signed)" --notes-file docs/v60/RELEASE_NOTES.md
           fi
           gh release view "$v" --repo "$GITHUB_REPOSITORY" --json url,assets -q '.url, (.assets[]|.name+" "+.url)'

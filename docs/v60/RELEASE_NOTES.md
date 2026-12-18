@@ -3,7 +3,7 @@
 Social casino for entertainment only. Virtual coins have no cash value and cannot be redeemed. 18+.
 Every game result is decided and settled by the server; the app only displays it.
 
-This is a **debug-signed pre-release** from `nextgen/v51-v60`, built by CI only after the APK + browser e2e
+This is a **debug-signed release** from `nextgen/v51-v60`, built by CI only after the APK + browser e2e
 workflow and the Android emulator smoke test passed for the same commit. The stable store build is still
 V50 on `release/android-v28`, which is unchanged.
 
