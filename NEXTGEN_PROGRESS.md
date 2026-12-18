@@ -91,6 +91,9 @@ V52 lobby entrance (assets/nextgen/lobby/): first lobby visit per session the la
 crest swing open (soft neutral door sound on the effects bus); every visit the headings draw a gold underline and
 the first 20 headings/cards rise in sequence. CSS only, removed after ~2 s or on any tap; doors ignore touches;
 none of it runs for reduced motion, reduced effects or Low. tools/test_lobby_entrance.mjs (in CI).
+CI: 95bffe2 APK run 50242669666 failed (tap during cascade could be lost; fixed in ec894df), ec894df green:
+emulator https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50243751467, APK+e2e https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50243751586.
+Not in the published v60.0.0 APK (built from 9cc1871); ships in the next release.
 Finding for the V51 owner (not changed): assets/nextgen/scene.mjs repaints the lobby canvas at 60 fps on High
 for glows that drift over ~50 s; measured 60 rAF/s in the idle lobby with or without the entrance. Capping it
 (e.g. 10 fps, or repaint only on change) would save battery on phones.
