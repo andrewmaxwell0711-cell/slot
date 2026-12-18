@@ -7,8 +7,8 @@ User requested V60 to V70; roadmap below is the engineering proposal. Each miles
 
 | Milestone | Scope | Status |
 |---|---|---|
-| V61 | Mobile accessible lobby search, categories, empty state and focus | Implemented; 5 local Node tests passed; full branch CI pending |
-| V62 | Next-gen cabinet presentation and accessible reel result details | Pending |
+| V61 | Mobile accessible lobby search, categories, empty state and focus | Verified on f3330ffa: Android debug 50180795539 and emulator 50180795595 passed |
+| V62 | Next-gen cabinet presentation and accessible reel result details | Initial implementation 16eea366; CI and targeted assertions pending |
 | V63 | Distinct original cabinet art and responsive game HUDs | Pending |
 | V64 | Table-game presentation and readable game history | Pending |
 | V65 | User-controlled audio, focus and lifecycle fixes | Pending |
@@ -22,4 +22,6 @@ V61 adds read-only local filtering of the existing catalogue. No new server call
 
 Local verification: `node --test tests/nextgen-catalogue.test.mjs` (5/5), `node --check` for catalogue and e2e scripts passed. Browser fixture could not launch locally because /usr/bin/chromium points to a missing executable; actual phone/desktop browser assertions were added to the existing GitHub Actions e2e script. APK and emulator verification pending.
 
-Active work: V61 (ChatGPT). Coordinate here before any overlapping changes. Preserve nonredeemable social coins, server outcomes, transaction integrity, responsible play, accessibility, and true net-win presentation. No claims of cinematic fidelity or performance without measured evidence.
+Active work: V62 (ChatGPT). Coordinate here before any overlapping changes. Preserve nonredeemable social coins, server outcomes, transaction integrity, responsible play, accessibility, and true net-win presentation. No claims of cinematic fidelity or performance without measured evidence.
+
+2026-12-18: V61 exact-commit CI passed browser/server e2e, Android build, emulator, reel maths, economy, ledger and responsible-play tests. V62 adds expandable settled-spin text (stake, return, net, reel symbols and bonus details), using only server response. Targeted browser assertions and cabinet styling remain pending. No protected branch changes.
