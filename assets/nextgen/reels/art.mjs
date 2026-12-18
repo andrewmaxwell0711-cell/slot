@@ -1,6 +1,8 @@
-// V53-V58 original symbol artwork, drawn as vector paths on Canvas2D and cached as bitmaps per size.
-// Every symbol is authored here for Crystal Casino (no emoji, fonts-as-art or third-party assets).
+// Original rendered atlases, with V53-V58 Canvas2D fallback artwork and bitmap caching.
+// All symbols use original Crystal Casino artwork (no third-party game assets).
 // draw(ctx, game, id, s) paints one symbol into an s x s box at the origin.
+
+import { drawPremium, loadAtlas, isAtlasReady } from "./premium-atlas.mjs";
 
 const TAU = Math.PI * 2;
 
@@ -414,7 +416,7 @@ export function draw(ctx, game, id, s) {
   const p = PAINTERS[game] && PAINTERS[game][id];
   if (!p) throw new Error(`No artwork for ${game}/${id}`);
   ctx.save();
-  p(ctx, s);
+  if (!drawPremium(ctx, game, id, s)) p(ctx, s);
   ctx.restore();
 }
 
@@ -432,3 +434,13 @@ export function sprite(game, id, px) {
 }
 export function clearSprites() { cache.clear(); }
 export function spriteCount() { return cache.size; }
+
+// Invalidate only this game's fallback bitmaps once its original atlas has arrived.
+export async function preloadPremiumArt(game) {
+  const wasReady = isAtlasReady(game);
+  const loaded = await loadAtlas(game);
+  if (loaded && !wasReady) {
+    for (const key of cache.keys()) if (key.startsWith(game + "/")) cache.delete(key);
+  }
+  return loaded;
+}

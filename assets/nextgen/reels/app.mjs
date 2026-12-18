@@ -3,7 +3,7 @@
 
 import { ReelStage } from "./engine.mjs";
 import { SCENES, clearScenes } from "./scenes.mjs";
-import { SYMBOL_IDS } from "./art.mjs";
+import { SYMBOL_IDS, preloadPremiumArt } from "./art.mjs";
 import { createGameAudio } from "./audio.mjs";
 
 export const GAMES = {
@@ -282,6 +282,13 @@ export function open(gid) {
   const list = stakes();
   const ctx = { gid, root, stage, audio, lines: (r && r.lines) || null, stake: list[Math.min(3, list.length - 1)], busy: false, timers: [] };
   current = ctx;
+  root.dataset.artwork = "loading";
+  preloadPremiumArt(gid).then(loaded => {
+    // A completed load may belong to a game the player has already left.
+    if (current !== ctx) return;
+    root.dataset.artwork = loaded ? "premium" : "fallback";
+    if (loaded) stage.wake();
+  });
   setText(root, "stake", fmt(ctx.stake));
   setText(root, "coins", fmt(CC() && CC().coins));
   root.addEventListener("click", (e) => {

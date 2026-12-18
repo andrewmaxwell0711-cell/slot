@@ -58,6 +58,8 @@ for (const vp of VIEWPORTS) {
   for (const gid of GAMES) {
     await page.evaluate((g) => { location.hash = "#/" + g; }, gid);
     await page.waitForSelector(`#ng-stage[data-game="${gid}"] .ng-canvas`, { timeout: 8000 });
+    const artReady = await page.waitForSelector(`#ng-stage[data-game="${gid}"][data-artwork="premium"]`, { timeout: 8000 }).then(() => true, () => false);
+    check(artReady, `${vp.name} ${gid}: rendered artwork atlas loaded`);
     await page.waitForTimeout(1900); // intro
     await skipTutorial();
     // V63: verify compact HUD geometry and distinct cabinet trim before playing.
