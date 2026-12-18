@@ -23,6 +23,7 @@ function seeded(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 10
 // ------------------------------------------------------------------ Lucky 777: chrome & gold cabinet
 const lucky777 = {
   windowTop: 0.2, windowBottom: 0.12, spinMs: 1000, stopCadenceMs: 260, reelSpeed: 0.022,
+  drumShade: "40,30,20", drumLight: "255,255,255", stripSeam: "rgba(90,70,40,.3)",
   winColor: "#ffe07a", particle: ["#ffe07a", "#ffffff", "#ff4a3d"],
   paintScene(ctx, W, H, t) {
     ctx.drawImage(cached("777", W, H, (c) => {
@@ -51,14 +52,12 @@ const lucky777 = {
     ctx.fillStyle = lin(ctx, 0, L.y0, 0, L.y0 + L.h, [[0, "#d9dde3"], [0.5, "#717985"], [1, "#e6e9ee"]]); ctx.fill();
   },
   paintReelBed(ctx, col) {
-    // curved paper drum: bright centre, darker toward top and bottom
-    ctx.fillStyle = lin(ctx, 0, col.y, 0, col.y + col.h, [[0, "#9a948a"], [0.2, "#f7f2e6"], [0.5, "#ffffff"], [0.8, "#f7f2e6"], [1, "#9a948a"]]);
+    // printed paper strip; the engine's drum lighting adds the curvature
+    ctx.fillStyle = lin(ctx, 0, col.y, 0, col.y + col.h, [[0, "#ece6d8"], [0.5, "#fffdf7"], [1, "#ece6d8"]]);
     ctx.fillRect(col.x, col.y, col.w, col.h);
   },
   paintReelFrame(ctx, col) { ctx.strokeStyle = "#3b3f46"; ctx.lineWidth = 2; ctx.strokeRect(col.x, col.y, col.w, col.h); },
   paintGlass(ctx, L) {
-    ctx.fillStyle = lin(ctx, 0, L.y0, 0, L.y0 + L.h, [[0, "rgba(0,0,0,.35)"], [0.18, "rgba(0,0,0,0)"], [0.82, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,.35)"]]);
-    ctx.fillRect(L.x0, L.y0, L.w, L.h);
     ctx.strokeStyle = "rgba(255,40,40,.55)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L.x0, L.y0 + L.h / 2); ctx.lineTo(L.x0 + L.w, L.y0 + L.h / 2); ctx.stroke(); // centre payline marker
   },
 };

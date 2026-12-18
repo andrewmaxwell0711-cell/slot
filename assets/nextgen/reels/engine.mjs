@@ -13,7 +13,41 @@
 import { sprite, clearSprites } from "./art.mjs";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const easeOutBack = (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+const LAND_MS = 260;
+
+// ---- Physical reel model (V60.2) ----
+// Reels are drawn as drums seen through the window: a symbol's height follows the cylinder's projection,
+// so cells at the top and bottom of the window are foreshortened and shaded like a real curved strip.
+export const DRUM_ARC = 0.8; // half of the visible arc, radians (about 46 degrees)
+
+/** Screen position (0..1 of the window height) of row coordinate q (0 = top edge, rows = bottom edge). */
+// Taller reels (Reactor X shows up to 7 rows) are bigger drums, so they show a smaller arc per row.
+export function drumArc(rows) { return rows <= 3 ? DRUM_ARC : DRUM_ARC * Math.sqrt(3 / rows); }
+export function drumY(rows, q, arc = drumArc(rows)) {
+  const c = rows / 2;
+  const a = clamp(((q - c) / c) * arc, -1.5, 1.5);
+  return 0.5 + (0.5 * Math.sin(a)) / Math.sin(arc);
+}
+
+/**
+ * Travel of a spinning reel, 0..1 of its run, for u = elapsed / run time (0..1). Constant speed for the
+ * first 62% of the run, then a uniform deceleration to rest exactly on the server's grid at u = 1.
+ * The profile is the same on every reel and every spin: it never depends on what is landing.
+ */
+export const CRUISE = 0.62;
+export function reelTravel(u) {
+  u = clamp(u, 0, 1);
+  const v = 2 / (1 + CRUISE);
+  if (u <= CRUISE) return v * u;
+  const d = u - CRUISE;
+  return v * CRUISE + v * d - (v * d * d) / (2 * (1 - CRUISE));
+}
+/** d(travel)/du, used for motion-blur length. */
+export function reelSpeed(u) {
+  u = clamp(u, 0, 1);
+  const v = 2 / (1 + CRUISE);
+  return u <= CRUISE ? v : v * (1 - (u - CRUISE) / (1 - CRUISE));
+}
 
 export function qualityBudget(quality, reduced) {
   const q = reduced ? "low" : quality || "medium";
@@ -39,7 +73,7 @@ export class ReelStage {
     this.symbols = opts.symbols;
     this.heights = opts.heights || Array(opts.reels).fill(opts.rows);
     this.grid = this.heights.map((h, r) => Array.from({ length: h }, (_, i) => this.symbols[(r * 3 + i) % this.symbols.length]));
-    this.reels = this.heights.map(() => ({ offset: 0, speed: 0, state: "idle", t0: 0, stopAt: 0, from: [], to: [] }));
+    this.reels = this.heights.map(() => ({ d: 0, v: 0, travel: 0, state: "idle", t0: 0, stopAt: 0, from: [], to: [] }));
     this.wins = [];
     this.lineIndex = 0;
     this.particles = [];
@@ -133,7 +167,12 @@ export class ReelStage {
     this.reels.length = grid.length;
     for (let r = 0; r < grid.length; r++) {
       const reel = this.reels[r] || (this.reels[r] = {});
-      Object.assign(reel, { state: "spin", t0: now, stopAt: now + base + r * cadence, offset: 0, to: grid[r].slice(), from: (this.grid[r] || []).slice() });
+      const stopAt = now + base + r * cadence;
+      const from = (this.grid[r] || []).slice();
+      // Whole cells of strip that pass the window: the old symbols leave at the bottom, the server's
+      // symbols arrive from the top. Filler between them is the fixed cosmetic cycle.
+      const travel = Math.max(grid[r].length, from.length) + Math.round((stopAt - now) * (this.theme.reelSpeed ?? 0.018));
+      Object.assign(reel, { state: "spin", t0: now, stopAt, travel, d: travel, v: 0, to: grid[r].slice(), from });
     }
     this.target = grid.map((c) => c.slice());
     this.o.onSpinStart && this.o.onSpinStart();
@@ -158,7 +197,7 @@ export class ReelStage {
         const [r, row] = cells.length ? cells[i % cells.length] : [Math.floor(this.heights.length / 2), 0];
         const col = L.cols[r];
         if (!col) continue;
-        const cx = col.x + col.w / 2, cy = col.y + (row + 0.5) * col.cell;
+        const cx = col.x + col.w / 2, cy = this.rowY(col, row + 0.5);
         const a = Math.random() * Math.PI * 2, v = (2 + Math.random() * 5) * this.dpr;
         this.particles.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2 * this.dpr, life: 1, size: (2 + Math.random() * 4) * this.dpr, color: this.theme.particle[i % this.theme.particle.length] });
       }
@@ -169,7 +208,7 @@ export class ReelStage {
   clearWins() { this.wins = []; this.particles.length = 0; this.celebrate = 0; this.wake(); }
 
   busy() {
-    return this.reels.some((r) => r.state === "spin") || this.particles.length > 0 || (this.wins.length > 0 && this.lines && !this.reduced);
+    return this.reels.some((r) => r.state === "spin" || r.state === "land") || this.particles.length > 0 || (this.wins.length > 0 && this.lines && !this.reduced);
   }
 
   wake() {
@@ -215,10 +254,23 @@ export class ReelStage {
         this.grid[r] = reel.to.slice();
         this.o.onReelStop && this.o.onReelStop(r);
       } else {
-        reel.offset += dt * (this.theme.reelSpeed ?? 0.018);
+        const run = reel.stopAt - reel.t0;
+        const u = (now - reel.t0) / run;
+        reel.d = reel.travel * (1 - reelTravel(u));
+        // start-up kick: the drum pulls back a fraction of a cell before it accelerates away
+        const k = now - reel.t0;
+        if (k < 140) reel.d += 0.16 * Math.sin((Math.PI * k) / 140);
+        reel.v = (reel.travel * reelSpeed(u)) / run; // cells per ms
       }
     }
-    for (const reel of this.reels) if (reel.state === "land" && now - reel.landT > 220) reel.state = "idle";
+    for (const reel of this.reels) {
+      if (reel.state !== "land") continue;
+      const p = this.reduced ? 1 : (now - reel.landT) / LAND_MS;
+      // the strip overshoots a little past the stop and the brake pulls it back
+      reel.d = p >= 1 ? 0 : -0.13 * Math.sin(Math.PI * p) * (1 - p * 0.35);
+      reel.v = 0;
+      if (p >= 1) reel.state = "idle";
+    }
     if (this._resolveSpin && this.reels.every((r) => r.state !== "spin")) {
       const res = this._resolveSpin;
       this._resolveSpin = null;
@@ -254,6 +306,33 @@ export class ReelStage {
     }
   }
 
+  /** Screen y of row coordinate q on reel column col (drum projection). */
+  rowY(col, q) { return col.y + col.h * drumY(col.rows, q); }
+
+  // One strip cell with its top edge at row coordinate q, foreshortened by the drum. blur (px) stretches
+  // the symbol along the direction of travel while the reel is moving.
+  drawCell(ctx, col, sym, q, px, alpha, blur) {
+    const y0 = this.rowY(col, q), y1 = this.rowY(col, q + 1);
+    const h = y1 - y0;
+    if (h <= 0.5) return;
+    const sh = px * (h / col.cell);
+    const ox = col.x + (col.w - px) / 2;
+    const y = y0 + (h - sh) / 2;
+    const img = sprite(this.game, sym, px);
+    if (blur > 1) {
+      ctx.globalAlpha = alpha * 0.8;
+      ctx.drawImage(img, ox, y - blur / 2, px, sh + blur);
+      if (this.budget.glow) {
+        ctx.globalAlpha = alpha * 0.22;
+        ctx.drawImage(img, ox, y - blur, px, sh);
+        ctx.drawImage(img, ox, y + blur * 0.1, px, sh);
+      }
+    } else {
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(img, ox, y, px, sh);
+    }
+  }
+
   drawReel(ctx, col, r, now) {
     if (!col) return;
     const reel = this.reels[r] || { state: "idle" };
@@ -261,33 +340,75 @@ export class ReelStage {
     ctx.save();
     ctx.beginPath(); ctx.rect(col.x, col.y, col.w, col.h); ctx.clip();
     this.theme.paintReelBed(ctx, col, this.budget);
-    const ox = col.x + (col.w - px) / 2;
-    if (reel.state === "spin") {
-      // cosmetic cycle of this game's own symbols; motion blur via stretched, faded draws
-      const strip = this.symbols;
-      const shift = reel.offset % 1;
-      const baseIdx = Math.floor(reel.offset) + r * 2;
-      for (let i = -1; i < col.rows + 1; i++) {
-        const sym = strip[((baseIdx - i) % strip.length + strip.length) % strip.length];
-        const y = col.y + (i + shift) * col.cell + (col.cell - px) / 2;
-        ctx.globalAlpha = this.budget.glow ? 0.75 : 0.9;
-        ctx.drawImage(sprite(this.game, sym, px), ox, y - px * 0.08, px, px * 1.16);
-      }
-      ctx.globalAlpha = 1;
+    const strip = this.symbols;
+    const filler = (k) => strip[(((k * 7 + r * 3) % strip.length) + strip.length) % strip.length];
+    const moving = (reel.state === "spin" || reel.state === "land") && !this.reduced;
+    if (moving) {
+      // Strip positions: 0..to-1 = the server's symbols (they arrive from the top),
+      // travel.. = the symbols that were showing; everything between is the cosmetic cycle.
+      const d = reel.d || 0, to = reel.to || [], from = reel.from || [], T = reel.travel || 0;
+      const blur = Math.min(col.cell * 0.55, (reel.v || 0) * 16 * col.cell * 0.9);
+      const symAt = (k) => (k >= 0 && k < to.length ? to[k] : k >= T && k < T + from.length ? from[k - T] : filler(k));
+      const k0 = Math.floor(d) - 1, k1 = Math.ceil(d) + col.rows;
+      for (let k = k0; k <= k1; k++) this.drawCell(ctx, col, symAt(k), k - d, px, 1, blur);
+      this.paintStripSeams(ctx, col, -(d % 1));
     } else {
-      const landing = reel.state === "land" ? clamp((now - reel.landT) / 220, 0, 1) : 1;
-      const bounce = reel.state === "land" && !this.reduced ? (1 - easeOutBack(landing)) * col.cell * 0.18 : 0;
-      const cells = this.grid[r] || [];
+      const cells = reel.state === "spin" ? reel.from || [] : this.grid[r] || [];
+      const waiting = reel.state === "spin"; // reduced motion: no scrolling, old symbols dim until the stop
       for (let i = 0; i < cells.length; i++) {
-        const y = col.y + i * col.cell + (col.cell - px) / 2 - bounce;
-        const dim = this.wins.length && !this.isWinCell(r, i) ? 0.45 : 1;
-        ctx.globalAlpha = dim;
-        ctx.drawImage(sprite(this.game, cells[i], px), ox, y, px, px);
+        const dim = waiting ? 0.5 : this.wins.length && !this.isWinCell(r, i) ? 0.45 : 1;
+        this.drawCell(ctx, col, cells[i], i, px, dim, 0);
       }
-      ctx.globalAlpha = 1;
+      this.paintStripSeams(ctx, col, 0);
     }
+    ctx.globalAlpha = 1;
+    this.paintDrumShade(ctx, col);
     ctx.restore();
     this.theme.paintReelFrame && this.theme.paintReelFrame(ctx, col, this.budget);
+  }
+
+  // Faint seams between strip cells, so the reel reads as one printed band wrapped round a drum.
+  paintStripSeams(ctx, col, phase) {
+    ctx.strokeStyle = this.theme.stripSeam || "rgba(0,0,0,.28)";
+    ctx.lineWidth = Math.max(1, this.dpr * 0.75);
+    ctx.beginPath();
+    for (let k = -1; k <= col.rows + 1; k++) {
+      const y = this.rowY(col, k + phase);
+      if (y <= col.y + 1 || y >= col.y + col.h - 1) continue;
+      ctx.moveTo(col.x, y); ctx.lineTo(col.x + col.w, y);
+    }
+    ctx.stroke();
+  }
+
+  // Cylinder lighting over the strip: falls off toward the top and bottom of the drum, a soft specular
+  // band above centre from the cabinet light, and darker side edges where the drum meets its neighbours.
+  paintDrumShade(ctx, col) {
+    const { x, y, w, h } = col;
+    const v = ctx.createLinearGradient(0, y, 0, y + h);
+    const dark = this.theme.drumShade || "8,6,14";
+    v.addColorStop(0, `rgba(${dark},.6)`);
+    v.addColorStop(0.14, `rgba(${dark},.22)`);
+    v.addColorStop(0.32, `rgba(${dark},.04)`);
+    v.addColorStop(0.5, `rgba(${dark},0)`);
+    v.addColorStop(0.7, `rgba(${dark},.05)`);
+    v.addColorStop(0.87, `rgba(${dark},.25)`);
+    v.addColorStop(1, `rgba(${dark},.62)`);
+    ctx.fillStyle = v; ctx.fillRect(x, y, w, h);
+    if (this.budget.glow) {
+      const s = ctx.createLinearGradient(0, y, 0, y + h);
+      const lit = this.theme.drumLight || "255,250,235";
+      s.addColorStop(0.2, `rgba(${lit},0)`);
+      s.addColorStop(0.33, `rgba(${lit},.13)`);
+      s.addColorStop(0.4, `rgba(${lit},.05)`);
+      s.addColorStop(0.5, `rgba(${lit},0)`);
+      ctx.fillStyle = s; ctx.fillRect(x, y, w, h);
+    }
+    const e = ctx.createLinearGradient(x, 0, x + w, 0);
+    e.addColorStop(0, `rgba(${dark},.42)`);
+    e.addColorStop(0.09, `rgba(${dark},0)`);
+    e.addColorStop(0.91, `rgba(${dark},0)`);
+    e.addColorStop(1, `rgba(${dark},.42)`);
+    ctx.fillStyle = e; ctx.fillRect(x, y, w, h);
   }
 
   isWinCell(r, i) {
@@ -307,7 +428,8 @@ export class ReelStage {
         const c = L.cols[r];
         if (!c) continue;
         const pad = c.cell * 0.06;
-        ctx.strokeRect(c.x + pad, c.y + i * c.cell + pad, c.w - pad * 2, c.cell - pad * 2);
+        const y0 = this.rowY(c, i), y1 = this.rowY(c, i + 1);
+        ctx.strokeRect(c.x + pad, y0 + pad, c.w - pad * 2, y1 - y0 - pad * 2);
       }
     }
     // payline path for line games: cycle one winning line at a time so each is readable
@@ -319,7 +441,7 @@ export class ReelStage {
         ctx.beginPath();
         path.forEach((row, r) => {
           const c = L.cols[r];
-          const x = c.x + c.w / 2, y = c.y + (row + 0.5) * c.cell;
+          const x = c.x + c.w / 2, y = this.rowY(c, row + 0.5);
           r ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         });
         ctx.lineWidth = Math.max(3, 5 * this.dpr);

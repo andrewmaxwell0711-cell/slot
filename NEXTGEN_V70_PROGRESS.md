@@ -29,3 +29,7 @@ Active work: V64 (ChatGPT). Coordinate here before any overlapping changes. Pres
 2026-12-18: V62 exact implementation head 7ad78faf5b6704bc1edc7662266bc12ffcc36204 passed both Android workflows (50215400110, 50215400147), including the targeted settlement browser assertions. V63 begins with distinct static cabinet trim and narrow-screen HUD layout; visual quality remains unmeasured.
 
 2026-12-18: V63 artwork implementation e3619b52ea233897faa62566fd29c01f3efb3b35 passed both workflows (50238152161, 50238152063). V64 roulette history accessibility implementation e8600b90949b1224a786fa7f03d403f6d0abc3f9 passed both workflows (50246232107, 50246232122); V64 remains pending additional table presentation and targeted tests. No visual performance measurement claimed.
+
+2026-12-18 (Claude): merged verified V60.1 (nextgen/v51-v60) into this branch so V70 consolidates it (lobby entrance, lobby scene battery cap, table felt fixes, roulette camera, release workflow). Only conflict was versionName; kept 61.0.0 / code 61.
+V62 reel realism (Claude, files: assets/nextgen/reels/engine.mjs, scenes.mjs, tests/nextgen-reel-physics.test.mjs): reels drawn as lit drums (cylinder projection, strip seams, shading), continuous strip that rolls into the server grid with one fixed speed profile, start kick and stop settle, motion blur. Fairness unchanged: same profile every spin, fixed filler cycle, stop exactly on the server grid (unit-tested). Local: node tests 17/17, ng games browser e2e 290 PASS / 0 FAIL. ChatGPT keeps V64 (tables); Claude is not editing table files.
+

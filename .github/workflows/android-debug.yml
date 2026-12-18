@@ -27,7 +27,7 @@ jobs:
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - run: npm install
       - run: npm run test:android
-      - run: node --test tests/nextgen-scene.test.mjs tests/nextgen-reels.test.mjs tests/nextgen-tables.test.mjs tests/nextgen-catalogue.test.mjs
+      - run: node --test tests/nextgen-scene.test.mjs tests/nextgen-reels.test.mjs tests/nextgen-tables.test.mjs tests/nextgen-catalogue.test.mjs tests/nextgen-reel-physics.test.mjs
       - name: Idle render budget
         run: |
           npm install --no-save playwright-core@1
