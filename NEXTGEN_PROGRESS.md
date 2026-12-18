@@ -87,4 +87,11 @@ https://github.com/andrewmaxwell0711-cell/slot/releases/tag/v60.0.0 — files at
 https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50173991680 (the release itself was created in the
 GitHub app). APK sha256 07b8ccfb9803676cdf2ecbf6f5a150c16ae69fcaf8de2b9deeb5323363cd2f71.
 release/android-v28 still at 64ce03b (V50). Branch release/v60 only triggers the release workflow.
-Next: lobby entrance polish (V52 list).
+V52 lobby entrance (assets/nextgen/lobby/): first lobby visit per session the lacquered doors with the crystal
+crest swing open (soft neutral door sound on the effects bus); every visit the headings draw a gold underline and
+the first 20 headings/cards rise in sequence. CSS only, removed after ~2 s or on any tap; doors ignore touches;
+none of it runs for reduced motion, reduced effects or Low. tools/test_lobby_entrance.mjs (in CI).
+Finding for the V51 owner (not changed): assets/nextgen/scene.mjs repaints the lobby canvas at 60 fps on High
+for glows that drift over ~50 s; measured 60 rAF/s in the idle lobby with or without the entrance. Capping it
+(e.g. 10 fps, or repaint only on change) would save battery on phones.
+Next: none planned by Claude Code; open to requests.

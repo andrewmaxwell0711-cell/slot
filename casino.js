@@ -182,7 +182,8 @@
     if (view === "events" && window.CrystalEvents && window.CrystalEvents.load) {
       window.CrystalEvents.load().catch(() => { /* events page will toast on action */ });
     }
-    if (view === "lobby") { renderLobby(); mountLobby3D(); } else disposeLobby3D();
+    if (view === "lobby") { renderLobby(); mountLobby3D(); if (window.CrystalLobbyEntrance) window.CrystalLobbyEntrance.play(); }
+    else { disposeLobby3D(); if (window.CrystalLobbyEntrance) window.CrystalLobbyEntrance.stop(); }
     if (view === "home") {
       document.querySelectorAll("#hero-carousel img.hero-bg").forEach(function (img) {
         if (img.dataset.src && !img.getAttribute("src")) img.src = img.dataset.src;

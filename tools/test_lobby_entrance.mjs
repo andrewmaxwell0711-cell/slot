@@ -1,0 +1,90 @@
+// V52 lobby entrance browser test. Usage: BASE=http://127.0.0.1:8799 node tools/test_lobby_entrance.mjs
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let pw;
+try { pw = require("playwright"); } catch { pw = require("playwright-core"); }
+const BASE = process.env.BASE || "http://127.0.0.1:8799";
+const launch = { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] };
+if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
+const browser = await pw.chromium.launch(launch);
+let failed = 0;
+const check = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) failed++; };
+
+async function session(name, opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, reducedMotion: opts.reducedMotion || "no-preference" });
+  await ctx.addInitScript((g) => {
+    localStorage.setItem("crystal-casino-age-ok-v1", "1");
+    localStorage.setItem("crystal-casino-tutorial-v1", JSON.stringify({ status: "skipped" }));
+    const o = window.requestAnimationFrame; window.__entranceRaf = 0;
+    window.requestAnimationFrame = function (cb) { if (/lobby\/entrance/.test(new Error().stack || "")) window.__entranceRaf++; return o.call(window, cb); };
+    const k = "crystal-casino-settings-v12"; const s = JSON.parse(localStorage.getItem(k) || "{}"); s.graphics = g; localStorage.setItem(k, JSON.stringify(s));
+  }, opts.graphics || "high");
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + "/#/home", { waitUntil: "load" });
+  await page.waitForTimeout(2500);
+  const sk = await page.$("#tut-skip"); if (sk && await sk.isVisible()) { await sk.click(); await page.waitForTimeout(400); }
+  const enter = () => page.evaluate(() => new Promise((res) => {
+    location.hash = "#/lobby";
+    setTimeout(() => res({
+      running: window.CrystalLobbyEntrance.state().running,
+      doors: document.querySelectorAll("body > .ng-doors").length,
+      indexed: document.querySelectorAll("#lobby [data-ng-i]").length,
+    }), 60);
+  }));
+  const settled = () => page.evaluate(() => ({
+    running: window.CrystalLobbyEntrance.state().running,
+    doors: document.querySelectorAll(".ng-doors").length,
+    indexed: document.querySelectorAll("#lobby [data-ng-i]").length,
+    hidden: [...document.querySelectorAll("#lobby .lobby-tile")].filter((t) => Number(getComputedStyle(t).opacity) < 0.99).length,
+    loops: document.getAnimations().filter((a) => a.animationName && a.animationName.startsWith("ng-")).length,
+  }));
+  return { ctx, page, errors, enter, settled };
+}
+
+// 1. First visit: doors + cascade, then nothing left behind.
+{
+  const s = await session("first");
+  const a = await s.enter();
+  check(a.running && a.doors === 1 && a.indexed > 4, `first visit plays doors and cascade (${JSON.stringify(a)})`);
+  await s.page.waitForTimeout(3200);
+  const b = await s.settled();
+  check(!b.running && b.doors === 0 && b.indexed === 0, `entrance cleans up (${JSON.stringify(b)})`);
+  check(b.hidden === 0, "every card fully visible afterwards");
+  check(b.loops === 0, "no entrance animation left running");
+  // The entrance itself never requests frames (CSS only). Other lobby layers are measured elsewhere.
+  check(await s.page.evaluate(() => window.__entranceRaf === 0), "entrance requested no animation frames");
+  // 2. Second visit in the same session: no doors, cascade only.
+  await s.page.evaluate(() => { location.hash = "#/home"; }); await s.page.waitForTimeout(500);
+  const c = await s.enter();
+  check(c.running && c.doors === 0 && c.indexed > 4, `return visit: cascade without doors (${JSON.stringify(c)})`);
+  // 3. A tap finishes it at once.
+  await s.page.mouse.click(5, 300);
+  const d = await s.settled();
+  check(!d.running && d.indexed === 0 && d.hidden === 0, `a tap finishes the entrance (${JSON.stringify(d)})`);
+  check(s.errors.length === 0, `no page errors (${s.errors.join(" | ") || "none"})`);
+  await s.ctx.close();
+}
+// 4. Doors never block a game choice.
+{
+  const s = await session("tap-through");
+  const a = await s.enter();
+  check(a.doors === 1, "doors showing");
+  await s.page.locator('#lobby .lobby-tile[data-game="lucky777"]').first().click({ force: true });
+  await s.page.waitForTimeout(800);
+  check(await s.page.evaluate(() => location.hash === "#/lucky777"), "a game opens while the doors are opening");
+  check(await s.page.evaluate(() => document.querySelectorAll(".ng-doors").length === 0), "doors removed on leaving the lobby");
+  await s.ctx.close();
+}
+// 5. Reduced motion and Low: nothing plays, nothing is hidden.
+for (const [label, opts] of [["reduced motion", { reducedMotion: "reduce" }], ["Low preset", { graphics: "low" }]]) {
+  const s = await session(label, opts);
+  const a = await s.enter();
+  const b = await s.settled();
+  check(!a.running && a.doors === 0 && a.indexed === 0 && b.hidden === 0, `${label}: no entrance, all cards visible (${JSON.stringify(a)})`);
+  await s.ctx.close();
+}
+await browser.close();
+if (failed) { console.log(`${failed} check(s) failed`); process.exit(1); }
+console.log("lobby entrance ok");
