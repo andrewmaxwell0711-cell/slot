@@ -1,0 +1,11 @@
+/* V62 reel drums for Crystal Slots, Dragon, Pharaoh and Neon (classic 25-line and Megaways reels).
+   Static cylinder lighting over the existing reels: darker toward the top and bottom where the strip
+   curves away, a soft specular band above centre from the cabinet light, and shadowed side edges.
+   Paint-only (no animation, no layout); anticipation keeps its own overlay. */
+.reels-frame .reel:not(.anticipate)::after,
+.mw-frame .mw-reel:not(.anticipate)::after {
+  background:
+    linear-gradient(90deg, #00000070, transparent 9%, transparent 91%, #00000070),
+    linear-gradient(180deg, transparent 21%, rgba(255, 248, 230, .11) 31%, rgba(255, 248, 230, .04) 39%, transparent 47%),
+    linear-gradient(180deg, #000000b8 0%, #00000066 11%, #0000001a 28%, transparent 44%, transparent 58%, #0000001a 72%, #00000066 89%, #000000b8 100%);
+}
