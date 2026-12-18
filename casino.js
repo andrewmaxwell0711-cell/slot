@@ -1202,8 +1202,8 @@
 
   function historyHTML() {
     if (!rouletteHistory.length) return `<div class="rl-history empty">No spins yet</div>`;
-    return `<div class="rl-history">${rouletteHistory.map((h) =>
-      `<span class="${h.colour === "red" ? "nr" : h.colour === "black" ? "nb" : "ng"}">${h.number}</span>`
+    return `<div class="rl-history" role="list" aria-label="Recent roulette results, newest first">${rouletteHistory.map((h) =>
+      `<span role="listitem" aria-label="${Number(h.number)} ${h.colour === "red" ? "red" : h.colour === "black" ? "black" : "green"}" title="${Number(h.number)} ${h.colour === "red" ? "red" : h.colour === "black" ? "black" : "green"}" class="${h.colour === "red" ? "nr" : h.colour === "black" ? "nb" : "ng"}">${Number(h.number)}</span>`
     ).join("")}</div>`;
   }
 
