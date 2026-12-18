@@ -70,6 +70,15 @@ for (const vp of VIEWPORTS) {
         return b && !b.disabled && document.querySelector('[data-bind="result"]').dataset.outcome;
       }, null, { timeout: 60000 }).then(() => true).catch(() => false);
       check(done, `${vp.name}/${gid}: spin ${i + 1} settled`);
+      // V62: inspect the accessible settled result, including the signed net.
+      const detail = page.locator(".ng-result-details");
+      if (!(await detail.evaluate(e => e.open))) await detail.locator("summary").click();
+      const detailText = await detail.locator('[data-bind="details"]').innerText();
+      const amounts = detailText.match(/Stake: ([\\d,]+) coins · Returned: ([\\d,]+) coins · Net: (-?[\\d,]+) coins/);
+      const nums = amounts ? amounts.slice(1).map(s => Number(s.replace(/,/g, ""))) : [];
+      check(nums.length === 3 && nums[0] > 0 && nums[1] - nums[0] === nums[2], `${vp.name}/${gid}: settled detail net reconciles`);
+      check(await detail.locator('[data-bind="details"] p').count() >= (gid === "lucky777" ? 4 : gid === "reactorx" ? 7 : 6), `${vp.name}/${gid}: reel text available`);
+      await detail.locator("summary").click();
       outcomes.push(await page.$eval('[data-bind="result"]', (e) => `${e.dataset.outcome}: ${e.textContent}`));
     }
     const shown = await page.$eval('[data-bind="coins"]', (e) => Number(e.textContent.replace(/[^0-9]/g, "")));
