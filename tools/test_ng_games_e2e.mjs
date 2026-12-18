@@ -13,6 +13,7 @@ fs.mkdirSync(out, { recursive: true });
 const GAMES = ["lucky777", "pharaohfortune", "crystalcrown", "underworld", "reactorx"];
 const VIEWPORTS = [
   { name: "phone", viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  { name: "compact", viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   { name: "desktop", viewport: { width: 1366, height: 860 }, deviceScaleFactor: 1 },
 ];
 const launch = { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] };
@@ -59,6 +60,17 @@ for (const vp of VIEWPORTS) {
     await page.waitForSelector(`#ng-stage[data-game="${gid}"] .ng-canvas`, { timeout: 8000 });
     await page.waitForTimeout(1900); // intro
     await skipTutorial();
+    // V63: verify compact HUD geometry and distinct cabinet trim before playing.
+    const layout = await page.$eval("#ng-stage", stage => {
+      const controls = stage.querySelector(".ng-controls");
+      const cabinet = stage.querySelector(".ng-cabinet");
+      const rect = e => { const r = e.getBoundingClientRect(); return { left:r.left, right:r.right, top:r.top, bottom:r.bottom }; };
+      return { controls:rect(controls), children:Array.from(controls.children).filter(e=>e.getClientRects().length).map(rect), border:getComputedStyle(cabinet).borderTopStyle, radius:getComputedStyle(cabinet).borderTopLeftRadius };
+    });
+    const expected = {lucky777:["double","24px"],pharaohfortune:["ridge","8px"],crystalcrown:["solid","28px"],underworld:["solid","8px"],reactorx:["dashed","4px"]}[gid];
+    check(layout.border === expected[0] && layout.radius === expected[1], `${vp.name}/${gid}: distinct cabinet trim`);
+    check(layout.children.every(r=>r.left >= layout.controls.left-2 && r.right <= layout.controls.right+2), `${vp.name}/${gid}: HUD children fit controls`);
+    if (vp.name === "compact") check(layout.children.every((a,i,all)=>all.every((b,j)=>i===j || a.bottom<=b.top+1 || b.bottom<=a.top+1)), `${vp.name}/${gid}: compact HUD rows do not overlap`);
     const outcomes = [];
     for (let i = 0; i < 4; i++) {
       await page.click(`#ng-stage .ng-spin`);
