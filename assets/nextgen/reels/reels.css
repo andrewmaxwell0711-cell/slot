@@ -87,3 +87,19 @@ html[data-crystal-quality=low] .ng-underworld .ng-spin,html[data-crystal-quality
 .ng-result-details p:first-child{font-weight:700;font-variant-numeric:tabular-nums}
 html[data-crystal-quality=low] .ng-cabinet{box-shadow:none}
 @media(max-width:600px){.ng-result-details{margin:8px 0 12px}.ng-result-details [data-bind="details"]{padding:10px}}
+
+/* V63: original static trim, no overlays on the interactive canvas. */
+.ng-lucky777 .ng-cabinet{border:4px double #e1d8c6;border-radius:24px 24px 12px 12px}
+.ng-pharaohfortune .ng-cabinet{border:4px ridge #c8962f;border-radius:8px 8px 20px 20px}
+.ng-crystalcrown .ng-cabinet{border:3px solid #8fb4ff;border-radius:28px 8px 28px 8px}
+.ng-underworld .ng-cabinet{border:3px solid #2fb3ff;border-bottom-color:#ff2ed1;border-radius:8px}
+.ng-reactorx .ng-cabinet{border:4px dashed #ffd21f;border-radius:4px}
+.ng-controls > *{min-width:0}
+.ng-balance strong{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.ng-stake output{font-variant-numeric:tabular-nums}
+@media(max-width:380px){
+  .ng-controls{grid-template-columns:minmax(0,1fr);grid-template-areas:"spin" "stake" "bal"}
+  .ng-stake,.ng-balance{justify-self:center;text-align:center}
+  .ng-head{flex-wrap:wrap}
+  .ng-title{flex-basis:100%;order:-1;overflow-wrap:anywhere}
+}
