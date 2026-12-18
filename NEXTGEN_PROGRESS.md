@@ -97,4 +97,9 @@ Not in the published v60.0.0 APK (built from 9cc1871); ships in the next release
 Finding for the V51 owner (not changed): assets/nextgen/scene.mjs repaints the lobby canvas at 60 fps on High
 for glows that drift over ~50 s; measured 60 rAF/s in the idle lobby with or without the entrance. Capping it
 (e.g. 10 fps, or repaint only on change) would save battery on phones.
+RELEASED: v60.1.0 at 47e4066 (lobby entrance, lobby scene capped at 12/8 fps, tap fix; version code 61).
+https://github.com/andrewmaxwell0711-cell/slot/releases/tag/v60.1.0 — release run
+https://github.com/andrewmaxwell0711-cell/slot/actions/runs/50246919597 (gates: APK+e2e 50245943956 and emulator
+50245943930 green for 47e4066). APK sha256 5b39e3a2a97ee7ce15b04f0e84411cc7fedd6480270ac4ccca13d8b0c4914cd0.
+The V51 scene finding above is resolved in 47e4066. release/android-v28 still at 64ce03b (V50).
 Next: none planned by Claude Code; open to requests.
