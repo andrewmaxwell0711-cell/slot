@@ -1537,17 +1537,25 @@ def api_spin():
     except (TypeError, ValueError):
         return _json_error("Invalid bet")
 
+    play_id = data.get("play_id")
     rnd = game.play_megaways(total_bet) if mode == "megaways" else game.play_classic(bpl, lines)
     try:
-        snap = ledger.settle_round(g.player_id, total_bet, rnd, "COIN")
+        snap = ledger.settle_round(g.player_id, total_bet, rnd, "COIN", play_id=play_id)
     except ValueError as exc:
         return _json_error(str(exc))
+    if "replay" in snap:
+        # V66: this play_id already settled (the first reply was lost). Nothing is charged or paid again:
+        # return the original outcome with the player's current balance.
+        cur = _public_snap(ledger.snapshot(g.player_id))
+        if snap["replay"] is None:
+            return jsonify({**cur, "replayed": True, "pending": True})
+        return jsonify({**snap["replay"], **cur, "replayed": True})
 
     steps = game.round_steps(rnd)
     payload = [_spin_payload(st, se) for st, se in zip(steps, snap["steps"])]
     n_games = len(rnd.get("minigames") or [])
     pub = _public_snap(snap)
-    return jsonify(
+    resp = jsonify(
         {
             "mode": mode,
             "lines": lines,
@@ -1562,6 +1570,8 @@ def api_spin():
             **pub,
         }
     )
+    ledger.record_play_response(g.player_id, ledger.check_play_id(play_id), resp.get_json())
+    return resp
 
 
 @app.post("/api/gamble")

@@ -640,18 +640,38 @@ def settle_round(
     display_currency: str,
     jackpot_roll: Callable[[float, float], bool] | None = None,
     wheel_roll: Callable[[float, float], bool] | None = None,
+    play_id: str | None = None,
 ) -> dict[str, Any]:
     """Atomically: take the stake, add it to the internal house pool, roll the
     Green Tea Jackpot (fixed multiple of the bet), and pay each step of the
     round in full. The pool is an internal stat only — it never limits wins
     and is floored at 0.
+
+    V66: with a client play_id, the id is reserved in play_requests inside the same transaction as the
+    stake. A repeat of that id (a retry after a lost reply) settles nothing and returns
+    {"replay": <stored response or None while it is being recorded>}.
     """
     if total_bet_aud <= 0:
         raise ValueError("Invalid bet")
+    play_id = check_play_id(play_id)
     roll = jackpot_roll or game_jackpot_roll
     ensure_player(player_id)
     with transaction() as conn:
         lock_player(conn, player_id)
+        if play_id:
+            seen = conn.execute(
+                "SELECT game, result FROM play_requests WHERE player_id = ? AND play_id = ?", (player_id, play_id)
+            ).fetchone()
+            if seen:
+                if seen["game"] != "spin":
+                    raise ValueError("That play reference was already used")
+                import json as _jr
+                stored = _jr.loads(seen["result"] or "{}")
+                return {"replay": stored or None}
+            conn.execute(
+                "INSERT INTO play_requests (player_id, play_id, game, result, created_at) VALUES (?, ?, 'spin', '{}', ?)",
+                (player_id, play_id, _utc_now()),
+            )
         lock_house(conn)
         _take_stake(conn, player_id, total_bet_aud, "spin_bet", f"bet {to_coins(total_bet_aud)} coins")
         h = _house_row(conn)
@@ -906,6 +926,26 @@ def crown_pool() -> dict:
         return {k: int(row[k]) for k in ("amount", "contributed", "seeded", "awarded")}
 
 
+def check_play_id(play_id) -> str | None:
+    """A client play reference: up to 64 letters, digits, - and _. Empty means none."""
+    pid = str(play_id or "").strip()[:64] or None
+    if pid and not all(c.isalnum() or c in "-_" for c in pid):
+        raise ValueError("Invalid play reference")
+    return pid
+
+
+def record_play_response(player_id: str, play_id: str | None, response: dict) -> None:
+    """Store the full response of a settled spin against its reserved play_id, for replays."""
+    if not play_id:
+        return
+    import json as _json
+    with transaction() as conn:
+        conn.execute(
+            "UPDATE play_requests SET result = ? WHERE player_id = ? AND play_id = ? AND game = 'spin'",
+            (_json.dumps(response), player_id, play_id),
+        )
+
+
 def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
     """Debit/credit coins around a side-game action and persist any open hand."""
     import json as _json
@@ -919,9 +959,7 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
     import reelgames as _reel
     # V53 replay guard: optional client play_id (letters, digits, - and _), checked and recorded in the
     # same transaction as the stake and payout.
-    play_id = str(payload.get("play_id") or "").strip()[:64] or None
-    if play_id and not all(c.isalnum() or c in "-_" for c in play_id):
-        raise ValueError("Invalid play reference")
+    play_id = check_play_id(payload.get("play_id"))
 
     def _run_side():
         with transaction() as conn:
@@ -961,6 +999,11 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
                 _pay_coins(conn, player_id, int(payout), "side_win", f"{game} payout {int(payout)} coins")
                 pub = _side.public_state(state)
                 pub["coins"] = _coin_balance(conn, player_id)
+                return _record(pub)
+
+            def _record(pub: dict) -> dict:
+                # V66: every settled action (deal, hit, stand, pick, cash out...) is recorded against its
+                # play_id in this transaction, so a retried action replays instead of failing or re-running.
                 if play_id:
                     conn.execute(
                         "INSERT INTO play_requests (player_id, play_id, game, result, created_at) VALUES (?, ?, ?, ?, ?)",
@@ -1020,7 +1063,7 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
                     _save(result)
                     pub = _side.public_state(result)
                     pub["coins"] = _coin_balance(conn, player_id)
-                    return pub
+                    return _record(pub)
                 _save(None)
                 return _finish(result, result["bet"], result["payout"])
 
@@ -1034,7 +1077,7 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
                     _save(state)
                     pub = _side.public_state(state)
                     pub["coins"] = _coin_balance(conn, player_id)
-                    return pub
+                    return _record(pub)
                 if not existing or existing_game != "mines":
                     raise ValueError("No Crystal Mines round in play")
                 if action == "pick":
@@ -1049,7 +1092,7 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
                 _save(state)
                 pub = _side.public_state(state)
                 pub["coins"] = _coin_balance(conn, player_id)
-                return pub
+                return _record(pub)
 
             if game == "blackjack":
                 if action in ("", "deal"):
@@ -1064,7 +1107,7 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
                     _save(state)
                     pub = _side.public_state(state)
                     pub["coins"] = _coin_balance(conn, player_id)
-                    return pub
+                    return _record(pub)
                 if not existing or existing_game != "blackjack":
                     raise ValueError("No blackjack hand in play")
                 extra = _side.blackjack_extra_needed(existing, action)
@@ -1077,7 +1120,7 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
                 _save(state)
                 pub = _side.public_state(state)
                 pub["coins"] = _coin_balance(conn, player_id)
-                return pub
+                return _record(pub)
 
 
             if game == "videopoker":
@@ -1089,7 +1132,7 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
                     _save(state)
                     pub = _side.public_state(state)
                     pub["coins"] = _coin_balance(conn, player_id)
-                    return pub
+                    return _record(pub)
                 if not existing or existing_game != "videopoker":
                     raise ValueError("No video poker hand in play")
                 if action != "draw":
@@ -1110,7 +1153,7 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
                     _save(state)
                     pub = _side.public_state(state)
                     pub["coins"] = _coin_balance(conn, player_id)
-                    return pub
+                    return _record(pub)
                 if not existing or existing_game != "threecard":
                     raise ValueError("No Three Card Poker hand in play")
                 if action not in ("play", "fold"):
@@ -1134,7 +1177,7 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
                     _save(state)
                     pub = _side.public_state(state)
                     pub["coins"] = _coin_balance(conn, player_id)
-                    return pub
+                    return _record(pub)
                 if not existing or existing_game != "war":
                     raise ValueError("No Casino War hand in play")
                 if action not in ("war", "surrender"):

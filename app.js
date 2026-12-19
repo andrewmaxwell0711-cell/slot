@@ -219,6 +219,35 @@
     if (data === null) throw new Error("Invalid server response. Refresh your balance before playing again.");
     return data;
   }
+  // V66: every paid request (spin, table action) carries a fresh play_id. If the connection drops before
+  // the reply arrives, the same request is sent once more with the SAME id: the server returns the original
+  // settled outcome instead of taking the stake again (replayed: true). If that also fails, the balance is
+  // re-read from the server so the HUD never shows a stale figure, and the error says so.
+  function newPlayId() {
+    try { if (crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* older WebView */ }
+    return `p${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  }
+  async function playApi(path, body) {
+    const req = { ...(body || {}), play_id: newPlayId() };
+    const send = () => api(path, { method: "POST", body: JSON.stringify(req) });
+    try {
+      return await send();
+    } catch (err) {
+      if (err && err.status) throw err; // a server answer (stake, limits, balance): never retried
+      await new Promise((r) => setTimeout(r, 1200));
+      try {
+        return await send();
+      } catch (err2) {
+        if (err2 && err2.status) throw err2;
+        try { applySnapshot(await api("/api/balance")); render(); } catch (e) { /* still offline */ }
+        const e = new Error(navigator.onLine === false
+          ? "You're offline. Reconnect and try again; nothing was played from this device."
+          : "Connection problem. If the play reached the server, your balance is already up to date.");
+        e.cause = err2; e.network = true;
+        throw e;
+      }
+    }
+  }
   function applySnapshot(s) {
     if (!s) return;
     if (typeof s.coins === "number") coins = Math.round(s.coins);
@@ -1889,10 +1918,18 @@
       : { mode, lines: lines(), bet_per_line_index: bplIdx };
     let res;
     try {
-      res = await api("/api/spin", { method: "POST", body: JSON.stringify(body) });
+      res = await playApi("/api/spin", body);
     } catch (err) {
       setBusy(false); toast(err.message || "Spin failed", true);
       if (/coins|shop|bonus/i.test(err.message || "") && !auto.running) openModal("shop");
+      if (err && err.network && auto.running) stopAuto();
+      return null;
+    }
+    if (res && res.pending) {
+      // The retried spin had already been taken by the server and is still being recorded: show the
+      // balance only, never a guessed outcome.
+      applySnapshot(res); render(); setBusy(false);
+      toast("That spin already settled on the server. Your balance is up to date.");
       return null;
     }
     const totalWin = winOf(res);
@@ -3105,7 +3142,7 @@
   }
 
   window.CrystalCasino = {
-    api, money, toast, ensureAudio, applySnapshot,
+    api, playApi, money, toast, ensureAudio, applySnapshot,
     sfx, startBgMusic, stopBgMusic,
     // V8: the one app-wide audio engine. assets/audio/casinoAudio.js adds its voices on these.
     audioHost: {

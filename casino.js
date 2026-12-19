@@ -68,6 +68,8 @@
   function sfx(name, ...a) { const s = CC() && CC().sfx; if (s && s[name]) s[name](...a); }
   function toast(msg, err) { if (CC() && CC().toast) CC().toast(msg, err); }
   async function api(path, body) {
+    // V66: paid table actions go through playApi (play_id + one safe retry); other calls are plain posts.
+    if (/^\/api\/side\/(?!cancel$)/.test(path) && CC().playApi) return CC().playApi(path, body);
     return CC().api(path, { method: "POST", body: JSON.stringify(body || {}) });
   }
   function applyCoins(res) { if (res && CC() && CC().applySnapshot) CC().applySnapshot(res); }

@@ -10,8 +10,8 @@ User requested V60 to V70; roadmap below is the engineering proposal. Each miles
 | V61 | Mobile accessible lobby search, categories, empty state and focus | Verified on f3330ffa: Android debug 50180795539 and emulator 50180795595 passed |
 | V62 | Next-gen cabinet presentation and accessible reel result details | Verified on 7ad78faf: Android debug 50215400110 and emulator 50215400147 passed |
 | V63 | Distinct original cabinet art and responsive game HUDs | Verified on e3619b52: Android debug 50238152161 and emulator 50238152063 passed |
-| V64 | Table-game presentation and readable game history | Pending |
-| V65 | User-controlled audio, focus and lifecycle fixes | Pending |
+| V64 | Table-game presentation and readable game history | Verified: ChatGPT roulette history e8600b9 (50246232107/50246232122); Claude table rebuild eeeef23 (50430490505/50430490566) |
+| V65 | User-controlled audio, focus and lifecycle fixes | Verified: 8b51973 (50345101547/50345101351), d0ce7f1+540c3ea settings/volume, later commits green |
 | V66 | Network recovery and pending transaction reconciliation | Pending |
 | V67 | Device performance budgets, asset sizing and WebView compatibility | Pending |
 | V68 | Accessibility and responsible-play settings regression pass | Pending |
@@ -22,7 +22,7 @@ V61 adds read-only local filtering of the existing catalogue. No new server call
 
 Local verification: `node --test tests/nextgen-catalogue.test.mjs` (5/5), `node --check` for catalogue and e2e scripts passed. Browser fixture could not launch locally because /usr/bin/chromium points to a missing executable; actual phone/desktop browser assertions were added to the existing GitHub Actions e2e script. APK and emulator verification pending.
 
-Active work: V64 (ChatGPT). Coordinate here before any overlapping changes. Preserve nonredeemable social coins, server outcomes, transaction integrity, responsible play, accessibility, and true net-win presentation. No claims of cinematic fidelity or performance without measured evidence.
+Active work: V66-V70 (Claude, user-requested 2026-12-19). ChatGPT has not committed since 0107dca. Coordinate here before any overlapping changes. Preserve nonredeemable social coins, server outcomes, transaction integrity, responsible play, accessibility, and true net-win presentation. No claims of cinematic fidelity or performance without measured evidence.
 
 2026-12-18: V61 exact-commit CI passed browser/server e2e, Android build, emulator, reel maths, economy, ledger and responsible-play tests. V62 adds expandable settled-spin text (stake, return, net, reel symbols and bonus details), using only server response. Targeted browser assertions and cabinet styling remain pending. No protected branch changes.
 
@@ -70,3 +70,8 @@ CI for V65 part 1: 8b51973 Android debug 50345101547 (incl. 24 unit tests and th
 - Screenshots: docs/v70/screens/{before,after}/ (slots) and docs/v70/screens/{before,after}/tables/.
 - CI on eeeef23: Android debug APK 50430490505 and emulator 50430490566 passed (232119b: 50428038471 / 50428038457 passed). CI benchmark (runner, no throttle): slot script time per spinning frame at High 0.4-0.8 ms (worst 2.1 ms); Low slots and all static tables request 0 frames/s at rest. Roulette's 3D wheel (unchanged V60 code, loaded in CI) renders 60 frames/s at rest on High.
 - CI reliability: actions/setup-java now caches Gradle dependencies (cache: gradle) in both Android workflows. Three runs failed this week only because Maven Central answered HTTP 429 (50427158470, 50427301341, 50426214861).
+
+2026-12-19 (Claude) V66 network recovery and replay protection. Files: server/ledger.py (settle_round play_id reservation; check_play_id; record_play_response; side games record every settled action, not only finished hands), server/app.py (/api/spin replay), app.js (playApi: play_id + one retry with the same id + balance resync; classic spin uses it), casino.js (api(): paid /api/side/* actions use playApi; one function only), tests/test_replay_v66.py (new), tools/test_network_recovery.mjs (new), android-debug.yml.
+- Gap found and fixed: classic/Megaways /api/spin had no replay guard, so a retried request could be charged twice; table clients never sent play_id; multi-step table actions (deal, hit, mines pick) were not recorded, so a retried deal was refused instead of replayed.
+- Local: test_replay_v66 8/8; reelgames 18/18; play verification, economy, ledger integrity, responsible play, customs OK; node 24/24; network recovery e2e (reply dropped after the server settled: same play_id retried, exactly one settlement, HUD equals server; offline: no coins moved, player told) PASS; ng, tables, audio e2e PASS.
+- Legacy server/test_*.py (not run in CI): 17 failures, identical before and after this change (play billing, edition policy, playtime route classification, v13 club hook, v22 lobby, a statistical war edge test). Recorded as a known limitation, not introduced here.
