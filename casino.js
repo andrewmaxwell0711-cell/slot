@@ -448,7 +448,7 @@
     const G = CG();
     const A = ART(); // V12 chips have no number: the value and COINS are drawn over them
     return `<div class="chip-rack${G || A ? " has-art" : ""}${A ? " art-flat" : ""}" role="group" aria-label="Chip denominations">
-      ${CHIPS.map((n) => `<button type="button" class="chip c${n} ${n === chip ? "on" : ""}" data-chip="${n}" aria-label="${n.toLocaleString("en-US")} coins">
+      ${CHIPS.map((n) => `<button type="button" class="chip c${n} ${n === chip ? "on" : ""}" data-chip="${n}" aria-label="${chipLabel(n)} coins (${n.toLocaleString("en-US")})">
         ${A && A.chip(n) ? `<img class="chip-art" src="${A.chip(n)}" alt="" draggable="false" />${A.chipFaceHTML(n)}` : G ? `<img class="chip-art" src="${G.chipGraphic(chipLabel(n), CHIP_COLOURS[n] || "#141414")}" alt="" draggable="false" />` : ""}
         <span class="chip-edge" aria-hidden="true"></span>
         <span class="chip-inlay">${chipLabel(n)}</span>
@@ -1342,7 +1342,7 @@
               <div class="rl-panel rl-coins">${coinIcon}<small>COINS</small><strong data-bind="coins">${balance}</strong></div>
               <div class="rl-panel"><small>MIN BET</small><strong>${coinIcon}${limits.min.toLocaleString("en-US")}</strong></div>
               <div class="rl-panel" title="Largest single stake on this table"><small>MAX BET</small><strong>${coinIcon}${limits.max.toLocaleString("en-US")}</strong></div>
-              <button type="button" class="rl-panel rl-stats-btn" id="rl-stats-btn" aria-expanded="false" aria-controls="rl-stats" aria-label="Session statistics">${ICON_BARS}<small>STATS</small></button>
+              <button type="button" class="rl-panel rl-stats-btn" id="rl-stats-btn" aria-expanded="false" aria-controls="rl-stats" aria-label="Stats — session statistics">${ICON_BARS}<small>STATS</small></button>
             </aside>
             <div class="felt-col">
               ${feltHTML()}
@@ -1867,7 +1867,8 @@
       const label = picks.has(i)
         ? (cls === "bomb" ? "💥" : (G ? `<img class="mine-gem" src="${G.gemstoneGraphic(gem)}" alt="Safe crystal" draggable="false" />` : "✦"))
         : "";
-      return `<button type="button" class="${cls}" data-tile="${i}" ${st && !st.done ? "" : "disabled"}>${label}</button>`;
+      const name = `Tile ${i + 1}: ${cls === "bomb" ? "mine" : cls === "safe" ? "safe crystal" : "covered"}`;
+      return `<button type="button" class="${cls}" data-tile="${i}" aria-label="${name}" ${st && !st.done ? "" : "disabled"}>${label}</button>`;
     }).join("");
     const minePick = [1,2,3,4,5].map((n) => `<button type="button" data-mines="${n}" class="${n === minesCount ? "on" : ""}">${n} mines</button>`).join("");
     const root = stage("Crystal Mines", `
@@ -2179,7 +2180,7 @@
     const show = (n) => {
       i = (n + slides.length) % slides.length;
       slides.forEach((s, k) => s.classList.toggle("is-on", k === i));
-      dots.forEach((d, k) => d.classList.toggle("is-on", k === i));
+      dots.forEach((d, k) => { d.classList.toggle("is-on", k === i); d.setAttribute("aria-current", k === i ? "true" : "false"); });
     };
     dots.forEach((d) => d.addEventListener("click", (e) => {
       e.preventDefault();

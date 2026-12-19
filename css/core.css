@@ -2552,3 +2552,9 @@ body:not(.view-slots) .btn-outline {
 }
 .playtime-banner[hidden] { display: none; }
 .playtime-banner a { color: #fff0b8; margin-left: .3rem; white-space: nowrap; }
+
+/* V68: footer links (Responsible play, Privacy, Terms) were the browser default blue on near-black
+   (contrast 2.1:1). Gold with an underline gives 9:1 and still reads as a link. */
+#footer-rp-link a, #footer-privacy a { color: #f2d590; text-decoration: underline; text-underline-offset: 2px; }
+#footer-rp-link a:visited, #footer-privacy a:visited { color: #e6c77a; }
+#footer-rp-link a:focus-visible, #footer-privacy a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
