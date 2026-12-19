@@ -21,44 +21,140 @@ function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arc
 function seeded(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 // ------------------------------------------------------------------ Lucky 777: chrome & gold cabinet
+// V70 rebuild: a 1960s-style electro-mechanical cabinet. Chrome is painted as a mirror (bands reflecting
+// the casino ceiling and floor, a brushed grain, cylindrical pillars); the marquee is backlit glass with
+// sunburst rays and enamel lettering; bulbs sit in sockets and bloom when lit; the reel window has a deep
+// chrome bezel with numbered payline lamps taken from the server's line definitions.
+function chrome(c, x0, y0, x1, y1, tint = 0) {
+  // mirror-like chrome: dark floor reflection below, bright ceiling bands above, a hard horizon line
+  const w = tint ? `rgba(255,${235 - tint},${200 - tint * 2},` : "rgba(255,255,255,";
+  return lin(c, x0, y0, x1, y1, [[0, "#f4f6f9"], [0.08, "#b9c0ca"], [0.2, "#eef1f5"], [0.34, "#7c8592"], [0.47, "#d7dce3"],
+    [0.5, "#3a414b"], [0.56, "#565e6a"], [0.72, "#a7afba"], [0.86, "#e6e9ee"], [1, w + "1)"]]);
+}
+function brushed(c, x, y, w, h, seed, alpha = 0.06) {
+  const rnd = seeded(seed);
+  for (let i = 0; i < h; i += 1.5) {
+    c.fillStyle = rnd() > 0.5 ? `rgba(255,255,255,${alpha * rnd()})` : `rgba(0,0,0,${alpha * rnd()})`;
+    c.fillRect(x, y + i, w, 1);
+  }
+}
+function bulb(ctx, x, y, r, lit, t) {
+  // chrome socket, then the glass envelope; a lit bulb is near-white at the filament with a warm bloom
+  ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, TAU); ctx.fillStyle = rad(ctx, x - r * 0.3, y - r * 0.3, 0, r * 1.4, [[0, "#f2f4f7"], [0.55, "#7b838e"], [1, "#2b3038"]]); ctx.fill();
+  if (lit) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    ctx.beginPath(); ctx.arc(x, y, r * 4, 0, TAU); ctx.fillStyle = rad(ctx, x, y, 0, r * 4, [[0, "rgba(255,214,120,.55)"], [0.4, "rgba(255,170,60,.18)"], [1, "rgba(255,150,40,0)"]]); ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+  ctx.fillStyle = lit ? rad(ctx, x - r * 0.2, y - r * 0.25, 0, r, [[0, "#ffffff"], [0.35, "#fff1b8"], [0.8, "#ffb43c"], [1, "#c0701a"]])
+    : rad(ctx, x - r * 0.3, y - r * 0.35, 0, r, [[0, "#f6ecd2"], [0.3, "#a3896a"], [1, "#4a3622"]]);
+  ctx.fill();
+  ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.4, r * 0.28, 0, TAU); ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fill(); // glass glint
+}
+function enamelText(c, text, x, y, size, fill, edge) {
+  c.font = `900 ${size}px Georgia, 'Times New Roman', serif`; c.textAlign = "center"; c.textBaseline = "middle";
+  for (let d = Math.max(2, size * 0.07); d > 0; d -= 1) { c.fillStyle = "#5a3a08"; c.fillText(text, x + d * 0.4, y + d); } // gold depth
+  c.lineJoin = "round"; c.lineWidth = Math.max(2, size * 0.12); c.strokeStyle = edge; c.strokeText(text, x, y);
+  c.fillStyle = fill; c.fillText(text, x, y);
+  c.save(); c.globalCompositeOperation = "source-atop"; c.restore();
+  c.fillStyle = "rgba(255,255,255,.28)"; c.fillText(text, x - size * 0.02, y - size * 0.05); // enamel gloss
+  c.fillStyle = fill; c.globalAlpha = 0.55; c.fillText(text, x, y + size * 0.02); c.globalAlpha = 1;
+}
 const lucky777 = {
-  windowTop: 0.2, windowBottom: 0.12, spinMs: 1000, stopCadenceMs: 260, reelSpeed: 0.022,
+  windowTop: 0.23, windowBottom: 0.16, windowSide: 0.1, spinMs: 1000, stopCadenceMs: 260, reelSpeed: 0.022,
   drumShade: "40,30,20", drumLight: "255,255,255", stripSeam: "rgba(90,70,40,.3)",
   winColor: "#ffe07a", particle: ["#ffe07a", "#ffffff", "#ff4a3d"],
   paintScene(ctx, W, H, t) {
-    ctx.drawImage(cached("777", W, H, (c) => {
-      c.fillStyle = lin(c, 0, 0, 0, H, [[0, "#4a0a12"], [0.5, "#2a0509"], [1, "#120204"]]); c.fillRect(0, 0, W, H); // velvet
-      for (let x = 0; x < W; x += W / 28) { c.fillStyle = "rgba(0,0,0,.18)"; c.fillRect(x, 0, W / 56, H); }
-      rr(c, W * 0.02, H * 0.02, W * 0.96, H * 0.96, W * 0.05); c.lineWidth = W * 0.022;
-      c.strokeStyle = lin(c, 0, 0, 0, H, [[0, "#fff"], [0.3, "#9aa3b0"], [0.5, "#4d5562"], [0.7, "#c7ced8"], [1, "#fff"]]); c.stroke();
-      rr(c, W * 0.06, H * 0.03, W * 0.88, H * 0.14, W * 0.03); c.fillStyle = lin(c, 0, 0, 0, H * 0.17, [[0, "#ffe9a0"], [0.5, "#c08a2a"], [1, "#6b4710"]]); c.fill();
-      c.fillStyle = "#7a0a14"; c.font = `900 ${Math.round(H * 0.085)}px Georgia, 'Times New Roman', serif`; c.textAlign = "center"; c.textBaseline = "middle";
-      c.fillText("LUCKY 777", W / 2, H * 0.105);
-      c.fillStyle = "rgba(255,255,255,.35)"; c.fillText("LUCKY 777", W / 2 - 1, H * 0.1);
-    }), 0, 0);
-    // chase lights around the marquee: 1 lit in 3, stepping
-    const n = 22, step = t ? Math.floor(t / 140) : 0;
-    for (let i = 0; i < n; i++) {
-      const x = W * (0.08 + (0.84 * i) / (n - 1));
-      for (const y of [H * 0.035, H * 0.165]) {
-        const lit = (i + step) % 3 === 0;
-        ctx.beginPath(); ctx.arc(x, y, Math.max(2, W * 0.007), 0, TAU);
-        ctx.fillStyle = lit ? "#fff6c9" : "#7a5a1a"; ctx.fill();
+    ctx.drawImage(cached("777v70", W, H, (c) => {
+      // cabinet body: chrome shell around a deep-red lacquer front
+      rr(c, 0, 0, W, H, W * 0.06); c.fillStyle = chrome(c, 0, 0, 0, H); c.fill();
+      brushed(c, 0, 0, W, H, 777, 0.05);
+      rr(c, W * 0.035, H * 0.02, W * 0.93, H * 0.96, W * 0.045);
+      c.fillStyle = lin(c, 0, 0, W, 0, [[0, "#3a0508"], [0.5, "#7d0e18"], [1, "#3a0508"]]); c.fill();
+      c.fillStyle = rad(c, W * 0.5, H * 0.45, 0, W * 0.8, [[0, "rgba(255,90,90,.18)"], [1, "rgba(0,0,0,.45)"]]); c.fill();
+      // chrome pillars, cylindrical: a hot specular line and dark terminator
+      for (const px of [W * 0.035, W * 0.965 - W * 0.05]) {
+        c.fillStyle = lin(c, px, 0, px + W * 0.05, 0, [[0, "#2c323a"], [0.22, "#f7f9fb"], [0.32, "#c4cbd4"], [0.6, "#58606c"], [0.85, "#aeb6c0"], [1, "#1d2228"]]);
+        c.fillRect(px, H * 0.2, W * 0.05, H * 0.66);
       }
+      // marquee: backlit glass with sunburst rays behind enamel lettering
+      const mx = W * 0.09, my = H * 0.025, mw = W * 0.82, mh = H * 0.165;
+      rr(c, mx - W * 0.012, my - W * 0.012, mw + W * 0.024, mh + W * 0.024, W * 0.035); c.fillStyle = chrome(c, 0, my, 0, my + mh); c.fill();
+      rr(c, mx, my, mw, mh, W * 0.028); c.save(); c.clip();
+      c.fillStyle = rad(c, W / 2, my + mh * 0.55, 0, mw * 0.65, [[0, "#fff9e6"], [0.45, "#ffd97a"], [1, "#c4761a"]]); c.fillRect(mx, my, mw, mh);
+      c.globalAlpha = 0.22;
+      for (let i = 0; i < 28; i++) {
+        const a0 = (i / 28) * TAU, a1 = a0 + TAU / 56;
+        c.beginPath(); c.moveTo(W / 2, my + mh * 0.62); c.arc(W / 2, my + mh * 0.62, mw, a0, a1); c.closePath();
+        c.fillStyle = i % 2 ? "#fff6d8" : "#d0801c"; c.fill();
+      }
+      c.globalAlpha = 1;
+      enamelText(c, "LUCKY", W / 2, my + mh * 0.3, Math.round(mh * 0.26), "#1b2a6b", "#fff6dc");
+      enamelText(c, "777", W / 2, my + mh * 0.68, Math.round(mh * 0.5), "#c8101e", "#fff6dc");
+      c.fillStyle = lin(c, 0, my, 0, my + mh, [[0, "rgba(255,255,255,.35)"], [0.12, "rgba(255,255,255,0)"], [0.9, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,.25)"]]); c.fillRect(mx, my, mw, mh);
+      c.restore();
+      // belly panel: chrome strip with engraved legend
+      const by = H * 0.91, bh = H * 0.065;
+      rr(c, W * 0.1, by, W * 0.8, bh, bh * 0.3); c.fillStyle = chrome(c, 0, by, 0, by + bh, 30); c.fill();
+      // red enamel inlay in the chrome, with a light edge below (engraved)
+      c.font = `800 ${Math.round(bh * 0.42)}px Georgia, serif`; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillStyle = "rgba(255,255,255,.85)"; c.fillText("5 PAYLINES \u00b7 CLASSIC 3 REEL", W / 2, by + bh / 2 + 1.5);
+      c.fillStyle = "#9c0c16"; c.fillText("5 PAYLINES \u00b7 CLASSIC 3 REEL", W / 2, by + bh / 2);
+    }), 0, 0);
+    // bulb chase along the marquee top: one lit in three, stepping (static on Low / reduced motion)
+    const n = 18, step = t ? Math.floor(t / 150) : 0, r = Math.max(2.2, W * 0.0095);
+    for (let i = 0; i < n; i++) {
+      const x = W * (0.12 + (0.76 * i) / (n - 1));
+      bulb(ctx, x, H * 0.012 + r, r, (i + step) % 3 === 0, t);
     }
   },
   paintWindow(ctx, L) {
-    rr(ctx, L.x0 - 8, L.y0 - 8, L.w + 16, L.h + 16, 14);
-    ctx.fillStyle = lin(ctx, 0, L.y0, 0, L.y0 + L.h, [[0, "#d9dde3"], [0.5, "#717985"], [1, "#e6e9ee"]]); ctx.fill();
+    const p = Math.max(12, L.x0 * 0.62);
+    // deep chrome bezel with a dark lip where it meets the glass
+    rr(ctx, L.x0 - p, L.y0 - p, L.w + p * 2, L.h + p * 2, p * 1.2); ctx.fillStyle = chrome(ctx, 0, L.y0 - p, 0, L.y0 + L.h + p); ctx.fill();
+    rr(ctx, L.x0 - p * 0.45, L.y0 - p * 0.45, L.w + p * 0.9, L.h + p * 0.9, p * 0.6);
+    ctx.fillStyle = lin(ctx, 0, L.y0 - p, 0, L.y0 + L.h + p, [[0, "#1a1d22"], [0.5, "#3b414a"], [1, "#0d0f12"]]); ctx.fill();
+    // payline lamps on both sides, one per server line, at the row where that line starts / ends
+    if (L.paylines && L.rowY) {
+      const r = Math.max(6, p * 0.3), sides = [[L.x0 - p * 0.72, 0], [L.x0 + L.w + p * 0.72, L.paylines[0].length - 1]];
+      for (const [x, reel] of sides) {
+        const byRow = {};
+        L.paylines.forEach((line, i) => { (byRow[line[reel]] = byRow[line[reel]] || []).push(i + 1); });
+        for (const row of Object.keys(byRow)) {
+          const ids = byRow[row], y0 = L.rowY(Number(row));
+          ids.forEach((id, k) => {
+            const y = y0 + (k - (ids.length - 1) / 2) * r * 2.3;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+            ctx.fillStyle = rad(ctx, x - r * 0.3, y - r * 0.3, 0, r, [[0, "#fff4cf"], [0.6, "#e0a12c"], [1, "#7a4a0c"]]); ctx.fill();
+            ctx.fillStyle = "#3a1a00"; ctx.font = `800 ${Math.round(r * 1.25)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(String(id), x, y + 0.5);
+          });
+        }
+      }
+    }
   },
   paintReelBed(ctx, col) {
     // printed paper strip; the engine's drum lighting adds the curvature
     ctx.fillStyle = lin(ctx, 0, col.y, 0, col.y + col.h, [[0, "#ece6d8"], [0.5, "#fffdf7"], [1, "#ece6d8"]]);
     ctx.fillRect(col.x, col.y, col.w, col.h);
   },
-  paintReelFrame(ctx, col) { ctx.strokeStyle = "#3b3f46"; ctx.lineWidth = 2; ctx.strokeRect(col.x, col.y, col.w, col.h); },
+  paintReelFrame(ctx, col) {
+    // dark steel divider between drums
+    ctx.fillStyle = lin(ctx, col.x - 3, 0, col.x + 3, 0, [[0, "rgba(0,0,0,0)"], [0.5, "rgba(0,0,0,.55)"], [1, "rgba(0,0,0,0)"]]);
+    ctx.fillRect(col.x - 3, col.y, 6, col.h); ctx.fillRect(col.x + col.w - 3, col.y, 6, col.h);
+  },
   paintGlass(ctx, L) {
-    ctx.strokeStyle = "rgba(255,40,40,.55)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L.x0, L.y0 + L.h / 2); ctx.lineTo(L.x0 + L.w, L.y0 + L.h / 2); ctx.stroke(); // centre payline marker
+    // line 1 marker (the classic red centre line), then the front glass: a soft diagonal reflection of the
+    // marquee light and a bright top edge where the glass meets the bezel
+    const yc = L.rowY ? L.rowY(1) : L.y0 + L.h / 2;
+    ctx.strokeStyle = "rgba(220,20,30,.6)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L.x0, yc); ctx.lineTo(L.x0 + L.w, yc); ctx.stroke();
+    ctx.save(); rr(ctx, L.x0, L.y0, L.w, L.h, 4); ctx.clip();
+    ctx.fillStyle = lin(ctx, L.x0, L.y0, L.x0 + L.w, L.y0 + L.h, [[0, "rgba(255,255,255,0)"], [0.28, "rgba(255,255,255,0)"], [0.34, "rgba(255,255,255,.11)"], [0.42, "rgba(255,255,255,.03)"], [0.47, "rgba(255,255,255,0)"], [1, "rgba(255,255,255,0)"]]);
+    ctx.fillRect(L.x0, L.y0, L.w, L.h);
+    ctx.fillStyle = lin(ctx, 0, L.y0, 0, L.y0 + L.h * 0.08, [[0, "rgba(255,255,255,.22)"], [1, "rgba(255,255,255,0)"]]);
+    ctx.fillRect(L.x0, L.y0, L.w, L.h * 0.08);
+    ctx.restore();
   },
 };
 

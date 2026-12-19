@@ -52,3 +52,7 @@ CI for V65 part 1: 8b51973 Android debug 50345101547 (incl. 24 unit tests and th
 - Local: node tests 24/24, settings tests ok, audio render all PASS (incl. phone Settings checks), ng games e2e 305 PASS, lobby entrance and idle render PASS, 0 FAIL.
 - Not done: listening on a physical Android device (no device in this environment); the emulator CI covers install/launch only.
 
+2026-12-19 (Claude) Graphics overhaul (user request, all slots and tables), one game per commit with before/after screenshots in docs/v70/screens/{before,after}.
+- Lucky 777 rebuilt (assets/nextgen/reels/scenes.mjs lucky777 only; engine.mjs: theme windowSide + L.paylines/L.rowY; app.mjs: stage.paylines from server rules): chrome cabinet with mirror reflections and brushed grain, chrome pillars, backlit sunburst marquee glass with enamel lettering, socketed bulbs with bloom, deep chrome reel bezel with numbered payline lamps generated from the server's LINES_3, front-glass reflection. ChatGPT's symbol art and V63 DOM header unchanged.
+- Order: Lucky 777 -> other four slots -> tables. Tables are ChatGPT's V64 area: Claude will list exact files here before editing any table visuals.
+

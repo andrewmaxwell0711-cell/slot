@@ -280,6 +280,7 @@ export function open(gid) {
   });
   stage.setPowerSaver(power.saver);
   const list = stakes();
+  stage.paylines = (r && r.lines) || null; // V70: cabinet payline lamps from the server's line definitions
   const ctx = { gid, root, stage, audio, lines: (r && r.lines) || null, stake: list[Math.min(3, list.length - 1)], busy: false, timers: [] };
   current = ctx;
   root.dataset.artwork = "loading";

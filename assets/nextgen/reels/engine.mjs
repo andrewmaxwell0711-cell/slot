@@ -132,7 +132,7 @@ export class ReelStage {
 
   // Window geometry: reel area inside the cabinet window, cell sizes per reel (variable heights allowed).
   layout() {
-    const pad = Math.round(this.W * 0.04);
+    const pad = Math.round(this.W * (this.theme.windowSide ?? 0.04));
     const top = Math.round(this.H * (this.theme.windowTop ?? 0.08));
     const bottom = Math.round(this.H * (this.theme.windowBottom ?? 0.06));
     const x0 = pad, y0 = top, w = this.W - pad * 2, h = this.H - top - bottom;
@@ -292,6 +292,9 @@ export class ReelStage {
     ctx.clearRect(0, 0, W, H);
     this.theme.paintScene(ctx, W, H, this.budget.ambientFps && !this.reduced ? now : 0, this.budget);
     const L = this.layout();
+    // V70: themes can place payline lamps and markers on the drum rows (first reel's projection).
+    L.paylines = this.paylines || null;
+    L.rowY = (row) => (L.cols[0] ? this.rowY(L.cols[0], row + 0.5) : L.y0 + L.h / 2);
     this.theme.paintWindow(ctx, L, this.budget);
     for (let r = 0; r < this.heights.length; r++) this.drawReel(ctx, L.cols[r], r, now);
     this.drawWins(ctx, L, now);
