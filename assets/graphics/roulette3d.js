@@ -311,7 +311,7 @@ export function createRoulette3D(host, options = {}) {
             if (disposed) { tex.dispose(); return; }
             backdropMat.map = tex;
             backdropMat.needsUpdate = true;
-            dirty = true;
+            markDirty();
         })
         .catch(() => { backdropMat.color.set(0x1a120c); });
 
@@ -331,7 +331,7 @@ export function createRoulette3D(host, options = {}) {
                 m.needsUpdate = true;
             }
         }
-        dirty = true;
+        markDirty();
     }
 
     // ---- Materials ----
@@ -383,6 +383,9 @@ export function createRoulette3D(host, options = {}) {
         })
     };
     let dirty = true;
+    // V67: the loop sleeps when nothing changes; any change wakes it (no empty frames at rest).
+    var loopLive = false;
+    function markDirty() { dirty = true; if (loopLive) schedule(); }
 
     const shadows = preset.shadows;
     function add(parent, geometry, material, opts = {}) {
@@ -543,7 +546,7 @@ export function createRoulette3D(host, options = {}) {
         }
         lastBallPos = { x, z };
         ball.position.set(x, ballHeight(d), z);
-        dirty = true;
+        markDirty();
     }
 
 
@@ -554,7 +557,7 @@ export function createRoulette3D(host, options = {}) {
     const graphics = createUltraRenderer(renderer, scene, camera, host, {
         quality,
         onSample: (delta) => perf?.sample(delta),
-        onResize: () => { cinematic?.reframe(); dirty = true; },
+        onResize: () => { cinematic?.reframe(); markDirty(); },
         onEnvironment: (texture) => { if (!disposed) setEnvironment(texture); }
     });
     // The result shot looks at the landing pocket (back-right of the bowl, see WHEEL_YAW) from
@@ -581,7 +584,7 @@ export function createRoulette3D(host, options = {}) {
                 hdrRequested = true;
                 graphics.loadHDR("/assets/textures/casino.hdr");
             }
-            dirty = true;
+            markDirty();
             schedule();
             options.onQualityChange?.(level, reason);
         }
@@ -600,7 +603,7 @@ export function createRoulette3D(host, options = {}) {
     }, async () => {
         if (disposed) return;
         if (options.onContextRestored) await options.onContextRestored();
-        else { contextLost = false; graphics.resize(); dirty = true; schedule(); }
+        else { contextLost = false; graphics.resize(); markDirty(); schedule(); }
     });
 
     // ---- Photographic textures (lazy, per preset; procedural colours stay if any fail) ----
@@ -616,7 +619,7 @@ export function createRoulette3D(host, options = {}) {
             applyTextureSet(mats.gold, t.gold, { repeat: [6, 1], roughness: 0.38, normalStrength: 0.2, anisotropy: an });
             // Table: keep the gold-veined colour, add the photo marble's relief and polish.
             applyTextureSet(mats.marble, t.marble, { repeat: [2.2, 1.5], albedo: false, roughness: 0.3, normalStrength: 0.18, anisotropy: an });
-            dirty = true;
+            markDirty();
         }).catch((error) => console.warn("Textures unavailable; using procedural materials.", error)));
     }
 
@@ -644,7 +647,7 @@ export function createRoulette3D(host, options = {}) {
             dealer.play(name, loop);
         }
         pendingAction = null;
-        dirty = true;
+        markDirty();
     })().catch((error) => {
         console.warn("Dealer unavailable. Continuing without character.", error);
     });
@@ -671,7 +674,7 @@ export function createRoulette3D(host, options = {}) {
     const io = typeof IntersectionObserver === "function"
         ? new IntersectionObserver((entries) => {
             visible = entries.some((e) => e.isIntersecting);
-            if (visible) { clock.getDelta(); lastRenderAt = 0; dirty = true; schedule(); }
+            if (visible) { clock.getDelta(); lastRenderAt = 0; markDirty(); schedule(); }
         })
         : null;
     io?.observe(host);
@@ -693,7 +696,9 @@ export function createRoulette3D(host, options = {}) {
         } else {
             lastRenderAt = 0;
         }
-        schedule();
+        // Keep requesting frames only while something animates; a pose, resize or texture change calls
+        // markDirty(), which wakes the loop again.
+        if (animating || moving || dirty) schedule();
     }
 
     function schedule() {
@@ -703,7 +708,7 @@ export function createRoulette3D(host, options = {}) {
     }
 
     function onVisibility() {
-        if (!document.hidden) { clock.getDelta(); lastRenderAt = 0; dirty = true; schedule(); }
+        if (!document.hidden) { clock.getDelta(); lastRenderAt = 0; markDirty(); schedule(); }
     }
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -725,6 +730,7 @@ export function createRoulette3D(host, options = {}) {
         }
         if (disposed) return false;
         isReady = true;
+        loopLive = true;
         lastRenderAt = 0;
         graphics.render(0);
         dirty = false;
