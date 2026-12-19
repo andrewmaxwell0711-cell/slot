@@ -479,34 +479,108 @@ const underworld = {
 };
 
 // ------------------------------------------------------------------ Reactor X: industrial reactor hall
+// V70 rebuild: riveted steel bulkheads, a glass containment vessel with a plasma core above the reels,
+// coolant pipes with bolted flanges, tesla terminals, and a chamfered steel window frame with bolt heads
+// and status LEDs. Plasma motion and arcs run only on budgets with ambient motion; the per-reel height
+// readout (game information) is kept, now on small digital displays.
+function steelPlates(c, W, H, seed) {
+  const rnd = seeded(seed), cols = 4, rows = 5, pw = W / cols, ph = H / rows;
+  for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+    const x = k * pw, y = r * ph, v = 30 + rnd() * 12;
+    c.fillStyle = lin(c, x, y, x + pw, y + ph, [[0, `rgb(${v},${v + 8},${v + 16})`], [1, `rgb(${v - 10},${v - 4},${v + 4})`]]);
+    c.fillRect(x + 1, y + 1, pw - 2, ph - 2);
+    for (let s2 = 0; s2 < 14; s2++) { c.fillStyle = `rgba(200,220,240,${rnd() * 0.05})`; c.fillRect(x + rnd() * pw, y + rnd() * ph, rnd() * pw * 0.3, 1); } // scuffs
+    for (const [rx, ry] of [[0.06, 0.08], [0.94, 0.08], [0.06, 0.92], [0.94, 0.92]]) rivet(c, x + pw * rx, y + ph * ry, Math.max(1.6, W * 0.005));
+  }
+}
+function rivet(c, x, y, r) {
+  c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = rad(c, x - r * 0.4, y - r * 0.4, 0, r * 1.2, [[0, "#c9d3de"], [0.6, "#56616e"], [1, "#1a1f26"]]); c.fill();
+}
+function pipe(c, x0, y0, x1, y1, r) {
+  const vertical = x0 === x1;
+  c.fillStyle = vertical ? lin(c, x0 - r, 0, x0 + r, 0, [[0, "#1b232c"], [0.35, "#8fa2b4"], [0.5, "#d4dee8"], [1, "#151b22"]])
+    : lin(c, 0, y0 - r, 0, y0 + r, [[0, "#1b232c"], [0.35, "#8fa2b4"], [0.5, "#d4dee8"], [1, "#151b22"]]);
+  if (vertical) c.fillRect(x0 - r, Math.min(y0, y1), r * 2, Math.abs(y1 - y0)); else c.fillRect(Math.min(x0, x1), y0 - r, Math.abs(x1 - x0), r * 2);
+  const len = vertical ? Math.abs(y1 - y0) : Math.abs(x1 - x0);
+  for (let d = len * 0.2; d < len; d += len * 0.3) { // flanges with bolts
+    const fx = vertical ? x0 : Math.min(x0, x1) + d, fy = vertical ? Math.min(y0, y1) + d : y0;
+    c.fillStyle = "#2b333d"; if (vertical) c.fillRect(fx - r * 1.4, fy - r * 0.3, r * 2.8, r * 0.6); else c.fillRect(fx - r * 0.3, fy - r * 1.4, r * 0.6, r * 2.8);
+    rivet(c, vertical ? fx - r * 1.1 : fx, vertical ? fy : fy - r * 1.1, r * 0.22); rivet(c, vertical ? fx + r * 1.1 : fx, vertical ? fy : fy + r * 1.1, r * 0.22);
+  }
+}
 const reactorx = {
-  windowTop: 0.1, windowBottom: 0.06, spinMs: 800, stopCadenceMs: 120, reelSpeed: 0.024,
+  windowTop: 0.19, windowBottom: 0.1, windowSide: 0.07, spinMs: 800, stopCadenceMs: 120, reelSpeed: 0.024,
   winColor: "#8ff5ff", particle: ["#8ff5ff", "#ffe74f", "#ffffff"],
+  drumShade: "2,8,14", drumLight: "160,240,255",
   paintScene(ctx, W, H, t, budget) {
-    ctx.drawImage(cached("reactor", W, H, (c) => {
-      c.fillStyle = lin(c, 0, 0, 0, H, [[0, "#06090f"], [1, "#101826"]]); c.fillRect(0, 0, W, H);
-      c.strokeStyle = "rgba(80,120,160,.18)"; c.lineWidth = 1;
-      for (let x = 0; x < W; x += W / 24) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
-      for (let y = 0; y < H; y += H / 16) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-      for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? "#ffd21f" : "#111"; c.beginPath(); c.moveTo(i * W / 10, H); c.lineTo(i * W / 10 + W / 20, H * 0.96); c.lineTo((i + 1) * W / 10, H * 0.96); c.lineTo((i + 1) * W / 10 - W / 20, H); c.fill(); } // hazard stripe
-      c.fillStyle = "#8ff5ff"; c.font = `800 ${Math.round(H * 0.05)}px system-ui, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("REACTOR X", W / 2, H * 0.05);
+    const cx = W / 2, cy = H * 0.1, vr = W * 0.2, vh = H * 0.15;
+    ctx.drawImage(cached("reactor70", W, H, (c) => {
+      steelPlates(c, W, H, 19);
+      // coolant pipes along both sides and across the top
+      const pr = Math.max(4, W * 0.016);
+      pipe(c, W * 0.03, H * 0.08, W * 0.03, H, pr); pipe(c, W * 0.97, H * 0.08, W * 0.97, H, pr);
+      pipe(c, W * 0.03, H * 0.08, W * 0.3, H * 0.08, pr); pipe(c, W * 0.7, H * 0.08, W * 0.97, H * 0.08, pr);
+      // containment vessel: steel end caps and a glass cylinder (the plasma is painted per frame)
+      c.fillStyle = "#05090e"; rr(c, cx - vr, cy - vh / 2, vr * 2, vh, vh * 0.2); c.fill();
+      for (const yy of [cy - vh / 2 - H * 0.02, cy + vh / 2 - H * 0.005]) {
+        rr(c, cx - vr * 1.08, yy, vr * 2.16, H * 0.025, 3); c.fillStyle = lin(c, 0, yy, 0, yy + H * 0.025, [[0, "#c5d0db"], [0.5, "#4d5865"], [1, "#222932"]]); c.fill();
+        for (let k = 0; k < 9; k++) rivet(c, cx - vr + (vr * 2 * k) / 8, yy + H * 0.0125, Math.max(1.4, W * 0.004));
+      }
+      // tesla terminals at the top corners
+      for (const tx of [W * 0.12, W * 0.88]) {
+        c.fillStyle = "#2a323c"; c.fillRect(tx - 3, H * 0.03, 6, H * 0.12);
+        for (let k = 0; k < 5; k++) { c.fillStyle = k % 2 ? "#b87333" : "#8a5426"; c.fillRect(tx - 6, H * (0.05 + k * 0.018), 12, H * 0.012); } // copper coil
+        c.beginPath(); c.arc(tx, H * 0.03, W * 0.018, 0, TAU); c.fillStyle = rad(c, tx - 3, H * 0.025, 0, W * 0.02, [[0, "#eef3f7"], [1, "#4b5560"]]); c.fill();
+      }
+      // stencilled label and hazard stripes
+      c.fillStyle = "rgba(255,210,31,.85)"; c.font = `800 ${Math.round(H * 0.035)}px system-ui, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText("REACTOR X  \u00b7  CORE 01", W / 2, H * 0.205 - H * 0.035);
+      for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? "#ffd21f" : "#111"; c.beginPath(); c.moveTo(i * W / 12, H); c.lineTo(i * W / 12 + W / 24, H * 0.965); c.lineTo((i + 1) * W / 12, H * 0.965); c.lineTo((i + 1) * W / 12 - W / 24, H); c.fill(); }
     }), 0, 0);
-    if (!t || !budget.parallax) return;
-    const pulse = 0.5 + 0.5 * Math.sin(t / 420);
-    ctx.fillStyle = rad(ctx, W / 2, H * 0.55, 0, W * 0.6, [[0, `rgba(80,220,255,${0.12 + 0.1 * pulse})`], [1, "rgba(0,0,0,0)"]]); ctx.fillRect(0, 0, W, H);
-    if (Math.sin(t / 37) > 0.6) { // occasional arc between pylons
-      ctx.strokeStyle = "rgba(200,245,255,.75)"; ctx.lineWidth = 1.5; ctx.beginPath();
-      let x = W * 0.02, y = H * 0.3; ctx.moveTo(x, y);
-      for (let i = 1; i <= 8; i++) { x = W * 0.02 + (W * 0.96 * i) / 8; y = H * 0.3 + Math.sin(t / 13 + i * 2.1) * H * 0.03; ctx.lineTo(x, y); }
+    // plasma core inside the glass: static glow on Low, swirling bands and arcs on ambient budgets
+    const live = t && budget.parallax;
+    const ph = live ? t / 600 : 0, pulse = live ? 0.75 + 0.25 * Math.sin(t / 380) : 0.85;
+    ctx.save(); rr(ctx, cx - vr * 0.96, cy - vh * 0.46, vr * 1.92, vh * 0.92, vh * 0.16); ctx.clip();
+    ctx.fillStyle = rad(ctx, cx, cy, 0, vr, [[0, `rgba(230,255,255,${pulse})`], [0.25, "rgba(90,230,255,.85)"], [0.7, "rgba(20,90,160,.6)"], [1, "rgba(5,20,40,.9)"]]);
+    ctx.fillRect(cx - vr, cy - vh, vr * 2, vh * 2);
+    ctx.globalCompositeOperation = "lighter";
+    for (let k = 0; k < 4; k++) {
+      ctx.strokeStyle = `rgba(150,240,255,${0.18 + 0.06 * k})`; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i <= 24; i++) { const x = cx - vr + (vr * 2 * i) / 24, y = cy + Math.sin(i * 0.55 + ph * (1 + k * 0.3) + k) * vh * 0.22; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.stroke();
     }
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = lin(ctx, 0, cy - vh / 2, 0, cy + vh / 2, [[0, "rgba(255,255,255,.28)"], [0.15, "rgba(255,255,255,0)"], [0.85, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,.35)"]]); // glass cylinder shading
+    ctx.fillRect(cx - vr, cy - vh / 2, vr * 2, vh);
+    ctx.restore();
+    if (live && Math.sin(t / 37) > 0.55) { // arc from the terminals to the vessel
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = "rgba(210,248,255,.85)"; ctx.lineWidth = 1.5;
+      for (const tx of [W * 0.12, W * 0.88]) {
+        ctx.beginPath(); ctx.moveTo(tx, H * 0.03);
+        for (let i = 1; i <= 6; i++) { const k = i / 6, x = tx + (cx + (tx < cx ? -vr : vr) - tx) * k, y = H * 0.03 + (cy - H * 0.03) * k + Math.sin(t / 11 + i * 2.3 + tx) * H * 0.02; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   },
-  paintWindow(ctx, L) { rr(ctx, L.x0 - 6, L.y0 - 6, L.w + 12, L.h + 12, 6); ctx.fillStyle = "#1c2633"; ctx.fill(); ctx.strokeStyle = "#8ff5ff"; ctx.lineWidth = 1.5; ctx.stroke(); },
-  paintReelBed(ctx, col) { ctx.fillStyle = lin(ctx, 0, col.y, 0, col.y + col.h, [[0, "#0a1018"], [0.5, "#121c28"], [1, "#0a1018"]]); ctx.fillRect(col.x, col.y, col.w, col.h); },
+  paintWindow(ctx, L) {
+    // chamfered steel frame, bolt heads, status LEDs
+    const p = Math.max(8, L.x0 * 0.6), x = L.x0 - p, y = L.y0 - p, w = L.w + p * 2, h = L.h + p * 2, ch = p * 1.2;
+    ctx.beginPath(); ctx.moveTo(x + ch, y); ctx.lineTo(x + w - ch, y); ctx.lineTo(x + w, y + ch); ctx.lineTo(x + w, y + h - ch); ctx.lineTo(x + w - ch, y + h); ctx.lineTo(x + ch, y + h); ctx.lineTo(x, y + h - ch); ctx.lineTo(x, y + ch); ctx.closePath();
+    ctx.fillStyle = lin(ctx, 0, y, 0, y + h, [[0, "#7d8a98"], [0.08, "#3b4450"], [0.92, "#262d36"], [1, "#5d6976"]]); ctx.fill();
+    ctx.strokeStyle = "rgba(200,220,235,.35)"; ctx.lineWidth = 1; ctx.stroke();
+    for (let k = 0; k <= 8; k++) for (const yy of [y + p * 0.5, y + h - p * 0.5]) rivet(ctx, x + ch + ((w - ch * 2) * k) / 8, yy, Math.max(1.6, p * 0.17));
+    for (let k = 0; k < 4; k++) { const lx = x + w - ch - k * p * 0.7, ly = y + p * 0.5; ctx.beginPath(); ctx.arc(lx - p * 0.4, ly, p * 0.14, 0, TAU); ctx.fillStyle = ["#3dff9a", "#3dff9a", "#ffd21f", "#8ff5ff"][k]; ctx.fill(); }
+    ctx.fillStyle = "#04080c"; ctx.fillRect(L.x0 - 2, L.y0 - 2, L.w + 4, L.h + 4);
+  },
+  paintReelBed(ctx, col) { ctx.fillStyle = lin(ctx, 0, col.y, 0, col.y + col.h, [[0, "#0a1018"], [0.5, "#132030"], [1, "#0a1018"]]); ctx.fillRect(col.x, col.y, col.w, col.h); },
   paintReelFrame(ctx, col) {
-    ctx.strokeStyle = "rgba(143,245,255,.45)"; ctx.lineWidth = 1; ctx.strokeRect(col.x, col.y, col.w, col.h);
-    ctx.fillStyle = "#8ff5ff"; ctx.font = `700 ${Math.max(9, Math.round(col.w * 0.14))}px system-ui, sans-serif`; ctx.textAlign = "center";
-    ctx.fillText(String(col.rows), col.x + col.w / 2, col.y + col.h + Math.max(10, col.w * 0.16)); // reel height readout
+    ctx.fillStyle = "rgba(143,245,255,.4)"; ctx.fillRect(col.x - 1, col.y, 1, col.h); ctx.fillRect(col.x + col.w, col.y, 1, col.h);
+    // reel height readout on a small digital display under each reel
+    const fs = Math.max(9, Math.round(col.w * 0.15)), bw = fs * 1.8, bx = col.x + col.w / 2 - bw / 2, by = col.y + col.h + 3;
+    ctx.fillStyle = "#03070b"; ctx.fillRect(bx, by, bw, fs * 1.2); ctx.strokeStyle = "rgba(143,245,255,.5)"; ctx.lineWidth = 1; ctx.strokeRect(bx, by, bw, fs * 1.2);
+    ctx.fillStyle = "#8ff5ff"; ctx.font = `700 ${fs}px ui-monospace, monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(col.rows), col.x + col.w / 2, by + fs * 0.62);
   },
 };
 
