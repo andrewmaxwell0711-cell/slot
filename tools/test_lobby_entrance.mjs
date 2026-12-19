@@ -95,10 +95,20 @@ async function session(name, opts = {}) {
   // Tap the card where a player would see it: mid-screen. (At the bottom edge the fixed tab bar covers
   // it, and a forced click there lands on the tab bar instead - CI run 50342877080.) Still during the doors.
   const tile = s.page.locator('#lobby .lobby-tile[data-game="lucky777"]').first();
+  // Tap the card where a player would see it: mid-screen. (At the bottom edge the fixed tab bar covers
+  // it and a forced click lands on the tab bar - CI run 50342877080.) Scrolling takes time on a slow
+  // runner, so scroll first, then replay the doors in place and tap at once (CI run 50425009996 had the
+  // doors finish before the tap, which would not test a tap during the doors at all).
+  await s.page.waitForFunction(() => !window.CrystalLobbyEntrance.state().running, null, { timeout: 6000 });
   await tile.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-  const hit = await tile.evaluate((el) => { const r = el.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && el.contains(t) || (t && t.closest && t.closest(".ng-doors") ? "doors" : t && t.className); });
-  check(hit === true, `the card is the topmost element under the tap (${hit})`);
-  check(await s.page.evaluate(() => window.CrystalLobbyEntrance.state().running), "entrance still running at the tap");
+  const at = await tile.evaluate((el) => {
+    sessionStorage.removeItem("crystal-lobby-doors-v1");
+    window.CrystalLobbyEntrance.play();
+    const r = el.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { running: window.CrystalLobbyEntrance.state().running, doors: document.querySelectorAll(".ng-doors").length, hit: !!t && el.contains(t) ? true : t && t.className };
+  });
+  check(at.running && at.doors === 1, `doors replayed and running at the tap (${JSON.stringify(at)})`);
+  check(at.hit === true, `the card is the topmost element under the tap (${at.hit})`);
   await tile.click({ force: true });
   await s.page.waitForTimeout(800);
   const where = await s.page.evaluate(() => location.hash);
