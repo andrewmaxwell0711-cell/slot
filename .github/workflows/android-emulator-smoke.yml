@@ -72,6 +72,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
           script: |
             adb install android/app/build/outputs/apk/debug/app-debug.apk
+            timeout 20s adb shell dumpsys package com.crystalcasino.app | grep -E 'versionName|versionCode' | tee android-version.txt
+            grep -q "versionName=$(sed -n 's/.*versionName \"\([0-9.]*\)\".*/\1/p' android/app/build.gradle)" android-version.txt || { echo 'installed versionName differs from build.gradle'; exit 1; }
             adb logcat -c
             adb logcat -v threadtime > android-live-logcat.txt 2>&1 &
             adb shell am start -W -n com.crystalcasino.app/.MainActivity > android-startup.txt
@@ -94,6 +96,7 @@ jobs:
             timeout 10s adb shell pidof com.crystalcasino.app || { bash tools/emulator_diag.sh; exit 1; }
             adb logcat -d -b crash > android-crash.log
             if grep -F 'Process: com.crystalcasino.app' android-crash.log; then exit 1; fi
+            if grep -E 'Uncaught (TypeError|ReferenceError|SyntaxError|RangeError)' android-live-logcat.txt; then echo 'JavaScript error in the WebView'; exit 1; fi
             timeout 20s adb shell top -b -n 1 -m 15 > android-top.txt || echo 'top unavailable' >> android-top.txt
             timeout 20s adb exec-out screencap -p > android-screen-2.png || echo 'screencap unavailable'
       - name: Capture host diagnostics

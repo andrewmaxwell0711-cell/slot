@@ -12,11 +12,11 @@ User requested V60 to V70; roadmap below is the engineering proposal. Each miles
 | V63 | Distinct original cabinet art and responsive game HUDs | Verified on e3619b52: Android debug 50238152161 and emulator 50238152063 passed |
 | V64 | Table-game presentation and readable game history | Verified: ChatGPT roulette history e8600b9 (50246232107/50246232122); Claude table rebuild eeeef23 (50430490505/50430490566) |
 | V65 | User-controlled audio, focus and lifecycle fixes | Verified: 8b51973 (50345101547/50345101351), d0ce7f1+540c3ea settings/volume, later commits green |
-| V66 | Network recovery and pending transaction reconciliation | Pending |
-| V67 | Device performance budgets, asset sizing and WebView compatibility | Pending |
-| V68 | Accessibility and responsible-play settings regression pass | Pending |
-| V69 | Cross-device QA, build integrity and release workflow | Pending |
-| V70 | Consolidated APK and web package, exact-commit CI, artifact/sha256 verification | Pending |
+| V66 | Network recovery and pending transaction reconciliation | Verified (eecd411; CI green on dc19993: 50437356382 / 50437356367) |
+| V67 | Device performance budgets, asset sizing and WebView compatibility | Verified (83f7309; CI green on dc19993) |
+| V68 | Accessibility and responsible-play settings regression pass | Verified (ddfe6fd; CI 50437220432 / 50437220376) |
+| V69 | Cross-device QA, build integrity and release workflow | In CI (Claude) |
+| V70 | Consolidated APK and web package, exact-commit CI, artifact/sha256 verification | In progress (Claude): release after exact-commit CI |
 
 V61 adds read-only local filtering of the existing catalogue. No new server calls, stake changes, odds changes, autoplay, recommendation ranking, or payment features. Existing routes remain authoritative. Android debug version set to 61.0.0. Existing CI workflows expanded to include this branch; existing tests and acceptance criteria retained.
 
@@ -86,3 +86,7 @@ CI for V65 part 1: 8b51973 Android debug 50345101547 (incl. 24 unit tests and th
 - Found by axe on 20 screens at phone size: header logo link with no name (every screen); Responsible play / Privacy / Terms footer links at 2.1:1 contrast (browser default blue on black); chip buttons whose spoken name did not contain their visible value (WCAG 2.5.3); 25 unnamed Mines tile buttons; invalid tablist on the home carousel; unnamed logo link on the legal and responsible-play pages.
 - After: 0 violations of any impact on all 20 screens and the responsible-play page. Reduced motion: no endless animations on home, slots, Lucky 777, blackjack, keno. Responsible-play unit tests pass (limits, reminders, breaks unchanged).
 - CI eecd411 (50435131820) and 83f7309 (50435733793): Android debug failed only on the V65 sound-identity check (closest pair 0.16 < 0.20); emulator runs passed. Cause: the check compared single renders of sounds that use random noise and pitch jitter (local runs ranged 0.24-0.35). Fix: average four seeded renders per game; threshold unchanged at 0.20; repeated local runs now 0.28-0.31.
+
+2026-12-19 (Claude) V69/V70 release preparation. Files: android/app/build.gradle (70.0.0 / code 70), .github/workflows/android-emulator-smoke.yml (fails if the installed versionName differs from build.gradle, or the WebView logs an uncaught TypeError/ReferenceError/SyntaxError/RangeError), .github/workflows/nextgen-release.yml (v70 tags and release/v70 branch; ancestry of nextgen/v61-v70; aapt2 check of package, versionName and versionCode; debug AAB; SHA256SUMS; published as latest), docs/v70/RELEASE_NOTES.md, docs/v70/screens/after/classic (lobby, settings and classic slots).
+QA evidence before release (local): node tests 27/27; test_replay_v66 8/8; reelgames 18/18; play_verification, economy, ledger_integrity, responsible_play, customs OK; e2e: next-gen slots, tables (94 checks), audio, lobby, settings, network recovery, 3D roulette, axe a11y (0 violations) all pass. CI green on ddfe6fd and dc19993.
+Next: wait for both workflows on the release-prep commit, then push release/v70 at that commit to publish v70.0.0.
