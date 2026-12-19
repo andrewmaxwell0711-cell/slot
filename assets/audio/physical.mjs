@@ -266,8 +266,8 @@ export const MOTORS = {
   stone: { type: "lowpass", freq: 420, q: 0.8, gain: 0.07, click: 0.25, rate: 11, hum: 55, brake: [[82, 0.2, 1], [205, 0.09, 0.4]], brakeClick: 0.3, brakeGain: 0.15 },
   // Crown Jewels: glass cylinders, a high airy whir.
   glass: { type: "bandpass", freq: 5200, q: 2.5, gain: 0.025, click: 0.3, rate: 22, hum: 0, brake: [[1900, 0.12, 0.6], [3100, 0.08, 0.4], [5300, 0.05, 0.25]], brakeClick: 0.25, brakeGain: 0.07 },
-  // Underworld Empire: soft, felted, low-slung.
-  felt: { type: "bandpass", freq: 900, q: 0.9, gain: 0.04, click: 0.35, rate: 15, hum: 70, brake: [[95, 0.12, 0.9], [240, 0.05, 0.3]], brakeClick: 0.2, brakeGain: 0.13 },
+  // Underworld Empire: a vintage film projector's shutter clatter (noir cinema), light latch on stop.
+  projector: { type: "bandpass", freq: 2300, q: 1.3, gain: 0.04, click: 0.6, rate: 24, hum: 0, brake: [[1250, 0.05, 0.6], [2900, 0.03, 0.35]], brakeClick: 0.45, brakeGain: 0.09 },
   // Reactor X: magnetic turbine spinning up.
   turbine: { type: "bandpass", freq: 2400, q: 3, gain: 0.03, click: 0, rate: 0, hum: 120, humTo: 340, brake: [[140, 0.09, 0.8], [520, 0.05, 0.35]], brakeClick: 0.45, brakeGain: 0.12 },
 };

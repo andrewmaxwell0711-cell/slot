@@ -2772,6 +2772,7 @@
       if ($id("set-master")) $id("set-master").value = String(s.master);
       if ($id("set-sfx")) $id("set-sfx").checked = s.sfx !== false;
       if ($id("set-music")) $id("set-music").checked = s.music !== false;
+      paintVolumes(s);
       if ($id("set-haptics")) $id("set-haptics").checked = s.haptics !== false;
       if ($id("set-reduce")) $id("set-reduce").checked = !!s.reduceEffects;
       if ($id("set-graphics")) $id("set-graphics").value = s.graphics || "auto";
@@ -2783,6 +2784,39 @@
         hint.textContent = "Your device requested reduced motion. Extra effects stay off while that setting is on.";
       }
     };
+    // V65: effects and music volumes are the same values as the header controls (one source of truth);
+    // ambience volume is a setting of its own, applied live to the room tone and slot atmospheres.
+    const out = (id, v) => { const o = $id(id + "-out"); if (o) o.textContent = String(v); };
+    function paintVolumes(s) {
+      const st = s || CrystalSettings.load();
+      if ($id("set-sfx-vol")) { $id("set-sfx-vol").value = String(muted ? 0 : volume); out("set-sfx-vol", muted ? 0 : volume); }
+      if ($id("set-music-vol")) { $id("set-music-vol").value = String(musicMuted ? 0 : musicVolume); out("set-music-vol", musicMuted ? 0 : musicVolume); }
+      if ($id("set-ambience-vol")) { $id("set-ambience-vol").value = String(st.ambienceVolume); out("set-ambience-vol", st.ambienceVolume); }
+    }
+    const sfxVolIn = $id("set-sfx-vol");
+    if (sfxVolIn) sfxVolIn.addEventListener("input", () => {
+      volume = Number(sfxVolIn.value) || 0; muted = volume === 0;
+      if (volEl) volEl.value = String(volume);
+      out("set-sfx-vol", volume);
+      ensureAudio(); applyVolume(); savePrefs(); render();
+    });
+    if (sfxVolIn) sfxVolIn.addEventListener("change", () => { if (!muted) chime(880, 0.25, 0.05); });
+    const musicVolIn = $id("set-music-vol");
+    if (musicVolIn) musicVolIn.addEventListener("input", () => {
+      musicVolume = Number(musicVolIn.value) || 0; musicMuted = musicVolume === 0;
+      const hv = $("#music-vol"); if (hv) hv.value = String(musicVolume);
+      out("set-music-vol", musicVolume);
+      ensureAudio(); applyVolume(); savePrefs(); render();
+      if (musicMuted) stopBgMusic(); else startBgMusic();
+    });
+    const ambVolIn = $id("set-ambience-vol");
+    if (ambVolIn) ambVolIn.addEventListener("input", () => {
+      const next = CrystalSettings.load();
+      next.ambienceVolume = Number(ambVolIn.value) || 0;
+      CrystalSettings.save(next);
+      out("set-ambience-vol", next.ambienceVolume);
+      window.dispatchEvent(new CustomEvent("crystal:ambience", { detail: { gain: CrystalSettings.ambienceGain(next) } }));
+    });
     const commit = () => {
       const next = CrystalSettings.load();
       if ($id("set-master")) next.master = Number($id("set-master").value);
@@ -2810,6 +2844,7 @@
       else if (muted && volume > 0) muted = false;
       refreshReduce();
       applyVolume();
+      paintVolumes(next);
       if (typeof render === "function") render();
     };
     // Graphics: show what Auto resolved to, plus live FPS while the 3D wheel is running.

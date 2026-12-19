@@ -77,6 +77,45 @@ const r = await page.evaluate(async () => {
   out.loss = await outcome({ bet: 100, payout: 0 });
   out.partial = await outcome({ bet: 100, payout: 40 });
   out.win = await outcome({ bet: 100, payout: 600 });
+  // Game sound identities: render each game's spin (motor + identity cue) and five reel stops, then
+  // compare log-band spectra. Distinct identities must not have near-identical spectra.
+  async function identity(game) {
+    const ctx = new OfflineAudioContext(1, Math.ceil(2.2 * SR), SR);
+    window.CrystalCasino = { audioHost: { ensure() {}, context: () => ctx, sfxBus: () => ctx.destination, musicBus: () => ctx.destination, silent: () => false } };
+    const g = A.createGameAudio(game);
+    g.spinStart(5);
+    [0.7, 0.85, 1.0, 1.15, 1.3].forEach((t, r) => ctx.suspend(t).then(() => { g.reelStop(r); ctx.resume(); }));
+    const b = await ctx.startRendering();
+    g.dispose();
+    return bands(b.getChannelData(0));
+  }
+  // 12 log-spaced bands, 80 Hz - 10 kHz, from 1024-point frames (radix-2 FFT), normalised to sum 1.
+  function bands(x) {
+    const N = 1024, edges = Array.from({ length: 13 }, (_, i) => 80 * Math.pow(10000 / 80, i / 12));
+    const acc = new Float64Array(12);
+    const re = new Float64Array(N), im = new Float64Array(N);
+    for (let off = 0; off + N <= x.length; off += N / 2) {
+      for (let i = 0; i < N; i++) { re[i] = x[off + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1))); im[i] = 0; }
+      for (let i = 1, j = 0; i < N; i++) { let bit = N >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+      for (let len = 2; len <= N; len <<= 1) {
+        const a = (-2 * Math.PI) / len, wr = Math.cos(a), wi = Math.sin(a);
+        for (let i = 0; i < N; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const ur = re[i + k], ui = im[i + k], vr = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci, vi = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr; re[i + k] = ur + vr; im[i + k] = ui + vi; re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } }
+      }
+      for (let k = 1; k < N / 2; k++) { const f = (k * SR) / N, p = re[k] * re[k] + im[k] * im[k]; for (let b = 0; b < 12; b++) if (f >= edges[b] && f < edges[b + 1]) { acc[b] += p; break; } }
+    }
+    const sum = acc.reduce((a, v) => a + v, 0) || 1;
+    return Array.from(acc, (v) => v / sum);
+  }
+  const games = ["lucky777", "pharaohfortune", "crystalcrown", "underworld", "reactorx"];
+  const spec = {};
+  for (const g of games) spec[g] = await identity(g);
+  const pairs = [];
+  for (let i = 0; i < games.length; i++) for (let j = i + 1; j < games.length; j++) {
+    // total-variation distance between the two spectra (0 = identical, 1 = no overlap)
+    const d = spec[games[i]].reduce((a, v, k) => a + Math.abs(v - spec[games[j]][k]), 0) / 2;
+    pairs.push({ a: games[i], b: games[j], d });
+  }
+  out.identity = { pairs, centroidBand: Object.fromEntries(games.map((g) => [g, spec[g].reduce((a, v, k) => a + v * k, 0)])) };
   return out;
 });
 
@@ -94,6 +133,44 @@ check(r.muted === 0, "muted host renders nothing");
 check(r.loss === 0, "net loss: silence (no consolation sound)");
 check(r.partial > 0 && r.partial < r.win * 0.5, `partial return: only a quiet neutral tick (${r.partial.toFixed(3)} vs win ${r.win.toFixed(3)})`);
 check(r.win > 0.02, `net win: win cue plays (peak ${r.win.toFixed(3)})`);
+const minPair = r.identity.pairs.reduce((m, p) => (p.d < m.d ? p : m));
+check(minPair.d >= 0.2, `five slot sound identities are spectrally distinct (closest pair ${minPair.a}/${minPair.b}: ${minPair.d.toFixed(2)} of 1)`);
+
+// Settings on a phone: effects, music and ambience volume sliders are visible and drive the audio.
+{
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
+  await ctx.addInitScript(() => { localStorage.setItem("crystal-casino-age-ok-v1", "1"); localStorage.setItem("crystal-casino-tutorial-v1", JSON.stringify({ status: "skipped" })); });
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(BASE + "/#/home", { waitUntil: "load" });
+  await p.waitForTimeout(2000);
+  const skip = await p.$("#tutorial:not([hidden]) #tut-skip"); if (skip && await skip.isVisible()) await skip.click();
+  await p.click("#btn-settings");
+  await p.waitForSelector("#modal-settings:not([hidden])");
+  const vis = await p.evaluate(() => ["set-sfx-vol", "set-music-vol", "set-ambience-vol"].map((id) => { const el = document.getElementById(id); const r = el && el.getBoundingClientRect(); return !!r && r.width >= 80 && r.height >= 24 && getComputedStyle(el).display !== "none"; }));
+  check(vis.every(Boolean), `phone: effects, music and ambience volume sliders are shown and touch-sized (${JSON.stringify(vis)})`);
+  const set = (id, v) => p.$eval("#" + id, (el, v) => { el.value = String(v); el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }, v);
+  await set("set-sfx-vol", 30);
+  await set("set-music-vol", 0);
+  await p.evaluate(() => { window.__amb = []; window.addEventListener("crystal:ambience", (e) => window.__amb.push(e.detail.gain)); });
+  await set("set-ambience-vol", 80);
+  const st = await p.evaluate(() => ({
+    header: document.getElementById("vol").value, headerMusic: document.getElementById("music-vol").value,
+    prefs: JSON.parse(localStorage.getItem("crystal-reels-prefs-v3") || "{}"),
+    amb: window.CrystalSettings.load().ambienceVolume, ev: window.__amb,
+    outs: ["set-sfx-vol-out", "set-music-vol-out", "set-ambience-vol-out"].map((id) => document.getElementById(id).textContent),
+  }));
+  check(st.header === "30" && st.prefs.volume === 30 && !st.prefs.muted, `effects volume slider sets the shared effects volume (header ${st.header}, saved ${st.prefs.volume})`);
+  check(st.headerMusic === "0" && st.prefs.musicVolume === 0 && st.prefs.musicMuted === true, `music volume 0 mutes music (saved ${st.prefs.musicVolume}, muted ${st.prefs.musicMuted})`);
+  check(st.amb === 80 && st.ev.length === 1 && st.ev[0] === 2, `ambience volume saved and applied live (saved ${st.amb}, gain ${st.ev})`);
+  check(st.outs.join(",") === "30,0,80", `slider values shown (${st.outs})`);
+  // reopening Settings repaints from the saved state
+  await p.click("#btn-settings-done");
+  await p.click("#btn-settings");
+  const again = await p.evaluate(() => ["set-sfx-vol", "set-music-vol", "set-ambience-vol"].map((id) => document.getElementById(id).value));
+  check(again.join(",") === "30,0,80", `values persist when Settings reopens (${again})`);
+  await ctx.close();
+}
 check(errors.length === 0, `no page errors (${errors.join(" | ") || "none"})`);
 console.log(JSON.stringify(r));
 await browser.close();

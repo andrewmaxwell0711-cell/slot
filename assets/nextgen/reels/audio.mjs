@@ -73,6 +73,9 @@ function makeVoice(H) {
 }
 
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+// V65: Settings > Ambience volume scales each game's atmosphere (1 = the level it was mixed at).
+const AMBIENCE_LEVEL = 0.06;
+const ambienceGain = () => { try { return window.CrystalSettings && window.CrystalSettings.ambienceGain ? window.CrystalSettings.ambienceGain() : 1; } catch (e) { return 1; } };
 
 // ------------------------------------------------------------------ per-game identities
 const IDENTITIES = {
@@ -100,9 +103,10 @@ const IDENTITIES = {
     ambience: { drone: [60, 67, 71], pad: true },
   },
   underworld: {
-    motor: "felt",
+    motor: "projector",
     spin(v) { v.hiss({ d: 0.3, gain: 0.04, freq: 3000, q: 0.5 }); },
-    stop(v, r) { v.tone(midi([33, 36, 38, 40, 43][r % 5]), { type: "triangle", d: 0.3, gain: 0.3 }); },
+    // upright-bass pluck (A minor, an octave above the old drone notes) with a brushed-snare swish
+    stop(v, r) { v.tone(midi([45, 48, 50, 52, 55][r % 5]), { type: "triangle", d: 0.22, gain: 0.16 }); v.hiss({ d: 0.12, gain: 0.07, freq: 3200, q: 0.8 }); },
     win(v, tier) { const stab = [57, 60, 64, 67, 71]; const reps = 1 + tier; for (let k = 0; k < reps; k++) stab.forEach((n) => v.tone(midi(n), { type: "sawtooth", t: k * 0.32, d: 0.22, gain: 0.04 })); },
     feature(v) { [45, 48, 52, 55, 58].forEach((n, i) => v.tone(midi(n), { type: "square", t: i * 0.18, d: 0.5, gain: 0.04 })); },
     ambience: { rain: true, drone: [33] },
@@ -136,8 +140,10 @@ export function createGameAudio(gameId) {
     const h = ready();
     if (!h || amb || !id.ambience || document.hidden) return;
     const { ctx } = h;
+    const level = AMBIENCE_LEVEL * ambienceGain();
+    if (level <= 0) return; // ambience volume at 0: build nothing
     const out = ctx.createGain(); out.gain.value = 0.0001; out.connect(h.music);
-    out.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + 1.5);
+    out.gain.exponentialRampToValueAtTime(level, ctx.currentTime + 1.5);
     const nodes = [];
     (id.ambience.drone || []).forEach((n, i) => {
       const o = ctx.createOscillator(); o.type = id.ambience.pad ? "triangle" : "sawtooth"; o.frequency.value = midi(n); o.detune.value = i * 6;
@@ -162,6 +168,16 @@ export function createGameAudio(gameId) {
     setTimeout(() => { a.nodes.forEach((n) => { try { n.stop(); } catch (e) { /* already stopped */ } }); a.out.disconnect(); }, 500);
   }
   const onPause = () => { stopAmbience(); stopMotor(); };
+  const onLevel = (e) => {
+    const g = e && e.detail && Number.isFinite(e.detail.gain) ? e.detail.gain : ambienceGain();
+    if (amb && H) {
+      if (g <= 0) return stopAmbience();
+      amb.out.gain.cancelScheduledValues(H.ctx.currentTime);
+      amb.out.gain.setTargetAtTime(AMBIENCE_LEVEL * g, H.ctx.currentTime, 0.08);
+    } else if (g > 0 && wantAmbience) startAmbience();
+  };
+  let wantAmbience = false;
+  window.addEventListener("crystal:ambience", onLevel);
   const onVis = () => (document.hidden ? onPause() : null);
   document.addEventListener("visibilitychange", onVis);
   document.addEventListener("pause", onPause); // Capacitor / Cordova app pause
@@ -192,11 +208,13 @@ export function createGameAudio(gameId) {
       }
     },
     feature() { const v = voice(); v && id.feature && id.feature(v); },
-    startAmbience, stopAmbience,
+    startAmbience() { wantAmbience = true; startAmbience(); },
+    stopAmbience() { wantAmbience = false; stopAmbience(); },
     dispose() {
       stopAmbience();
       stopMotor();
       phys.stopAll();
+      window.removeEventListener("crystal:ambience", onLevel);
       document.removeEventListener("visibilitychange", onVis);
       document.removeEventListener("pause", onPause);
       if (own && own.ctx.state === "running") own.ctx.suspend().catch(() => {});

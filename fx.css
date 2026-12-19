@@ -301,6 +301,10 @@ button.press, .btn:active, .cbtn:active, .icon-btn:active, .chip:active {
 .modal-settings label { font-weight: 700; font-size: .88rem; }
 .modal-settings .hint { margin: 0; }
 .modal-settings input[type="range"] { width: 42%; }
+/* V65: per-channel volume rows (label, slider, value); slider tall enough to drag on a phone */
+.modal-settings .settings-row-volume input[type="range"] { flex: 1 1 auto; width: auto; min-width: 0; min-height: 32px; }
+.modal-settings .settings-row-volume label { flex: 0 0 auto; }
+.modal-settings .settings-row-volume output { flex: 0 0 2.6em; text-align: right; font-variant-numeric: tabular-nums; opacity: .85; font-size: .85rem; }
 .switch { appearance: none; width: 44px; height: 26px; border-radius: 99px; background: rgba(255,255,255,.12);
   border: 1px solid rgba(255,210,120,.35); position: relative; cursor: pointer; flex: 0 0 auto; }
 .switch:checked { background: linear-gradient(180deg, #b26bff, #6a1fd1); }

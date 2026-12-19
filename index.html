@@ -1003,15 +1003,30 @@ html.view-home .layout,body.view-home .layout,html.view-lobby .layout,body.view-
           <label for="set-sfx">Sound effects</label>
           <input id="set-sfx" class="switch" type="checkbox" checked />
         </div>
+        <div class="settings-row settings-row-volume">
+          <label for="set-sfx-vol">Effects volume</label>
+          <input id="set-sfx-vol" type="range" min="0" max="100" step="1" value="70" />
+          <output for="set-sfx-vol" id="set-sfx-vol-out" aria-hidden="true">70</output>
+        </div>
         <div class="settings-row">
           <label for="set-music">Music</label>
           <input id="set-music" class="switch" type="checkbox" checked />
+        </div>
+        <div class="settings-row settings-row-volume">
+          <label for="set-music-vol">Music volume</label>
+          <input id="set-music-vol" type="range" min="0" max="100" step="1" value="55" />
+          <output for="set-music-vol" id="set-music-vol-out" aria-hidden="true">55</output>
         </div>
         <div class="settings-row">
           <label for="set-ambience">Table ambience</label>
           <input id="set-ambience" class="switch" type="checkbox" />
         </div>
-        <p class="hint" id="settings-ambience-hint">A quiet room tone under the games, off by default. It follows the Music volume and mute.</p>
+        <div class="settings-row settings-row-volume">
+          <label for="set-ambience-vol">Ambience volume</label>
+          <input id="set-ambience-vol" type="range" min="0" max="100" step="1" value="40" />
+          <output for="set-ambience-vol" id="set-ambience-vol-out" aria-hidden="true">40</output>
+        </div>
+        <p class="hint" id="settings-ambience-hint">Table ambience is a quiet room tone at the tables, off by default. Ambience volume sets it and each slot's background atmosphere. Both follow the Music volume and mute.</p>
         <div class="settings-row">
           <label for="set-haptics">Haptic feedback</label>
           <input id="set-haptics" class="switch" type="checkbox" checked />

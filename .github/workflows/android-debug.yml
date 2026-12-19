@@ -28,6 +28,7 @@ jobs:
       - run: npm install
       - run: npm run test:android
       - run: node --test tests/nextgen-scene.test.mjs tests/nextgen-reels.test.mjs tests/nextgen-tables.test.mjs tests/nextgen-catalogue.test.mjs tests/nextgen-reel-physics.test.mjs tests/audio-physical.test.mjs
+      - run: node tools/test_settings.js
       - name: Idle render budget
         run: |
           npm install --no-save playwright-core@1

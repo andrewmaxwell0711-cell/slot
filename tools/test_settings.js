@@ -121,3 +121,12 @@ assert(settings.load("{}", { osReduce: false }).gemShowcase === true, "showcase 
 assert(settings.load(JSON.stringify({ gemShowcase: false }), { osReduce: false }).gemShowcase === false, "explicit off persists");
 assert(settings.load(JSON.stringify({ gemShowcase: "no" }), { osReduce: false }).gemShowcase === true, "only literal false disables the showcase");
 console.log("v14 gem showcase settings tests ok");
+
+// V65: ambience volume (default keeps the mixed level; clamped; 0 silences)
+assert(settings.load("{}", { osReduce: false }).ambienceVolume === 40, "ambience volume defaults to 40");
+assert(settings.ambienceGain(settings.load("{}", { osReduce: false })) === 1, "default ambience gain is the mixed level");
+assert(settings.load(JSON.stringify({ ambienceVolume: 250 }), { osReduce: false }).ambienceVolume === 100, "ambience volume clamps high");
+assert(settings.load(JSON.stringify({ ambienceVolume: "x" }), { osReduce: false }).ambienceVolume === 0, "bad ambience volume -> 0");
+assert(settings.ambienceGain({ ambienceVolume: 0 }) === 0, "ambience volume 0 is silent");
+assert(settings.ambienceGain({ ambienceVolume: 100 }) === 2.5, "ambience volume 100 is 2.5x");
+console.log("v65 ambience volume settings tests ok");

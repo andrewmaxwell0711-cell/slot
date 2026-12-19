@@ -16,6 +16,9 @@
 // V65: ball and kenoBall now use the physical models patched onto the host's sfx (crystalAudio.js).
 const ALIAS = { chip: "chip", card: "cardDeal", wheelTick: "wheelTick", reelStop: "stop", button: "click", ball: "ballSettle", kenoBall: "kenoBall" };
 const MAX_VOICES = 48;
+const ROOM_LEVEL = 0.055;
+// V65: Settings > Ambience volume (1 = the level this was mixed at).
+const ambienceGain = () => { try { return window.CrystalSettings && window.CrystalSettings.ambienceGain ? window.CrystalSettings.ambienceGain() : 1; } catch (e) { return 1; } };
 
 export function createCasinoAudio(host) {
     let disposed = false;
@@ -97,7 +100,7 @@ export function createCasinoAudio(host) {
         source.loop = true;
         filter.type = "lowpass";
         filter.frequency.value = 220;
-        gain.gain.value = 0.055;
+        gain.gain.value = ROOM_LEVEL * ambienceGain();
         source.connect(filter); filter.connect(gain); gain.connect(bus);
         source.start();
         room = { source, filter, gain };
@@ -117,11 +120,19 @@ export function createCasinoAudio(host) {
     // The context resumes asynchronously after the first gesture / when the tab returns.
     function onVisible() { if (!document.hidden && ambienceWanted) setTimeout(startAmbience, 250); }
     document.addEventListener("visibilitychange", onVisible);
+    function onLevel(e) {
+        const c = ctx();
+        if (!room || !c) return;
+        const g = e && e.detail && Number.isFinite(e.detail.gain) ? e.detail.gain : ambienceGain();
+        room.gain.gain.setTargetAtTime(ROOM_LEVEL * g, c.currentTime, 0.08);
+    }
+    window.addEventListener("crystal:ambience", onLevel);
 
     async function dispose() {
         if (disposed) return;
         disposed = true;
         document.removeEventListener("visibilitychange", onVisible);
+        window.removeEventListener("crystal:ambience", onLevel);
         stopAmbience();
         for (const s of voices) { try { s.stop(); } catch (e) { /* ended */ } }
         voices.clear();
