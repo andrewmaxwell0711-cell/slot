@@ -54,6 +54,74 @@ html[data-crystal-quality="low"] #game-stage[data-table-ready] .felt-table:not(.
   #game-stage[data-table-ready] .felt-table:not(.rl-table) { background-image: none; }
 }
 
+/* V70: the painted bitmap now carries the table's own shape and padded rail, so the box itself is plain:
+   no rings, no radius (the corners outside the shape are transparent), and padding clears the rail. */
+#game-stage[data-table-ready] .felt-table:not(.rl-table) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: calc(var(--tbl-rail-w, 0px) + .15rem);
+  padding-right: calc(var(--tbl-rail-w, 0px) + .15rem);
+  padding-top: calc(var(--tbl-rail-w, 0px) + .35rem);
+  padding-bottom: calc(var(--tbl-rail-w, 0px) + .45rem);
+}
+/* Card tables: room for the dealer's chip float and shoe along the far rail. */
+#game-stage[data-table="blackjack"][data-table-ready] .felt-table { padding-top: calc(var(--tbl-rail-w, 0px) * 2.6 + .35rem); }
+#game-stage[data-table="blackjack"][data-table-ready] .felt-table,
+#game-stage[data-table="threecard"][data-table-ready] .felt-table,
+#game-stage[data-table="baccarat"][data-table-ready] .felt-table { padding-bottom: calc(var(--tbl-rail-w, 0px) * 2.4 + .45rem); }
+
+/* Crystal Mines: faceted slabs; an opened safe slab; the mine is a drawn object (the emoji is hidden). */
+#game-stage[data-table="mines"][data-table-ready] .mines-grid button {
+  background: var(--tbl-tile) center / 100% 100% no-repeat; border: 0; box-shadow: 0 3px 6px rgba(0,0,0,.45);
+}
+#game-stage[data-table="mines"][data-table-ready] .mines-grid button.safe { background-image: var(--tbl-tile-open); }
+#game-stage[data-table="mines"][data-table-ready] .mines-grid button.bomb { background-image: var(--tbl-mine); color: transparent; font-size: 0; }
+#game-stage[data-table="mines"][data-table-ready] .mines-grid button:not(:disabled):active { transform: translateY(1px) scale(.97); }
+
+/* Dragon Scratch: gold foil panels; scratched panels are the printed ticket underneath. */
+#game-stage[data-table="scratch"][data-table-ready] .scratch-grid button {
+  background: var(--tbl-foil) center / 100% 100% no-repeat; border: 0; color: transparent; box-shadow: 0 4px 10px rgba(0,0,0,.45);
+}
+#game-stage[data-table="scratch"][data-table-ready] .scratch-grid button.revealed {
+  background-image: var(--tbl-ticket); color: #8a1a12; font-weight: 800; letter-spacing: .04em;
+}
+#game-stage[data-table="scratch"][data-table-ready] .scratch-grid button.revealed[data-sym] {
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6%;
+  font-size: .62rem; text-transform: uppercase; letter-spacing: .12em;
+}
+#game-stage[data-table="scratch"][data-table-ready] .scratch-grid button.revealed[data-sym="dragon"] { background-image: var(--tbl-sym-dragon); }
+#game-stage[data-table="scratch"][data-table-ready] .scratch-grid button.revealed[data-sym="orb"] { background-image: var(--tbl-sym-orb); }
+#game-stage[data-table="scratch"][data-table-ready] .scratch-grid button.revealed[data-sym="fire"] { background-image: var(--tbl-sym-fire); }
+#game-stage[data-table="scratch"][data-table-ready] .scratch-grid button.revealed[data-sym="scale"] { background-image: var(--tbl-sym-scale); }
+#game-stage[data-table="scratch"][data-table-ready] .scratch-grid button.revealed[data-sym="pearl"] { background-image: var(--tbl-sym-pearl); }
+#game-stage[data-table="scratch"][data-table-ready] .scratch-grid button.revealed[data-sym="claw"] { background-image: var(--tbl-sym-claw); }
+
+/* Lucky Dice: ivory dice with drilled pips (the digit stays in the DOM for screen readers). */
+#game-stage[data-table="dice"] .die[data-pips] {
+  --pip: radial-gradient(circle, #141414 0 40%, #3a3a3a 48%, rgba(0,0,0,0) 55%);
+  color: transparent; font-size: 0;
+  background-color: #f7f1e1;
+  background-repeat: no-repeat; background-size: 30% 30%;
+  box-shadow: inset 0 -5px 8px rgba(120,100,60,.35), inset 0 4px 6px rgba(255,255,255,.9), 0 8px 16px rgba(0,0,0,.45);
+}
+#game-stage[data-table="dice"] .die[data-pips="1"] { background-image: radial-gradient(circle, #b3121f 0 40%, #6a0a12 48%, rgba(0,0,0,0) 55%); background-position: 50% 50%; }
+#game-stage[data-table="dice"] .die[data-pips="2"] { background-image: var(--pip), var(--pip); background-position: 15% 15%, 85% 85%; }
+#game-stage[data-table="dice"] .die[data-pips="3"] { background-image: var(--pip), var(--pip), var(--pip); background-position: 15% 15%, 50% 50%, 85% 85%; }
+#game-stage[data-table="dice"] .die[data-pips="4"] { background-image: var(--pip), var(--pip), var(--pip), var(--pip); background-position: 15% 15%, 85% 15%, 15% 85%, 85% 85%; }
+#game-stage[data-table="dice"] .die[data-pips="5"] { background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--pip); background-position: 15% 15%, 85% 15%, 50% 50%, 15% 85%, 85% 85%; }
+#game-stage[data-table="dice"] .die[data-pips="6"] { background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--pip), var(--pip); background-position: 15% 15%, 85% 15%, 15% 50%, 85% 50%, 15% 85%, 85% 85%; }
+
+/* Keno: the board sits in a brass ball cabinet; balls read as lottery balls with a printed number disc. */
+#game-stage[data-table="keno"][data-table-ready] .keno-board {
+  background: linear-gradient(#0a0c22, #05061a); border-radius: 12px; padding: 6px;
+  box-shadow: inset 0 0 0 2px #5a3f15, inset 0 0 0 4px #ffe1a0, inset 0 0 0 5px #5a3f15, inset 0 6px 18px rgba(0,0,0,.6);
+}
+
+@media (forced-colors: active) {
+  #game-stage[data-table] .mines-grid button, #game-stage[data-table] .scratch-grid button { background-image: none; color: CanvasText; font-size: inherit; }
+  #game-stage[data-table="dice"] .die[data-pips] { background-image: none; color: CanvasText; font-size: 2rem; }
+}
+
 /* V60 roulette: when the 3D wheel is unavailable (no WebGL, or three.js could not load), the SVG wheel
    is seen from the same place as the 3D camera: a player standing at the table, looking down at ~48°.
    The ball lives inside the SVG, so it tilts with the wheel and stays on the server's pocket. */

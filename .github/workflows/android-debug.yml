@@ -42,6 +42,7 @@ jobs:
           BASE=http://127.0.0.1:8799 CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_tables_e2e.mjs ng-screens/tables
           BASE=http://127.0.0.1:8799 CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_lobby_entrance.mjs
           BASE=http://127.0.0.1:8799 CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_audio_render.mjs
+          BASE=http://127.0.0.1:8799 CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/bench_graphics.mjs ng-screens/bench-graphics.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

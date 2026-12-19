@@ -1,0 +1,133 @@
+{
+  "cpuThrottle": 4,
+  "viewport": "412x915 @2x",
+  "slots": {
+    "lucky777": {
+      "low": {
+        "idleFps": 0,
+        "spinFps": 36,
+        "spinMsPerFrame": 2.5,
+        "spinWorstMs": 6.7
+      },
+      "high": {
+        "idleFps": 26.3,
+        "spinFps": 31.6,
+        "spinMsPerFrame": 4.1,
+        "spinWorstMs": 12.8
+      }
+    },
+    "pharaohfortune": {
+      "low": {
+        "idleFps": 0,
+        "spinFps": 58.8,
+        "spinMsPerFrame": 1.4,
+        "spinWorstMs": 6.4
+      },
+      "high": {
+        "idleFps": 27.3,
+        "spinFps": 41.6,
+        "spinMsPerFrame": 2.5,
+        "spinWorstMs": 6.5
+      }
+    },
+    "crystalcrown": {
+      "low": {
+        "idleFps": 0,
+        "spinFps": 43.2,
+        "spinMsPerFrame": 2.1,
+        "spinWorstMs": 7.1
+      },
+      "high": {
+        "idleFps": 27.3,
+        "spinFps": 41.2,
+        "spinMsPerFrame": 2.3,
+        "spinWorstMs": 8.9
+      }
+    },
+    "underworld": {
+      "low": {
+        "idleFps": 0,
+        "spinFps": 41.6,
+        "spinMsPerFrame": 1.6,
+        "spinWorstMs": 7.3
+      },
+      "high": {
+        "idleFps": 28,
+        "spinFps": 49.2,
+        "spinMsPerFrame": 2.5,
+        "spinWorstMs": 7
+      }
+    },
+    "reactorx": {
+      "low": {
+        "idleFps": 0,
+        "spinFps": 40,
+        "spinMsPerFrame": 1.9,
+        "spinWorstMs": 5
+      },
+      "high": {
+        "idleFps": 26.7,
+        "spinFps": 34.8,
+        "spinMsPerFrame": 3.4,
+        "spinWorstMs": 13.4
+      }
+    }
+  },
+  "tables": {
+    "blackjack": {
+      "roomPaintMs": 13.9,
+      "feltPaintMs": 55.7,
+      "idleFps": 0
+    },
+    "baccarat": {
+      "roomPaintMs": 11.4,
+      "feltPaintMs": 73.7,
+      "idleFps": 0
+    },
+    "war": {
+      "roomPaintMs": 13.3,
+      "feltPaintMs": 54.5,
+      "idleFps": 0
+    },
+    "highcard": {
+      "roomPaintMs": 7.2,
+      "feltPaintMs": 21.5,
+      "idleFps": 0
+    },
+    "threecard": {
+      "roomPaintMs": 2,
+      "feltPaintMs": 30.8,
+      "idleFps": 0
+    },
+    "videopoker": {
+      "roomPaintMs": 9.1,
+      "feltPaintMs": 18.9,
+      "idleFps": 0
+    },
+    "dice": {
+      "roomPaintMs": 9.3,
+      "feltPaintMs": 30.2,
+      "idleFps": 0
+    },
+    "mines": {
+      "roomPaintMs": 15.5,
+      "feltPaintMs": 19.9,
+      "idleFps": 0
+    },
+    "scratch": {
+      "roomPaintMs": 10,
+      "feltPaintMs": 30.3,
+      "idleFps": 0
+    },
+    "keno": {
+      "roomPaintMs": 8,
+      "feltPaintMs": 28.7,
+      "idleFps": 0
+    },
+    "roulette": {
+      "roomPaintMs": 6.8,
+      "feltPaintMs": 0,
+      "idleFps": 0
+    }
+  }
+}

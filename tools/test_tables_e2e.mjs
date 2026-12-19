@@ -73,6 +73,39 @@ for (const vp of VIEWPORTS) {
       const srv = await serverCoins();
       check(shown === Math.round(srv), `${vp.name}/${id}: round settled, balance ${shown} equals server ${srv}`);
     }
+    if (id === "dice") {
+      const d = await page.$$eval("#game-stage .die", (els) => els.map((e) => ({ pips: e.dataset.pips, text: e.textContent.trim(), label: e.getAttribute("aria-label") })));
+      check(d.length === 4 && d.every((x) => x.pips === x.text && x.label === `Die showing ${x.text}`), `${vp.name}/dice: every die shows the server's value as pips and keeps it for screen readers`);
+    }
+    if (id === "mines") {
+      // V70: tiles are painted slabs; a mine hit shows the drawn mine, not an emoji
+      await page.evaluate(() => document.getElementById("mn-start").click());
+      await page.waitForFunction(() => document.querySelector("#game-stage [data-tile]:not(:disabled)"), null, { timeout: 5000 });
+      for (let i = 0; i < 25; i++) {
+        const t = page.locator(`#game-stage [data-tile="${i}"]:not(:disabled)`);
+        if (!(await t.count())) break;
+        await t.evaluate((e) => e.click()); await page.waitForTimeout(400);
+        if (await page.locator("#game-stage .mines-grid button.bomb").count()) break;
+      }
+      const m = await page.evaluate(() => {
+        const st = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e) : null; };
+        const tile = st("#game-stage .mines-grid button:not(.safe):not(.bomb)"), bomb = st("#game-stage .mines-grid button.bomb");
+        return { tile: tile && tile.backgroundImage, bomb: bomb && bomb.backgroundImage, bombFont: bomb && bomb.fontSize };
+      });
+      check(/url\(/.test(m.tile || ""), `${vp.name}/mines: covered tiles are painted slabs`);
+      if (m.bomb) check(/url\(/.test(m.bomb) && m.bombFont === "0px", `${vp.name}/mines: a mine is the drawn mine, the emoji is hidden`);
+      const cash = await page.$("#mn-cash"); if (cash) { await cash.evaluate((e) => e.click()); await page.waitForTimeout(800); }
+      const shown = await page.$eval('#game-stage [data-bind="coins"]', (e) => Number(e.textContent.replace(/[^0-9]/g, "")));
+      check(shown === Math.round(await serverCoins()), `${vp.name}/mines: round settled to the server balance`);
+    }
+    if (id === "scratch") {
+      await page.evaluate(() => document.getElementById("sc-play").click());
+      await page.waitForFunction(() => document.querySelectorAll("#game-stage .scratch-grid button.revealed[data-sym]").length === 9, null, { timeout: 6000 }).catch(() => {});
+      const sc = await page.$$eval("#game-stage .scratch-grid button.revealed", (els) => els.map((e) => ({ sym: e.dataset.sym, text: e.textContent.trim().toLowerCase(), img: getComputedStyle(e).backgroundImage })));
+      check(sc.length === 9 && sc.every((x) => x.sym === x.text && /url\(/.test(x.img)), `${vp.name}/scratch: every scratched panel prints the server's symbol (${sc.map((x) => x.sym).join(",")})`);
+      const shown = await page.$eval('#game-stage [data-bind="coins"]', (e) => Number(e.textContent.replace(/[^0-9]/g, "")));
+      check(shown === Math.round(await serverCoins()), `${vp.name}/scratch: card settled to the server balance`);
+    }
     await page.screenshot({ path: `${out}/${id}-${vp.name}.png` });
   }
   check(rooms.size === TABLES.length, `${vp.name}: every room is its own (${rooms.size}), none left over from the previous table`);
