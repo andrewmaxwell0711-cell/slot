@@ -18,6 +18,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # Reuse downloaded Gradle dependencies between runs: Maven Central has been answering
+          # uncached CI builds with HTTP 429 (runs 50427158470, 50427301341, 50426214861).
+          cache: gradle
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
