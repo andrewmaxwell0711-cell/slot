@@ -277,31 +277,92 @@ const pharaohfortune = {
 };
 
 // ------------------------------------------------------------------ Crystal Crown: crystal cavern with refraction
+// V70 rebuild ("Crown Jewels Progressive"): a jeweller's salon. Midnight velvet with a woven nap, platinum
+// pilasters, an original jewelled crown emblem whose stones are cut as real brilliants (table, star and
+// kite facets shaded by a key light, with thin spectral dispersion slivers), and a platinum window bezel
+// set with pave studs. Only the stud glints animate, and only on budgets with ambient motion.
+function brilliant(c, cx, cy, r, hue, seed) {
+  // top view of a round brilliant: girdle (16), crown facets fanning to an octagonal table
+  const rnd = seeded(seed), key = -Math.PI * 0.75; // light from the upper left
+  const g = (i, n, rr) => [cx + Math.cos((i / n) * TAU) * rr, cy + Math.sin((i / n) * TAU) * rr];
+  for (let i = 0; i < 16; i++) {
+    const [x0, y0] = g(i, 16, r), [x1, y1] = g(i + 1, 16, r), [tx, ty] = g(Math.floor(i / 2) + (i % 2 ? 1 : 0), 8, r * 0.55);
+    const mid = ((i + 0.5) / 16) * TAU, lit = 0.5 + 0.5 * Math.cos(mid - key) + (rnd() - 0.5) * 0.25;
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(tx, ty); c.closePath();
+    c.fillStyle = `hsl(${hue},${hue < 0 ? 0 : 70}%,${Math.round(18 + lit * 62)}%)`; c.fill();
+  }
+  c.beginPath(); for (let i = 0; i < 8; i++) { const [x, y] = g(i + 0.5, 8, r * 0.55); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath();
+  c.fillStyle = rad(c, cx - r * 0.2, cy - r * 0.25, 0, r * 0.6, [[0, `hsl(${hue},60%,92%)`], [1, `hsl(${hue},70%,48%)`]]); c.fill();
+  c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 0.8; c.stroke();
+  // dispersion: two thin spectral slivers ("fire")
+  c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.55;
+  for (const [a, col] of [[0.3, "#ff5fa8"], [2.4, "#5fd8ff"], [4.2, "#b6ff7a"]]) { c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r * 0.95, a, a + 0.18); c.closePath(); c.fillStyle = col; c.fill(); }
+  c.restore();
+  c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.strokeStyle = "rgba(230,236,245,.9)"; c.lineWidth = Math.max(1, r * 0.12); c.stroke(); // platinum collet
+}
+function platinum(c, y0, y1) { return lin(c, 0, y0, 0, y1, [[0, "#ffffff"], [0.18, "#c9d0da"], [0.45, "#8d96a3"], [0.55, "#eef2f6"], [0.8, "#aab3be"], [1, "#5f6874"]]); }
+function velvet(c, W, H, seed) {
+  c.fillStyle = rad(c, W / 2, H * 0.45, 0, W * 0.9, [[0, "#1b2366"], [0.6, "#0d1240"], [1, "#05071c"]]); c.fillRect(0, 0, W, H);
+  const rnd = seeded(seed);
+  for (let i = 0; i < W * H / 60; i++) { c.fillStyle = rnd() > 0.5 ? "rgba(140,160,255,.05)" : "rgba(0,0,0,.12)"; c.fillRect(rnd() * W, rnd() * H, 1, 2); } // nap
+}
 const crystalcrown = {
-  windowTop: 0.2, windowBottom: 0.06, spinMs: 950, stopCadenceMs: 150,
+  windowTop: 0.27, windowBottom: 0.06, windowSide: 0.075, spinMs: 950, stopCadenceMs: 150,
   winColor: "#bff0ff", particle: ["#ffffff", "#8fd7ff", "#ff9fe0", "#7affc9"],
+  drumShade: "4,6,24", drumLight: "200,220,255",
   paintScene(ctx, W, H, t, budget) {
-    ctx.drawImage(cached("crown", W, H, (c) => {
-      c.fillStyle = lin(c, 0, 0, 0, H, [[0, "#070b25"], [0.6, "#1a1050"], [1, "#05030f"]]); c.fillRect(0, 0, W, H);
-      const rnd = seeded(3);
-      for (let i = 0; i < 26; i++) { // crystal spires
-        const x = rnd() * W, h = H * (0.15 + rnd() * 0.35), w = W * (0.02 + rnd() * 0.04), top = i % 2 === 0;
-        c.beginPath();
-        if (top) { c.moveTo(x - w, 0); c.lineTo(x, h); c.lineTo(x + w, 0); } else { c.moveTo(x - w, H); c.lineTo(x, H - h); c.lineTo(x + w, H); }
-        c.closePath(); c.fillStyle = `rgba(${120 + rnd() * 80},${160 + rnd() * 80},255,${0.12 + rnd() * 0.15})`; c.fill();
+    ctx.drawImage(cached("crown70", W, H, (c) => {
+      velvet(c, W, H, 17);
+      // platinum pilasters with fluting
+      for (const x of [W * 0.012, W * 0.988 - W * 0.05]) {
+        c.fillStyle = lin(c, x, 0, x + W * 0.05, 0, [[0, "#4b525c"], [0.3, "#f3f6f9"], [0.55, "#9aa3ae"], [0.8, "#dfe4ea"], [1, "#3a4048"]]);
+        c.fillRect(x, H * 0.16, W * 0.05, H * 0.84);
+        for (let k = 1; k < 4; k++) { c.fillStyle = "rgba(40,45,55,.35)"; c.fillRect(x + (W * 0.05 * k) / 4, H * 0.18, 1.2, H * 0.8); }
       }
+      // crown emblem: platinum band, five arches tipped with brilliants, centre stone
+      const cx = W / 2, by = H * 0.17, bw = W * 0.44, bh = H * 0.04;
+      c.fillStyle = "rgba(0,0,0,.4)"; c.beginPath(); c.ellipse(cx, by + bh * 1.4, bw * 0.55, bh * 0.5, 0, 0, TAU); c.fill(); // shadow on velvet
+      const tips = [-0.5, -0.25, 0, 0.25, 0.5].map((k, i) => [cx + k * bw, by - H * (i === 2 ? 0.125 : i % 2 ? 0.095 : 0.07)]);
+      c.beginPath(); c.moveTo(cx - bw / 2, by);
+      tips.forEach(([x, y], i) => { const px = i ? tips[i - 1][0] : cx - bw / 2; c.quadraticCurveTo((px + x) / 2, by - H * 0.02, x, y); });
+      c.quadraticCurveTo(cx + bw / 2, by - H * 0.02, cx + bw / 2, by); c.closePath();
+      c.fillStyle = platinum(c, by - H * 0.13, by); c.fill(); c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 1; c.stroke();
+      rr(c, cx - bw / 2, by, bw, bh, bh * 0.3); c.fillStyle = platinum(c, by, by + bh); c.fill();
+      [[-0.36, 210], [-0.12, 350], [0.12, 140], [0.36, 210]].forEach(([k, hue], i) => brilliant(c, cx + k * bw, by + bh / 2, bh * 0.34, hue, 50 + i));
+      tips.forEach(([x, y], i) => brilliant(c, x, y, H * (i === 2 ? 0.024 : 0.014), i === 2 ? -1 : [200, 330, 0, 160, 200][i], 60 + i));
+      brilliant(c, cx, by - H * 0.05, H * 0.03, 220, 77); // sapphire centre stone
     }), 0, 0);
-    if (t && budget.parallax) { // refraction beams sweeping
-      for (let i = 0; i < 3; i++) {
-        const x = W * (((t / 9000 + i / 3) % 1) * 1.4 - 0.2);
-        const g = lin(ctx, x - W * 0.08, 0, x + W * 0.08, 0, [[0, "rgba(255,255,255,0)"], [0.5, `rgba(${["255,120,200", "120,220,255", "160,255,200"][i]},.10)`], [1, "rgba(255,255,255,0)"]]);
-        ctx.fillStyle = g; ctx.fillRect(x - W * 0.08, 0, W * 0.16, H);
-      }
+  },
+  paintWindow(ctx, L) {
+    // platinum bezel: outer polished band, millegrain edge, inner bevel; pave studs along top and bottom
+    const p = Math.max(8, L.x0 * 0.5);
+    rr(ctx, L.x0 - p, L.y0 - p, L.w + p * 2, L.h + p * 2, p * 0.9); ctx.fillStyle = platinum(ctx, L.y0 - p, L.y0 + L.h + p); ctx.fill();
+    rr(ctx, L.x0 - p * 0.35, L.y0 - p * 0.35, L.w + p * 0.7, L.h + p * 0.7, p * 0.4); ctx.fillStyle = lin(ctx, 0, L.y0, 0, L.y0 + L.h, [[0, "#3c4350"], [1, "#11151c"]]); ctx.fill();
+    const r = Math.max(1.6, p * 0.2), n = Math.floor(L.w / (r * 3.2));
+    this._studs = [];
+    for (let i = 0; i <= n; i++) for (const y of [L.y0 - p * 0.68, L.y0 + L.h + p * 0.68]) {
+      const x = L.x0 + (L.w * i) / n;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = rad(ctx, x - r * 0.3, y - r * 0.3, 0, r, [[0, "#ffffff"], [0.6, "#cfe2ff"], [1, "#6a7c99"]]); ctx.fill();
+      this._studs.push([x, y, r]);
     }
   },
-  paintWindow(ctx, L) { rr(ctx, L.x0 - 8, L.y0 - 8, L.w + 16, L.h + 16, 18); ctx.fillStyle = lin(ctx, 0, L.y0, L.w, L.y0 + L.h, [[0, "#e8f6ff"], [0.5, "#6f8fd8"], [1, "#f0e0ff"]]); ctx.fill(); },
-  paintReelBed(ctx, col) { ctx.fillStyle = lin(ctx, 0, col.y, 0, col.y + col.h, [[0, "rgba(20,30,80,.95)"], [0.5, "rgba(40,50,120,.9)"], [1, "rgba(20,30,80,.95)"]]); ctx.fillRect(col.x, col.y, col.w, col.h); },
-  paintReelFrame(ctx, col) { ctx.strokeStyle = "rgba(191,240,255,.4)"; ctx.lineWidth = 1.5; ctx.strokeRect(col.x, col.y, col.w, col.h); },
+  paintReelBed(ctx, col) {
+    ctx.fillStyle = lin(ctx, 0, col.y, 0, col.y + col.h, [[0, "#0a0f33"], [0.5, "#1a2266"], [1, "#0a0f33"]]); ctx.fillRect(col.x, col.y, col.w, col.h);
+  },
+  paintReelFrame(ctx, col) { ctx.fillStyle = "rgba(220,230,245,.55)"; ctx.fillRect(col.x - 1, col.y, 1, col.h); ctx.fillRect(col.x + col.w, col.y, 1, col.h); },
+  paintGlass(ctx, L, budget) {
+    // stud glints: four-point stars that come and go (ambient budgets only; deterministic per frame time)
+    const t = performance.now();
+    if (!budget || !budget.parallax || !budget.ambientFps || !this._studs) return;
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    this._studs.forEach(([x, y, r], i) => {
+      const a = Math.max(0, Math.sin(t / 700 + i * 2.39)) ** 8;
+      if (a < 0.05) return;
+      ctx.globalAlpha = a; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x - r * 4, y); ctx.lineTo(x + r * 4, y); ctx.moveTo(x, y - r * 4); ctx.lineTo(x, y + r * 4); ctx.stroke();
+    });
+    ctx.restore();
+  },
 };
 
 // ------------------------------------------------------------------ Underworld Empire: rain-soaked neon city
