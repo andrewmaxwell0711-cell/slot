@@ -108,7 +108,20 @@ const r = await page.evaluate(async () => {
   }
   const games = ["lucky777", "pharaohfortune", "crystalcrown", "underworld", "reactorx"];
   const spec = {};
-  for (const g of games) spec[g] = await identity(g);
+  // The sounds use random noise and pitch jitter, so one render is a noisy sample of a game's identity
+  // (CI saw the closest pair move between 0.16 and 0.30 run to run). Average four renders per game, each
+  // with a fixed seed, so the comparison is the designed sound and repeatable on every machine.
+  const realRandom = Math.random;
+  for (const g of games) {
+    const acc = new Array(12).fill(0);
+    for (let seed = 1; seed <= 4; seed++) {
+      let st = seed * 2654435761 >>> 0;
+      Math.random = () => ((st = (Math.imul(st, 1664525) + 1013904223) >>> 0) / 4294967296);
+      (await identity(g)).forEach((v, k) => { acc[k] += v / 4; });
+    }
+    spec[g] = acc;
+  }
+  Math.random = realRandom;
   const pairs = [];
   for (let i = 0; i < games.length; i++) for (let j = i + 1; j < games.length; j++) {
     // total-variation distance between the two spectra (0 = identical, 1 = no overlap)
