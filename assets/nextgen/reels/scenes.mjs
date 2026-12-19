@@ -159,37 +159,121 @@ const lucky777 = {
 };
 
 // ------------------------------------------------------------------ Pharaoh's Fortune: temple of sandstone and turquoise
+// V70 rebuild: the reels sit in a temple gateway. Sandstone is laid as coursed blocks with per-block tone,
+// mortar shadow and grain; the lintel carries an original winged sun disc in gold leaf; papyrus-capital
+// columns carry turquoise and lapis bands; carved glyph friezes run down the jambs. Torchlight and a dust
+// shaft animate only when the quality budget allows ambient motion.
+function sandstone(c, x, y, w, h, seed, rows = 10) {
+  const rnd = seeded(seed), bh = h / rows;
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  c.fillStyle = "#b78a52"; c.fillRect(x, y, w, h);
+  for (let r = 0; r < rows; r++) {
+    const bw = w / (2 + Math.floor(rnd() * 2)), off = r % 2 ? -bw / 2 : 0;
+    for (let bx = x + off; bx < x + w; bx += bw) {
+      const k = 0.82 + rnd() * 0.3;
+      c.fillStyle = `rgb(${Math.round(196 * k)},${Math.round(150 * k)},${Math.round(92 * k)})`;
+      c.fillRect(bx + 1.5, y + r * bh + 1.5, bw - 3, bh - 3);
+      c.fillStyle = "rgba(255,240,200,.18)"; c.fillRect(bx + 1.5, y + r * bh + 1.5, bw - 3, 2); // lit top edge
+      c.fillStyle = "rgba(60,30,10,.35)"; c.fillRect(bx + 1.5, y + r * bh + bh - 3.5, bw - 3, 2); // shadowed bottom edge
+      for (let g = 0; g < 10; g++) { c.fillStyle = `rgba(90,55,25,${0.08 + rnd() * 0.1})`; c.fillRect(bx + rnd() * bw, y + r * bh + rnd() * bh, 1 + rnd() * 3, 1); }
+    }
+  }
+  c.restore();
+}
+function goldLeaf(c, y0, y1) { return lin(c, 0, y0, 0, y1, [[0, "#fff1b8"], [0.25, "#e0b04a"], [0.5, "#8a5a12"], [0.75, "#f4cf6a"], [1, "#6a420c"]]); }
+function wingedSun(c, cx, cy, s) {
+  // feathered wings (layered, tapering), then the disc with a turquoise ring
+  for (const dir of [-1, 1]) {
+    for (let row = 0; row < 3; row++) {
+      const n = 9 - row * 2, len = s * (2.3 - row * 0.45), y = cy + row * s * 0.16 - s * 0.12;
+      for (let i = 0; i < n; i++) {
+        const fx = cx + dir * (s * 0.55 + (i / n) * len), fw = len / n * 1.1, fh = s * (0.34 - row * 0.06) * (1 - (i / n) * 0.55);
+        c.beginPath(); c.moveTo(fx, y); c.lineTo(fx + dir * fw, y); c.lineTo(fx + dir * fw * 0.6, y + fh); c.lineTo(fx - dir * fw * 0.1, y + fh); c.closePath();
+        c.fillStyle = row === 1 ? "#1f8f9a" : goldLeaf(c, y, y + fh); c.fill();
+        c.strokeStyle = "rgba(60,30,5,.6)"; c.lineWidth = 1; c.stroke();
+      }
+    }
+  }
+  c.beginPath(); c.arc(cx, cy, s * 0.5, 0, TAU); c.fillStyle = "#1f8f9a"; c.fill();
+  c.beginPath(); c.arc(cx, cy, s * 0.4, 0, TAU); c.fillStyle = rad(c, cx - s * 0.12, cy - s * 0.12, 0, s * 0.45, [[0, "#fff2b0"], [0.5, "#f2b632"], [1, "#a8600c"]]); c.fill();
+}
+function glyphFrieze(c, x, y, w, h, seed) {
+  // carved band of original pictographic marks: each is sunk relief (dark cut, lit lower edge)
+  const rnd = seeded(seed), n = Math.max(4, Math.floor(h / (w * 1.1)));
+  for (let i = 0; i < n; i++) {
+    const cx = x + w / 2, cy = y + (i + 0.5) * (h / n), r = w * 0.3, kind = Math.floor(rnd() * 5);
+    c.save(); c.translate(cx, cy);
+    const cut = (draw) => { c.fillStyle = "rgba(255,235,190,.35)"; c.save(); c.translate(0.8, 1); draw(); c.restore(); c.fillStyle = "rgba(70,38,12,.75)"; draw(); };
+    cut(() => {
+      c.beginPath();
+      if (kind === 0) { c.ellipse(0, 0, r, r * 0.45, 0, 0, TAU); c.fill(); }              // eye-shaped oval
+      else if (kind === 1) { c.fillRect(-r * 0.15, -r, r * 0.3, r * 2); c.fillRect(-r * 0.7, -r * 0.2, r * 1.4, r * 0.3); } // standard
+      else if (kind === 2) { c.moveTo(-r, r); c.lineTo(0, -r); c.lineTo(r, r); c.closePath(); c.fill(); } // pyramid
+      else if (kind === 3) { for (let k = -1; k <= 1; k++) c.fillRect(k * r * 0.55 - r * 0.12, -r * 0.8, r * 0.24, r * 1.6); } // reeds
+      else { c.arc(0, 0, r * 0.7, 0, TAU); c.fill(); }
+    });
+    c.restore();
+  }
+}
 const pharaohfortune = {
-  windowTop: 0.12, windowBottom: 0.08, spinMs: 900, stopCadenceMs: 170,
+  windowTop: 0.2, windowBottom: 0.1, windowSide: 0.085, spinMs: 900, stopCadenceMs: 170,
   winColor: "#4ff0e4", particle: ["#ffd56a", "#4ff0e4", "#fff4c2"],
+  drumShade: "20,10,4", drumLight: "255,220,160",
   paintScene(ctx, W, H, t, budget) {
-    ctx.drawImage(cached("pharaoh", W, H, (c) => {
-      c.fillStyle = lin(c, 0, 0, 0, H, [[0, "#2a1a0c"], [0.4, "#6b4521"], [1, "#1a0f06"]]); c.fillRect(0, 0, W, H);
-      const rnd = seeded(7);
-      for (let y = 0; y < H; y += H / 14) for (let x = (y / (H / 14)) % 2 ? -W / 16 : 0; x < W; x += W / 8) { // sandstone blocks
-        c.fillStyle = `rgba(${200 + rnd() * 40},${150 + rnd() * 30},${90 + rnd() * 20},.18)`; c.fillRect(x + 2, y + 2, W / 8 - 4, H / 14 - 4);
+    ctx.drawImage(cached("pharaoh70", W, H, (c) => {
+      // dim inner sanctum behind the gate
+      c.fillStyle = lin(c, 0, 0, 0, H, [[0, "#1a0f06"], [0.5, "#2c1a0a"], [1, "#0e0703"]]); c.fillRect(0, 0, W, H);
+      // gate jambs (sandstone) with carved friezes
+      const jw = W * 0.085;
+      sandstone(c, 0, H * 0.14, jw, H * 0.86, 11, 12); sandstone(c, W - jw, H * 0.14, jw, H * 0.86, 23, 12);
+      glyphFrieze(c, jw * 0.18, H * 0.25, jw * 0.64, H * 0.58, 5); glyphFrieze(c, W - jw * 0.82, H * 0.25, jw * 0.64, H * 0.58, 9);
+      // columns' turquoise / lapis bands and papyrus capitals on the jambs
+      for (const x of [0, W - jw]) {
+        for (const [yy, col] of [[0.86, "#1f8f9a"], [0.9, "#1d3b8f"], [0.22, "#1d3b8f"], [0.245, "#1f8f9a"]]) { c.fillStyle = col; c.fillRect(x, H * yy, jw, H * 0.012); }
+        c.beginPath(); c.moveTo(x, H * 0.2); c.quadraticCurveTo(x + jw / 2, H * 0.12, x + jw, H * 0.2); c.closePath(); c.fillStyle = goldLeaf(c, H * 0.12, H * 0.2); c.fill();
       }
-      for (const x of [W * 0.03, W * 0.91]) { // columns
-        c.fillStyle = lin(c, x, 0, x + W * 0.06, 0, [[0, "#8a6234"], [0.5, "#e8c88e"], [1, "#7a5228"]]); c.fillRect(x, 0, W * 0.06, H);
-        for (let y = H * 0.1; y < H; y += H * 0.12) { c.fillStyle = "#1fb5b0"; c.fillRect(x, y, W * 0.06, H * 0.012); }
-      }
-      c.fillStyle = lin(c, 0, 0, 0, H * 0.1, [[0, "#ffe9a8"], [1, "#a8741d"]]); c.fillRect(0, 0, W, H * 0.09); // lintel
-      c.fillStyle = "#3a1d06"; c.font = `800 ${Math.round(H * 0.055)}px Georgia, serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("PHARAOH'S FORTUNE", W / 2, H * 0.048);
+      // lintel: big block with cavetto cornice, winged sun disc
+      sandstone(c, 0, 0, W, H * 0.15, 3, 3);
+      c.fillStyle = lin(c, 0, 0, 0, H * 0.035, [[0, "#f6d79a"], [1, "#8a5f2c"]]); c.fillRect(0, 0, W, H * 0.03);
+      for (let x = 0; x < W; x += W / 40) { c.fillStyle = "rgba(60,30,10,.35)"; c.fillRect(x, 0, 1.5, H * 0.03); } // cornice fluting
+      c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(0, H * 0.15, W, H * 0.012); // lintel shadow on the gate
+      wingedSun(c, W / 2, H * 0.08, H * 0.085);
+      // stepped threshold
+      for (let i = 0; i < 3; i++) { const y = H * (0.925 + i * 0.025); sandstone(c, W * (0.04 - i * 0.02), y, W * (0.92 + i * 0.04), H * 0.025, 40 + i, 1); }
     }), 0, 0);
     if (!t || !budget.parallax) return;
-    // hieroglyph band glowing in sequence + torch flicker
-    const k = (t / 1200) % 1;
-    ctx.fillStyle = `rgba(79,240,228,${0.10 + 0.1 * Math.sin(t / 500)})`;
-    ctx.fillRect(W * (0.1 + 0.8 * k) - W * 0.05, H * 0.092, W * 0.1, H * 0.01);
-    for (const x of [W * 0.06, W * 0.94]) {
-      const f = 0.75 + 0.25 * Math.sin(t / 90 + x);
-      ctx.fillStyle = rad(ctx, x, H * 0.2, 0, W * 0.12 * f, [[0, "rgba(255,200,90,.55)"], [1, "rgba(255,120,0,0)"]]);
-      ctx.fillRect(x - W * 0.15, H * 0.05, W * 0.3, H * 0.3);
+    // torchlight from both jambs (flicker) and a slow dust shaft from the lintel
+    for (const [x, ph] of [[W * 0.04, 0], [W * 0.96, 2.1]]) {
+      const f = 0.8 + 0.12 * Math.sin(t / 83 + ph) + 0.08 * Math.sin(t / 37 + ph * 3);
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = rad(ctx, x, H * 0.3, 0, W * 0.35 * f, [[0, "rgba(255,170,70,.26)"], [0.5, "rgba(255,120,30,.08)"], [1, "rgba(255,100,20,0)"]]);
+      ctx.fillRect(x - W * 0.4, 0, W * 0.8, H * 0.8);
+      ctx.restore();
     }
+    const rnd = seeded(91);
+    ctx.fillStyle = "rgba(255,226,170,.55)";
+    for (let i = 0; i < 26; i++) {
+      const x = W * (0.3 + rnd() * 0.4) + Math.sin(t / 2000 + i) * W * 0.02, y = ((rnd() * H + t * (0.004 + rnd() * 0.006)) % (H * 0.8)) + H * 0.12;
+      ctx.globalAlpha = 0.25 + 0.35 * rnd(); ctx.fillRect(x, y, 1.6, 1.6);
+    }
+    ctx.globalAlpha = 1;
   },
-  paintWindow(ctx, L) { rr(ctx, L.x0 - 10, L.y0 - 10, L.w + 20, L.h + 20, 10); ctx.fillStyle = lin(ctx, 0, L.y0, 0, L.y0 + L.h, [[0, "#ffe9a8"], [0.5, "#a8741d"], [1, "#ffe08a"]]); ctx.fill(); },
-  paintReelBed(ctx, col) { ctx.fillStyle = lin(ctx, 0, col.y, 0, col.y + col.h, [[0, "#1a1208"], [0.5, "#33230f"], [1, "#1a1208"]]); ctx.fillRect(col.x, col.y, col.w, col.h); },
-  paintReelFrame(ctx, col) { ctx.strokeStyle = "rgba(31,181,176,.6)"; ctx.lineWidth = 2; ctx.strokeRect(col.x, col.y, col.w, col.h); },
+  paintWindow(ctx, L) {
+    // gold-leaf fillet and a turquoise inlay line set into the stone
+    const p = Math.max(6, L.x0 * 0.28);
+    rr(ctx, L.x0 - p, L.y0 - p, L.w + p * 2, L.h + p * 2, 4); ctx.fillStyle = goldLeaf(ctx, L.y0 - p, L.y0 + L.h + p); ctx.fill();
+    rr(ctx, L.x0 - p * 0.45, L.y0 - p * 0.45, L.w + p * 0.9, L.h + p * 0.9, 3); ctx.fillStyle = "#1f8f9a"; ctx.fill();
+    ctx.fillStyle = "#0d0805"; ctx.fillRect(L.x0 - 2, L.y0 - 2, L.w + 4, L.h + 4);
+  },
+  paintReelBed(ctx, col) {
+    // polished basalt slab
+    ctx.fillStyle = lin(ctx, col.x, col.y, col.x + col.w, col.y + col.h, [[0, "#1d1712"], [0.5, "#2e251c"], [1, "#15100b"]]);
+    ctx.fillRect(col.x, col.y, col.w, col.h);
+  },
+  paintReelFrame(ctx, col) {
+    ctx.fillStyle = goldLeaf(ctx, col.y, col.y + col.h);
+    ctx.fillRect(col.x - 1.5, col.y, 1.5, col.h); ctx.fillRect(col.x + col.w, col.y, 1.5, col.h);
+  },
 };
 
 // ------------------------------------------------------------------ Crystal Crown: crystal cavern with refraction
