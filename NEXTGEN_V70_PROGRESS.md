@@ -15,8 +15,8 @@ User requested V60 to V70; roadmap below is the engineering proposal. Each miles
 | V66 | Network recovery and pending transaction reconciliation | Verified (eecd411; CI green on dc19993: 50437356382 / 50437356367) |
 | V67 | Device performance budgets, asset sizing and WebView compatibility | Verified (83f7309; CI green on dc19993) |
 | V68 | Accessibility and responsible-play settings regression pass | Verified (ddfe6fd; CI 50437220432 / 50437220376) |
-| V69 | Cross-device QA, build integrity and release workflow | In CI (Claude) |
-| V70 | Consolidated APK and web package, exact-commit CI, artifact/sha256 verification | In progress (Claude): release after exact-commit CI |
+| V69 | Cross-device QA, build integrity and release workflow | Verified (e9f0cb3; CI 50438738364 / 50438738336; emulator installed versionName 70.0.0, code 70) |
+| V70 | Consolidated APK and web package, exact-commit CI, artifact/sha256 verification | Released: v70.0.0 at e9f0cb3 (release run 50440342717), marked latest |
 
 V61 adds read-only local filtering of the existing catalogue. No new server calls, stake changes, odds changes, autoplay, recommendation ranking, or payment features. Existing routes remain authoritative. Android debug version set to 61.0.0. Existing CI workflows expanded to include this branch; existing tests and acceptance criteria retained.
 
@@ -90,3 +90,6 @@ CI for V65 part 1: 8b51973 Android debug 50345101547 (incl. 24 unit tests and th
 2026-12-19 (Claude) V69/V70 release preparation. Files: android/app/build.gradle (70.0.0 / code 70), .github/workflows/android-emulator-smoke.yml (fails if the installed versionName differs from build.gradle, or the WebView logs an uncaught TypeError/ReferenceError/SyntaxError/RangeError), .github/workflows/nextgen-release.yml (v70 tags and release/v70 branch; ancestry of nextgen/v61-v70; aapt2 check of package, versionName and versionCode; debug AAB; SHA256SUMS; published as latest), docs/v70/RELEASE_NOTES.md, docs/v70/screens/after/classic (lobby, settings and classic slots).
 QA evidence before release (local): node tests 27/27; test_replay_v66 8/8; reelgames 18/18; play_verification, economy, ledger_integrity, responsible_play, customs OK; e2e: next-gen slots, tables (94 checks), audio, lobby, settings, network recovery, 3D roulette, axe a11y (0 violations) all pass. CI green on ddfe6fd and dc19993.
 Next: wait for both workflows on the release-prep commit, then push release/v70 at that commit to publish v70.0.0.
+
+2026-12-19 (Claude) V70 released. v70.0.0 tag -> e9f0cb3 (published by nextgen-release.yml run 50440342717 from release/v70, after both workflows passed on e9f0cb3). Assets: crystal-casino-v70.0.0-debug.apk (aapt2: com.crystalcasino.app 70.0.0 / 70), crystal-casino-v70.0.0-debug.aab, crystal-casino-v70.0.0-web.zip, SHA256SUMS.txt (all three re-downloaded and verified). Marked latest. release/android-v28 still 64ce03b; v60.0.0 and v60.1.0 unchanged.
+Remaining (not blocking V70): Play-signed AAB needs the keystore on release/android-v28; physical-device performance measurement; human characters in Underworld; blackjack deal animation.
