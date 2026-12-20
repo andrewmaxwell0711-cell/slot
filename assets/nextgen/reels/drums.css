@@ -9,3 +9,13 @@
     linear-gradient(180deg, transparent 21%, rgba(255, 248, 230, .11) 31%, rgba(255, 248, 230, .04) 39%, transparent 47%),
     linear-gradient(180deg, #000000b8 0%, #00000066 11%, #0000001a 28%, transparent 44%, transparent 58%, #0000001a 72%, #00000066 89%, #000000b8 100%);
 }
+
+/* Classic slot console on phones: the bet steppers keep their 48px touch
+   targets, so they get their own row instead of being squeezed into a
+   quarter-width meter (the + button spilled out and sat under WAYS). */
+@media (max-width: 820px) {
+  body.view-slots .console-row.meters { flex-wrap: wrap; row-gap: 4px; }
+  body.view-slots .console-row.meters .meter { flex: 1 1 25%; min-width: 0; }
+  body.view-slots .console-row.meters .meter.stepper { order: 2; flex: 1 1 40%; }
+  body.view-slots .console-row.meters .meter.stepper > div { justify-content: center; gap: 4px; }
+}
