@@ -664,7 +664,7 @@ class FrontEndTests(unittest.TestCase):
 
     def test_wiring(self):
         sw = (ROOT / "sw.js").read_text()
-        self.assertIn('const CACHE = "crystal-graphics-v17";', sw)
+        self.assertIn('const CACHE = "crystal-graphics-v18";', sw)
         self.assertIn('"/albums.js"', sw)
         self.assertRegex(sw, r"SHELL_ROUTE = .*\|albums\)")
         html = (ROOT / "index.html").read_text()

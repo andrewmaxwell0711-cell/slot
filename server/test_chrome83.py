@@ -62,7 +62,7 @@ class Chrome83Tests(unittest.TestCase):
                 self.assertIn(side, block.replace(" ", ""), f"{sel} missing {side}")
 
     def test_service_worker_cache_v17(self):
-        self.assertIn('const CACHE = "crystal-graphics-v17";', (ROOT / "sw.js").read_text())
+        self.assertIn('const CACHE = "crystal-graphics-v18";', (ROOT / "sw.js").read_text())
 
 
 if __name__ == "__main__":

@@ -345,8 +345,7 @@ html.reduce-effects .pcard.fx-squeeze-pending { clip-path: none; transform: none
   .top-bar { padding: .55rem .45rem; gap: .3rem; }
   .brand-text { display: none; }
   .header-actions { gap: .22rem; }
-  .top-bar .hud-shop-btn { font-size: 0 !important; padding: .4rem .55rem; max-width: 4.4rem; }
-  .top-bar .hud-shop-btn::after { content: "Shop"; font-size: .72rem; font-weight: 800; color: #3a2200; }
+  .top-bar .hud-shop-btn { font-size: .64rem !important; padding: .4rem .48rem; max-width: none; white-space: nowrap; }
 }
 
 /* ---------- v12 celebrate overlay: opaque scrim + premium medallion ---------- */
