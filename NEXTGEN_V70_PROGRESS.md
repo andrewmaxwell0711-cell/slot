@@ -93,3 +93,5 @@ Next: wait for both workflows on the release-prep commit, then push release/v70 
 
 2026-12-19 (Claude) V70 released. v70.0.0 tag -> e9f0cb3 (published by nextgen-release.yml run 50440342717 from release/v70, after both workflows passed on e9f0cb3). Assets: crystal-casino-v70.0.0-debug.apk (aapt2: com.crystalcasino.app 70.0.0 / 70), crystal-casino-v70.0.0-debug.aab, crystal-casino-v70.0.0-web.zip, SHA256SUMS.txt (all three re-downloaded and verified). Marked latest. release/android-v28 still 64ce03b; v60.0.0 and v60.1.0 unchanged.
 Remaining (not blocking V70): Play-signed AAB needs the keystore on release/android-v28; physical-device performance measurement; human characters in Underworld; blackjack deal animation.
+
+2026-12-21 (Claude) v70.0.1: bet stepper fix (c31873d; CI green 50679524471 / 50679524476, slot console test 128 checks 0 failed). Version 70.0.1 / code 71; docs/v70/RELEASE_NOTES.md updated. Publish by pushing release/v70 at the verified commit.

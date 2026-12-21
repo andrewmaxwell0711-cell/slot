@@ -7,6 +7,15 @@ This is a **debug-signed release** from `nextgen/v61-v70`, built by CI only afte
 workflow and the Android emulator smoke test passed for the same commit. The stable store build is still
 V50 on `release/android-v28`, which is unchanged. The V60 releases (v60.0.0, v60.1.0) are also unchanged.
 
+## New in 70.0.1
+- **Fixed: the bet + button was half hidden on phones.** On Crystal Slots, Dragon's Gold, Pharaoh's Sun and
+  Neon, four or five meters shared one row, so the bet buttons spilled out of the BET box and the + sat under
+  the WAYS (or TOTAL BET) box. On screens up to 820 px wide the bet controls now have their own row, keeping
+  their 48 px touch size. Also fixed in 25-lines mode on tablets.
+- A new CI test checks every bet button in those four games, in both modes, at 360–768 px wide: inside its
+  box, the element a tap at its centre hits, at least 44 px, on screen, and SPIN on screen.
+- Version 70.0.1 (code 71); installs over 70.0.0.
+
 ## New in 70.0.0
 
 **Slots (V62–V63)**
@@ -54,7 +63,7 @@ V50 on `release/android-v28`, which is unchanged. The V60 releases (v60.0.0, v60
   WebView logs an uncaught JavaScript TypeError, ReferenceError, SyntaxError or RangeError.
 - The release workflow checks the built APK's package name, versionName and versionCode before publishing.
 
-Version 70.0.0 (code 70); installs over V60 debug builds.
+70.0.0 was version code 70; it installs over V60 debug builds.
 
 ## Measured
 Headless Chromium at phone size, 4× CPU slowdown (`tools/bench_graphics.mjs`, files in `docs/v70/bench/`):
@@ -68,14 +77,14 @@ Headless Chromium at phone size, 4× CPU slowdown (`tools/bench_graphics.mjs`, f
 None of this was measured on a physical phone.
 
 ## Install
-- **Android:** download `crystal-casino-v70.0.0-debug.apk`, allow installs from your browser or file
-  manager, and open it. Package `com.crystalcasino.app`, version 70.0.0 (code 70). It installs over earlier
+- **Android:** download `crystal-casino-v70.0.*-debug.apk`, allow installs from your browser or file
+  manager, and open it. Package `com.crystalcasino.app`, version 70.0.1 (code 71). It installs over earlier
   debug builds. Android refuses it over a Play Store install (different signing key): uninstall that first.
   Coins of a signed-in account are kept on the server; a guest session stored only in the app is lost on
   uninstall, so sign in first.
-- **App Bundle:** `crystal-casino-v70.0.0-debug.aab` is a debug-signed bundle for testing with bundletool.
+- **App Bundle:** `crystal-casino-v70.0.*-debug.aab` is a debug-signed bundle for testing with bundletool.
   It can't be uploaded to Google Play.
-- **Browser:** unzip `crystal-casino-v70.0.0-web.zip` and serve it from the Flask server (`server/app.py`),
+- **Browser:** unzip `crystal-casino-v70.0.*-web.zip` and serve it from the Flask server (`server/app.py`),
   or use the hosted site.
 - Check downloads against `SHA256SUMS.txt`.
 
