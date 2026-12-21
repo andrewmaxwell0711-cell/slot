@@ -1,0 +1,104 @@
+/* V71 Underworld Empire story mode (assets/nextgen/reels/story.mjs). */
+html.uw-story-open, html.uw-story-open body { overflow: hidden; }
+.uw-story {
+  position: fixed; inset: 0; z-index: 9000; background: #07040a; color: #f3e6cf;
+  display: grid; grid-template-rows: auto 1fr auto; opacity: 0; transition: opacity .35s ease;
+  font-family: "Cinzel", Georgia, serif;
+}
+.uw-story.is-in { opacity: 1; }
+.uw-story[hidden] { display: none; }
+.uw-frame { position: absolute; inset: 0; overflow: hidden; }
+.uw-blur { position: absolute; inset: -8%; background: center / cover no-repeat; filter: blur(28px) brightness(.45); transform: scale(1.1); }
+.uw-video, .uw-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: transparent; }
+.uw-still { background: center / contain no-repeat; }
+.uw-video[hidden], .uw-still[hidden], .uw-vault[hidden], .uw-cap[hidden], .uw-tap[hidden], .uw-panel[hidden], .uw-btn[hidden] { display: none; }
+.uw-story::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s ease; z-index: 3; }
+.uw-story.is-dip::after { opacity: 1; }
+
+.uw-bar {
+  position: relative; z-index: 4; display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px 18px;
+  background: linear-gradient(#000c, #0000);
+}
+.uw-bar h2 { flex: 1; margin: 0; font-size: clamp(15px, 4vw, 22px); letter-spacing: .08em; text-transform: uppercase; color: #e9c77b; text-shadow: 0 2px 6px #000; }
+.uw-ctl { display: flex; gap: 6px; }
+.uw-btn {
+  min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 6px; cursor: pointer;
+  font: 600 14px/1 "Cinzel", Georgia, serif; letter-spacing: .04em; color: #f6e7c6;
+  background: linear-gradient(#3a1018, #1d070c); border: 1px solid #b8893f; box-shadow: inset 0 1px 0 #ffffff22, 0 2px 6px #0008;
+}
+.uw-btn:hover { border-color: #f0c66d; }
+.uw-btn:focus-visible { outline: 3px solid #f0c66d; outline-offset: 2px; }
+.uw-x { padding: 0; font-size: 18px; }
+
+.uw-cap {
+  position: absolute; left: 50%; bottom: 22%; z-index: 2; transform: translateX(-50%); width: min(92%, 640px); margin: 0;
+  padding: 10px 14px; border-radius: 6px; background: #000b; text-align: center; font: 500 clamp(15px, 4.2vw, 20px)/1.35 Georgia, serif;
+}
+.uw-cap b { display: block; font: 600 12px/1.4 "Cinzel", Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: #e9c77b; }
+.uw-tap { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; }
+.uw-play { min-height: 56px; font-size: 18px; padding: 0 26px; }
+
+.uw-panel {
+  grid-row: 3; position: relative; z-index: 4; margin: 0 auto; width: min(100%, 680px); box-sizing: border-box;
+  padding: 16px 16px max(18px, env(safe-area-inset-bottom));
+  background: linear-gradient(#0000, #000d 22%); text-align: center;
+}
+.uw-prompt, .uw-line { margin: 0 0 12px; font: 500 clamp(15px, 4vw, 19px)/1.4 Georgia, serif; text-shadow: 0 1px 4px #000; }
+.uw-line b { display: block; font: 600 12px/1.6 "Cinzel", Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: #e9c77b; }
+.uw-choices { display: grid; gap: 8px; }
+.uw-choice { width: 100%; min-height: 48px; font-size: 15px; }
+.uw-note { margin: 10px 0 0; font: 400 12px/1.45 system-ui, sans-serif; color: #d9c9ad; }
+.uw-prize-h { margin: 0; font-size: clamp(18px, 5vw, 26px); color: #e9c77b; }
+.uw-prize { margin: 4px 0 0; font: 700 clamp(26px, 8vw, 40px)/1.1 "Cinzel", Georgia, serif; color: #fff2cf; text-shadow: 0 0 18px #f0b44a99; }
+.uw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Deposit boxes over the owner's vault artwork */
+.uw-vault { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
+/* Framed on the table: 1.5x about (82%, 60%) keeps all three boxes on screen (they span 29.7%-92.1%);
+   the pick then pushes in on the chosen box (origin set from story.mjs). */
+.uw-vault-stage {
+  position: relative; aspect-ratio: 720 / 900; width: min(100%, calc(100vh * 0.8)); max-height: 100%;
+  background: center / 100% 100% no-repeat; transform: scale(1.5); transform-origin: 82% 60%;
+  transition: transform 1.1s cubic-bezier(.2,.7,.2,1), transform-origin 1.1s cubic-bezier(.2,.7,.2,1);
+}
+.uw-vault.is-zoom .uw-vault-stage { transform: scale(2.6); }
+.uw-box { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; perspective: 500px; }
+.uw-box img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
+.uw-box:not([disabled]):hover img, .uw-box:focus-visible img { filter: brightness(1.25) drop-shadow(0 0 6px #f0c66d); }
+.uw-box:focus-visible { outline: 2px solid #f0c66d; outline-offset: 4px; border-radius: 4px; }
+.uw-box:not([disabled]) { animation: uw-box-breathe 2.4s ease-in-out infinite; }
+.uw-box:nth-child(2) { animation-delay: .4s; } .uw-box:nth-child(3) { animation-delay: .8s; }
+@keyframes uw-box-breathe { 50% { filter: brightness(1.15); } }
+.uw-vault.is-sealed .uw-box { cursor: default; filter: brightness(.85); }
+.uw-lid { transform-origin: 50% var(--hinge); transition: transform 1s cubic-bezier(.3,.6,.2,1) .25s; }
+.uw-glow {
+  position: absolute; left: 6%; right: 6%; top: calc(var(--hinge) - 16%); height: 34%; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, #fff6d6, #f5c25acc 45%, #f5a52a00);
+  transition: opacity .6s ease .7s, transform 1.2s ease .7s;
+}
+.uw-box.is-open .uw-lid { transform: translateY(-34%) rotateX(62deg); }
+.uw-box.is-open .uw-glow { opacity: 1; transform: scaleY(2.6) translateY(-18%); }
+.uw-box.is-dim { opacity: .35; transition: opacity .6s; animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .uw-story, .uw-story::after, .uw-vault-stage, .uw-lid, .uw-glow { transition: none; }
+  .uw-box:not([disabled]) { animation: none; }
+}
+html.reduce-motion .uw-story, html.reduce-motion .uw-story::after, html.reduce-motion .uw-vault-stage,
+html.reduce-motion .uw-lid, html.reduce-motion .uw-glow { transition: none; }
+html.reduce-motion .uw-box:not([disabled]) { animation: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .uw-story { grid-template-columns: 1fr minmax(260px, 40%); grid-template-rows: auto 1fr; }
+  .uw-bar { grid-column: 1 / -1; }
+  .uw-panel { grid-row: 2; grid-column: 2; align-self: end; background: #000c; }
+  .uw-video, .uw-still, .uw-vault { right: 40%; }
+}
+
+/* Chapter strip under the Underworld cabinet */
+.ng-story-strip { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px auto 0; max-width: 680px; }
+.ng-story-strip .ng-chapter {
+  min-height: 44px; padding: 0 12px; border-radius: 4px; cursor: pointer; font: 600 13px/1 "Cinzel", Georgia, serif; letter-spacing: .05em;
+  color: #f3e6cf; background: linear-gradient(#3a1018, #1d070c); border: 1px solid #8d6a33;
+}
+.ng-story-strip .ng-chapter[data-seen="1"]::after { content: " ✓"; color: #e9c77b; }
+.ng-story-strip .ng-chapter:focus-visible { outline: 3px solid #f0c66d; outline-offset: 2px; }

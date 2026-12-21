@@ -6,6 +6,7 @@ import { SCENES, clearScenes } from "./scenes.mjs";
 import { SYMBOL_IDS, preloadPremiumArt } from "./art.mjs";
 import { createGameAudio } from "./audio.mjs";
 import { DESIGNS, designAspect, designTheme, loadDesign } from "./design.mjs";
+import { createStory, CHAPTERS, seenChapters } from "./story.mjs";
 
 export const GAMES = {
   lucky777: { title: "Lucky 777 Classic", short: "Lucky 777", reels: 3, rows: 3, aspect: "4 / 4.2", tagline: "Three mechanical reels · 5 lines · cherries pay from the left" },
@@ -122,11 +123,19 @@ function render(gid) {
         <div class="ng-meter ng-return"><span>Return</span><strong data-bind="return">0</strong></div>
         <button type="button" class="ng-spin" data-act="spin" aria-keyshortcuts="Space">SPIN</button>
       </div>
+      ${gid === "underworld" ? storyStrip() : ""}
       <details class="ng-result-details"><summary>Last settled spin details</summary><div data-bind="details">No settled spin yet.</div></details>
       <p class="ng-note">Virtual coins only · no cash value · 18+ · results decided by the server</p>
       <dialog class="ng-dialog" aria-label="${g.title} paytable"><div class="ng-dialog-body"></div><form method="dialog"><button class="ng-btn">Close</button></form></dialog>
     </div>`;
   return stage;
+}
+
+// V71 Underworld story chapters: each opens a cinematic scene; none of them touches coins or prizes.
+function storyStrip() {
+  const seen = seenChapters();
+  return `<nav class="ng-story-strip" aria-label="Story chapters">${CHAPTERS.map(([id, label]) =>
+    `<button type="button" class="ng-chapter" data-act="chapter" data-scene="${id}"${seen.has(id) ? ' data-seen="1"' : ""}>${label}</button>`).join("")}</nav>`;
 }
 
 function setText(root, key, value) { const el = root.querySelector(`[data-bind="${key}"]`); if (el) el.textContent = value; }
@@ -157,7 +166,11 @@ async function playFeature(ctx, result) {
       await wait(reducedMotion() ? 150 : s.win ? 900 : 350);
     }
   }
-  if (result.vault) {
+  if (result.vault && ctx.story) {
+    // V71: the owner's vault clip, then three deposit boxes; the prize shown is the server's result.vault.
+    audio.feature();
+    await ctx.story.vaultBonus(result.vault);
+  } else if (result.vault) {
     audio.feature();
     const v = result.vault;
     await new Promise((resolve) => {
@@ -308,6 +321,7 @@ export function open(gid) {
     const act = e.target.closest("[data-act]") && e.target.closest("[data-act]").dataset.act;
     if (!act) return;
     if (act === "spin") spin(ctx);
+    else if (act === "chapter" && ctx.story) ctx.story.play(e.target.closest("[data-scene]").dataset.scene);
     else if (act === "back") { if (window.CrystalShell) window.CrystalShell.go("/lobby"); else location.hash = "#/lobby"; }
     else if (act === "info") { const dlg = root.querySelector(".ng-dialog"); dlg.querySelector(".ng-dialog-body").innerHTML = paytableHtml(gid); dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", ""); }
     else if (act === "less" || act === "more") {
@@ -319,6 +333,7 @@ export function open(gid) {
   });
   ctx.onKey = (e) => {
     if (e.target && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
+    if (ctx.story && ctx.story.isOpen()) return;
     if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); spin(ctx); }
   };
   document.addEventListener("keydown", ctx.onKey);
@@ -338,7 +353,22 @@ export function open(gid) {
   }
   intro(root, gid);
   // Ambience starts on the first user gesture (autoplay policy), not on page load.
-  root.addEventListener("pointerdown", () => audio.startAmbience(), { once: true });
+  root.addEventListener("pointerdown", () => { ctx.ambience = true; if (!(ctx.story && ctx.story.isOpen())) audio.startAmbience(); }, { once: true });
+  if (gid === "underworld") {
+    ctx.story = createStory({
+      reduced: reducedMotion,
+      onOpen: () => audio.stopAmbience(),
+      onClose: () => {
+        if (current !== ctx) return;
+        // Mark chapters seen in place, so the button that opened the story keeps focus.
+        const seen = seenChapters();
+        root.querySelectorAll(".ng-story-strip .ng-chapter").forEach((b) => { if (seen.has(b.dataset.scene)) b.dataset.seen = "1"; });
+        if (ctx.ambience) audio.startAmbience();
+      },
+    });
+    // First visit: the Boss's introduction opens the story (skippable; with reduced motion it waits for Play).
+    if (!seenChapters().has("boss")) ctx.timers.push(setTimeout(() => { if (current === ctx && !ctx.busy) ctx.story.play("boss"); }, 600));
+  }
   return true;
 }
 
@@ -349,6 +379,8 @@ export function close() {
   ctx.stage.dispose();
   ctx.audio.dispose();
   ctx.timers.forEach(clearInterval);
+  ctx.timers.forEach(clearTimeout);
+  if (ctx.story) ctx.story.dispose();
   document.removeEventListener("keydown", ctx.onKey);
   window.removeEventListener("crystal:graphics", ctx.onGraphics);
   clearScenes();

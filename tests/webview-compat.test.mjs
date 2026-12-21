@@ -30,13 +30,29 @@ test("no CSS selector that old Android WebViews drop (:is, :where)", () => {
 test("asset budgets: no shipped file over 1 MB, all assets under 24 MB", () => {
   const big = [];
   let total = 0;
+  const MEDIA = `${path.sep}assets${path.sep}media${path.sep}`;
   for (const f of shipped) {
+    if (f.includes(MEDIA)) continue; // cinematic clips have their own budget below
     const n = fs.statSync(f).size;
     if (f.includes(`${path.sep}assets${path.sep}`)) total += n;
     if (n > 1024 * 1024) big.push(`${path.relative(ROOT, f)} ${(n / 1048576).toFixed(2)} MB`);
   }
   assert.deepEqual(big, []);
   assert.ok(total < 24 * 1024 * 1024, `assets total ${(total / 1048576).toFixed(1)} MB`);
+});
+
+// V71: the owner's story clips (Underworld Empire). Explicit, separate budget so they cannot grow unnoticed:
+// H.264 MP4 only (plays in every Android WebView), at most 8 MB per clip and 22 MB in all.
+test("media budget: story clips are MP4, each under 8 MB, all under 22 MB", () => {
+  const dir = path.join(ROOT, "assets", "media");
+  if (!fs.existsSync(dir)) return;
+  const files = walk(dir);
+  const videos = files.filter((f) => /\.(mp4|webm|mov|mkv|avi)$/i.test(f));
+  assert.deepEqual(videos.filter((f) => !f.endsWith(".mp4")).map((f) => path.relative(ROOT, f)), []);
+  const over = videos.filter((f) => fs.statSync(f).size > 8 * 1024 * 1024).map((f) => path.relative(ROOT, f));
+  assert.deepEqual(over, []);
+  const total = files.reduce((n, f) => n + fs.statSync(f).size, 0);
+  assert.ok(total < 22 * 1024 * 1024, `media total ${(total / 1048576).toFixed(1)} MB`);
 });
 
 test("images ship as compressed formats", () => {

@@ -19,7 +19,7 @@
     { id: "lucky777", name: "Lucky 777 Classic", cat: "Next-Gen Slots", tag: "3 mechanical reels · 5 lines · 94.5% RTP", glyph: "7", art: "/assets/tiles/lucky777.webp", artSm: "/assets/tiles/lucky777-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
     { id: "pharaohfortune", name: "Pharaoh's Fortune", cat: "Next-Gen Slots", tag: "5 reels · 10 lines · free spins ×3 · 95.0% RTP", glyph: "☥", art: "/assets/tiles/pharaohfortune.webp", artSm: "/assets/tiles/pharaohfortune-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
     { id: "crystalcrown", name: "Crown Jewels", cat: "Next-Gen Slots", tag: "Progressive · 20 lines · 95.0% RTP", glyph: "♛", art: "/assets/tiles/crystalcrown.webp", artSm: "/assets/tiles/crystalcrown-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
-    { id: "underworld", name: "Underworld Empire", cat: "Next-Gen Slots", tag: "Neon noir · vault bonus · 95.0% RTP", glyph: "♠", art: "/assets/tiles/underworld.webp", artSm: "/assets/tiles/underworld-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
+    { id: "underworld", name: "Underworld Empire", cat: "Story Slots", tag: "Interactive story · cinematic vault bonus · 95.0% RTP", glyph: "♠", art: "/assets/tiles/underworld.webp", artSm: "/assets/tiles/underworld-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
     { id: "reactorx", name: "Reactor X", cat: "Next-Gen Slots", tag: "6 reels · 2–7 rows · up to 117,649 ways · 94.9% RTP", glyph: "Ω", art: "/assets/tiles/reactorx.webp", artSm: "/assets/tiles/reactorx-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
     { id: "slots", name: "Crystal Slots", cat: "Slots", tag: "Megaways & 25-line classic · ~95% RTP", glyph: "💎", art: "/assets/tiles/slots.webp", artSm: "/assets/tiles/slots-sm.webp", ribbon: "hot", ribbonLabel: "HOT" },
     { id: "dragon", name: "Dragon's Gold", cat: "Slots", tag: "Imperial dragons · same ~95% slot engine", glyph: "🐉", art: "/assets/tiles/dragon.webp", artSm: "/assets/tiles/dragon-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
@@ -36,7 +36,7 @@
     { id: "scratch", name: "Dragon Scratch", cat: "Instant/Mini", tag: "Scratch card · ~95% RTP", glyph: "🐉", art: "/assets/tiles/scratch.webp", artSm: "/assets/tiles/scratch-sm.webp" },
     { id: "dice", name: "Lucky Dice", cat: "Instant/Mini", tag: "2d6 duel · tie is a push", glyph: "🎲", art: "/assets/tiles/dice.webp", artSm: "/assets/tiles/dice-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
   ];
-  const CATS = ["Next-Gen Slots", "Slots", "Table Games", "Card Games", "Instant/Mini"];
+  const CATS = ["Story Slots", "Next-Gen Slots", "Slots", "Table Games", "Card Games", "Instant/Mini"];
   const FEATURED = ["lucky777", "reactorx", "pharaohfortune", "crystalcrown"];
 
   const JOB_PAYS = [
