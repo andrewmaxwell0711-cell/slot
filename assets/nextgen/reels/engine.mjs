@@ -137,14 +137,16 @@ export class ReelStage {
     const bottom = Math.round(this.H * (this.theme.windowBottom ?? 0.06));
     const x0 = pad, y0 = top, w = this.W - pad * 2, h = this.H - top - bottom;
     const n = this.heights.length;
-    const gap = Math.round(w * 0.012);
+    const gap = Math.round(w * (this.theme.reelGap ?? 0.012));
     const colW = (w - gap * (n - 1)) / n;
     const maxRows = Math.max(...this.heights);
-    const fixedCell = Math.min(colW, h / maxRows);
+    // V71: design themes use full-cell tiles with their own aspect (cell = row height, tileW = tile width).
+    const aspect = this.theme.cellAspect || 1;
+    const fixedCell = Math.min(colW * aspect, h / maxRows);
     const cols = this.heights.map((rows, r) => {
-      const cell = this.o.variable ? Math.min(colW, h / rows) : fixedCell;
+      const cell = this.o.variable ? Math.min(colW * aspect, h / rows) : fixedCell;
       const colH = cell * rows;
-      return { x: x0 + r * (colW + gap), y: y0 + (h - colH) / 2, w: colW, cell, rows, h: colH };
+      return { x: x0 + r * (colW + gap), y: y0 + (h - colH) / 2, w: colW, cell, rows, h: colH, tileW: Math.min(colW, cell / aspect) };
     });
     return { x0, y0, w, h, cols };
   }
@@ -318,6 +320,19 @@ export class ReelStage {
     const y0 = this.rowY(col, q), y1 = this.rowY(col, q + 1);
     const h = y1 - y0;
     if (h <= 0.5) return;
+    if (this.theme.drawTile) {
+      // full-cell design tile, foreshortened by the drum like the printed strip it represents
+      const tw = col.tileW, tx = col.x + (col.w - tw) / 2;
+      if (blur > 1) {
+        ctx.globalAlpha = alpha * 0.8;
+        this.theme.drawTile(ctx, sym, tx, y0 - blur / 2, tw, h + blur);
+        if (this.budget.glow) { ctx.globalAlpha = alpha * 0.2; this.theme.drawTile(ctx, sym, tx, y0 - blur, tw, h); }
+      } else {
+        ctx.globalAlpha = alpha;
+        this.theme.drawTile(ctx, sym, tx, y0, tw, h);
+      }
+      return;
+    }
     const sh = px * (h / col.cell);
     const ox = col.x + (col.w - px) / 2;
     const y = y0 + (h - sh) / 2;

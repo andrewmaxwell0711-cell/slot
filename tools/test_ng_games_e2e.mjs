@@ -21,6 +21,7 @@ if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
 const browser = await pw.chromium.launch(launch);
 let failed = 0;
 const check = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) failed++; };
+const fingerprints = {};
 for (const vp of VIEWPORTS) {
   const ctx = await browser.newContext({ ...vp, viewport: vp.viewport });
   await ctx.addInitScript(() => { localStorage.setItem("crystal-casino-age-ok-v1", "1"); localStorage.setItem("crystal-casino-tutorial-v1", JSON.stringify({ status: "skipped" })); });
@@ -69,10 +70,19 @@ for (const vp of VIEWPORTS) {
       const rect = e => { const r = e.getBoundingClientRect(); return { left:r.left, right:r.right, top:r.top, bottom:r.bottom }; };
       return { controls:rect(controls), children:Array.from(controls.children).filter(e=>e.getClientRects().length).map(rect), border:getComputedStyle(cabinet).borderTopStyle, radius:getComputedStyle(cabinet).borderTopLeftRadius };
     });
-    const expected = {lucky777:["double","24px"],pharaohfortune:["ridge","8px"],crystalcrown:["solid","28px"],underworld:["solid","8px"],reactorx:["dashed","4px"]}[gid];
-    check(layout.border === expected[0] && layout.radius === expected[1], `${vp.name}/${gid}: distinct cabinet trim`);
+    // V71: each cabinet is its own layered design artwork (environment, cabinet, symbol tiles), not CSS trim.
+    const design = await page.waitForSelector(`#ng-stage[data-game="${gid}"][data-design="ready"]`, { timeout: 8000 }).then(() => true, () => false);
+    check(design, `${vp.name}/${gid}: game's own cabinet artwork loaded`);
+    const shot = await page.evaluate(() => { const c = document.querySelector("#ng-stage .ng-canvas"); const t = document.createElement("canvas"); t.width = 8; t.height = 8; t.getContext("2d").drawImage(c, 0, 0, 8, 8); return Array.from(t.getContext("2d").getImageData(0, 0, 8, 8).data); });
+    fingerprints[vp.name] = fingerprints[vp.name] || {};
+    for (const [other, fp] of Object.entries(fingerprints[vp.name])) {
+      const diff = fp.reduce((s, v, k) => s + Math.abs(v - shot[k]), 0) / fp.length;
+      check(diff > 12, `${vp.name}/${gid}: cabinet differs from ${other} (mean pixel difference ${diff.toFixed(1)})`);
+    }
+    fingerprints[vp.name][gid] = shot;
     check(layout.children.every(r=>r.left >= layout.controls.left-2 && r.right <= layout.controls.right+2), `${vp.name}/${gid}: HUD children fit controls`);
-    if (vp.name === "compact") check(layout.children.every((a,i,all)=>all.every((b,j)=>i===j || a.bottom<=b.top+1 || b.bottom<=a.top+1)), `${vp.name}/${gid}: compact HUD rows do not overlap`);
+    // V71: the design consoles place meters side by side, so check that no two controls' boxes intersect.
+    if (vp.name === "compact") check(layout.children.every((a,i,all)=>all.every((b,j)=>i===j || a.bottom<=b.top+1 || b.bottom<=a.top+1 || a.right<=b.left+1 || b.right<=a.left+1)), `${vp.name}/${gid}: compact HUD controls do not overlap`);
     const outcomes = [];
     for (let i = 0; i < 4; i++) {
       await page.click(`#ng-stage .ng-spin`);

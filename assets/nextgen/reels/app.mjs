@@ -5,6 +5,7 @@ import { ReelStage } from "./engine.mjs";
 import { SCENES, clearScenes } from "./scenes.mjs";
 import { SYMBOL_IDS, preloadPremiumArt } from "./art.mjs";
 import { createGameAudio } from "./audio.mjs";
+import { DESIGNS, designAspect, designTheme, loadDesign } from "./design.mjs";
 
 export const GAMES = {
   lucky777: { title: "Lucky 777 Classic", short: "Lucky 777", reels: 3, rows: 3, aspect: "4 / 4.2", tagline: "Three mechanical reels · 5 lines · cherries pay from the left" },
@@ -92,11 +93,12 @@ function paytableHtml(gid) {
 const ratio = (a) => { const [w, h] = a.split("/").map(Number); return (w / h).toFixed(4); };
 
 function render(gid) {
-  const g = GAMES[gid];
+  const g = { ...GAMES[gid] };
+  if (DESIGNS[gid]) g.aspect = designAspect(gid); // V71: the cabinet takes the design's proportions
   const stage = document.getElementById("ng-stage");
   stage.dataset.game = gid;
   stage.innerHTML = `
-    <div class="ng-shell ng-${gid}">
+    <div class="ng-shell ng-${gid}${DESIGNS[gid] ? " ng-design" : ""}">
       <header class="ng-head">
         <button type="button" class="ng-btn ng-back" data-act="back" aria-label="Back to the games lobby">‹ Lobby</button>
         <h2 class="ng-title">${g.title}</h2>
@@ -108,16 +110,19 @@ function render(gid) {
         <div class="ng-overlay" hidden></div>
       </div>
       <p class="ng-result" aria-live="polite" data-bind="result">${g.tagline}</p>
-      <details class="ng-result-details"><summary>Last settled spin details</summary><div data-bind="details">No settled spin yet.</div></details>
       <div class="ng-controls">
-        <div class="ng-stake" role="group" aria-label="Stake">
-          <button type="button" class="ng-btn" data-act="less" aria-label="Lower stake">−</button>
-          <output data-bind="stake" aria-live="polite"></output>
-          <button type="button" class="ng-btn" data-act="more" aria-label="Raise stake">+</button>
+        <div class="ng-meter ng-bet"><span id="ng-bet-l">Bet</span>
+          <div class="ng-stake" role="group" aria-labelledby="ng-bet-l">
+            <button type="button" class="ng-step" data-act="less" aria-label="Lower stake">−</button>
+            <output data-bind="stake" aria-live="polite"></output>
+            <button type="button" class="ng-step" data-act="more" aria-label="Raise stake">+</button>
+          </div>
         </div>
+        <div class="ng-meter ng-balance"><span>Coins</span><strong data-bind="coins">—</strong></div>
+        <div class="ng-meter ng-return"><span>Return</span><strong data-bind="return">0</strong></div>
         <button type="button" class="ng-spin" data-act="spin" aria-keyshortcuts="Space">SPIN</button>
-        <div class="ng-balance"><span>Balance</span><strong data-bind="coins">—</strong></div>
       </div>
+      <details class="ng-result-details"><summary>Last settled spin details</summary><div data-bind="details">No settled spin yet.</div></details>
       <p class="ng-note">Virtual coins only · no cash value · 18+ · results decided by the server</p>
       <dialog class="ng-dialog" aria-label="${g.title} paytable"><div class="ng-dialog-body"></div><form method="dialog"><button class="ng-btn">Close</button></form></dialog>
     </div>`;
@@ -233,6 +238,7 @@ async function spin(ctx) {
   if (CC() && CC().applySnapshot) CC().applySnapshot(res);
   if (window.CrystalShell && window.CrystalShell.refreshHud) window.CrystalShell.refreshHud(res);
   setText(root, "coins", fmt(res.coins ?? (CC() && CC().coins)));
+  setText(root, "return", fmt(result.payout));
   if (typeof result.crown_progressive === "number") setText(root, "jackpot", fmt(result.crown_progressive));
   const r = root.querySelector('[data-bind="result"]');
   r.textContent = d.text + (result.replayed ? " (recovered after a connection drop)" : "");
@@ -272,8 +278,9 @@ export function open(gid) {
   const audio = createGameAudio(gid);
   const r = rules(gid);
   const symbols = SYMBOL_IDS[gid];
+  const theme = DESIGNS[gid] ? designTheme(gid, SCENES[gid]) : SCENES[gid];
   const stage = new ReelStage(canvas, {
-    game: gid, theme: SCENES[gid], symbols, reels: g.reels, rows: g.rows, variable: !!g.variable,
+    game: gid, theme, symbols, reels: g.reels, rows: g.rows, variable: !!g.variable,
     heights: g.variable ? [4, 5, 6, 6, 5, 4] : null,
     quality: quality(), reduced: reducedMotion(),
     onReelStop: (i) => audio.reelStop(i),
@@ -284,6 +291,11 @@ export function open(gid) {
   const ctx = { gid, root, stage, audio, lines: (r && r.lines) || null, stake: list[Math.min(3, list.length - 1)], busy: false, timers: [] };
   current = ctx;
   root.dataset.artwork = "loading";
+  if (DESIGNS[gid]) loadDesign(gid).then((ok) => {
+    if (current !== ctx) return;
+    root.dataset.design = ok ? "ready" : "fallback";
+    stage.wake();
+  });
   preloadPremiumArt(gid).then(loaded => {
     // A completed load may belong to a game the player has already left.
     if (current !== ctx) return;
