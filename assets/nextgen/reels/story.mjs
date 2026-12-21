@@ -15,9 +15,13 @@ const SEEN_KEY = "uw-story-seen";
 const MUTE_KEY = "uw-story-muted";
 
 export const CLIPS = {
-  // The owner's 21 s Boss clip carries its own spoken lines. Captions are added once the exact words are
-  // confirmed; none are guessed.
-  boss: { video: "boss.mp4", poster: "boss-poster.webp", label: "The Boss speaks to you from behind his desk in a dark office", cues: [] },
+  // The owner's Boss clip with its own voice, cut at 18.0 s, before the line starts to repeat. Cue times
+  // follow the measured speech in the clip; the words are the owner's script.
+  boss: { video: "boss.mp4", poster: "boss-poster.webp", label: "The Boss speaks to you from behind his desk in a dark office",
+    cues: [[0.9, 2.7, "The Boss", "Welcome to my city."], [2.8, 5.2, "The Boss", "I hear you're looking for an opportunity."],
+      [5.3, 9.4, "The Boss", "There are secrets buried in these streets, and everyone has a price."],
+      [9.8, 11.9, "The Boss", "Tonight, you've got three choices."], [11.95, 16.1, "The Boss", "The club, the vault, or the streets."],
+      [16.3, 18.1, "The Boss", "Make your move."]] },
   stage: { video: "stage.mp4", poster: "stage-poster.webp", label: "The singer performs on the club stage", cues: [] },
   club: { video: "club.mp4", poster: "club-poster.webp", label: "The singer leans in at the bar",
     cues: [[4.5, 10.5, "The singer", "Perhaps we can help each other."]] },

@@ -51,7 +51,10 @@ const skip = (page) => page.click('.uw-story [data-uw="skip"]');
   check((await state(page)).scene === "boss", "the introduction is the Boss scene");
   api.length = 0; // from here on, nothing the story does may reach the server
   const boss = await clipPlays(page, "boss");
-  check(boss.dur > 20 && boss.dur < 22, `Boss clip is the owner's 21 s clip (${(boss.dur || 0).toFixed(2)} s)`);
+  check(boss.dur > 17.8 && boss.dur < 18.3, `Boss clip is the owner's clip cut before the repeat (${(boss.dur || 0).toFixed(2)} s)`);
+  await page.waitForFunction(() => document.querySelector(".uw-video").currentTime > 3.2, null, { timeout: 10000 }).catch(() => {});
+  const bossCap = await page.$eval(".uw-cap", (e) => (e.hidden ? "" : e.textContent));
+  check(/looking for an opportunity/.test(bossCap), `the Boss's spoken line is captioned (${bossCap.trim()})`);
   await page.waitForTimeout(400);
   const audible = await page.$eval(".uw-video", (v) => v.webkitAudioDecodedByteCount);
   check(audible > 0, `Boss clip decodes its own audio (${audible} bytes)`);

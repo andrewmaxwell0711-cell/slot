@@ -111,3 +111,5 @@ Next (Claude owns): Underworld story mode (Boss / Club / Vault / Getaway clips s
 - Not yet: captions for the Boss's spoken lines (need the exact words; none guessed). Real-time 3D scenes are not built: the story is the owner's video clips plus layered 2D artwork.
 - Local: node 28/28, underworld story ok, next-gen e2e (underworld spins settle with the story closed), a11y ok.
 Next (Claude): trailer (task in progress), Boss captions once the words are confirmed.
+
+2026-12-21 (Claude) Boss clip cut at 18.0 s (the clip starts repeating its dialogue at 18.1 s; owner asked to cut once the line is finished) with a 0.35 s fade after "Make your move." Captions added from the owner's script, timed to the measured speech (1.1-2.1, 3.0-4.6, 5.5-8.7, 10.0-11.5, 12.1-15.1, 16.5-17.6 s). Story test now checks the 18 s length and a Boss caption. Local: underworld story ok, node budget tests pass.
