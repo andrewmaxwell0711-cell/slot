@@ -366,8 +366,8 @@ export function open(gid) {
         if (ctx.ambience) audio.startAmbience();
       },
     });
-    // First visit: the Boss's introduction opens the story (skippable; with reduced motion it waits for Play).
-    if (!seenChapters().has("boss")) ctx.timers.push(setTimeout(() => { if (current === ctx && !ctx.busy) ctx.story.play("boss"); }, 600));
+    // First visit: the trailer, then the Boss's introduction (both skippable; with reduced motion nothing autoplays).
+    if (!seenChapters().has("trailer")) ctx.timers.push(setTimeout(() => { if (current === ctx && !ctx.busy) ctx.story.play("trailer"); }, 600));
   }
   return true;
 }

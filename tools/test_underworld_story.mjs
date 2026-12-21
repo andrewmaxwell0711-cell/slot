@@ -47,9 +47,17 @@ const skip = (page) => page.click('.uw-story [data-uw="skip"]');
   const { ctx, page, errors, api } = await setup();
   await page.evaluate(() => { location.hash = "#/underworld"; });
   await page.waitForSelector('#ng-stage[data-game="underworld"] .ng-canvas', { timeout: 8000 });
-  check(await waitState(page, "playing"), "first visit opens the Boss introduction");
-  check((await state(page)).scene === "boss", "the introduction is the Boss scene");
+  check(await waitState(page, "playing"), "first visit opens the story");
+  check((await state(page)).scene === "trailer", "the introduction starts with the trailer");
   api.length = 0; // from here on, nothing the story does may reach the server
+  const tr = await clipPlays(page, "trailer");
+  check(tr.dur > 59.5 && tr.dur < 60.5, `trailer is 60 s (${(tr.dur || 0).toFixed(2)} s, ${tr.w}x${tr.h})`);
+  await page.waitForFunction(() => document.querySelector(".uw-video").currentTime > 5.6, null, { timeout: 12000 }).catch(() => {});
+  const trSr = await page.$eval(".uw-sr", (e) => e.textContent), trCap = await page.$eval(".uw-cap", (e) => e.hidden);
+  check(/Welcome to my city/.test(trSr) && trCap, `trailer: burned-in line reaches screen readers without a second caption (${trSr})`);
+  await page.screenshot({ path: `${out}/trailer.png` });
+  await skip(page);
+  check(await waitState(page, "playing") && (await state(page)).scene === "boss", "skipping the trailer goes straight to the Boss");
   const boss = await clipPlays(page, "boss");
   check(boss.dur > 17.8 && boss.dur < 18.3, `Boss clip is the owner's clip cut before the repeat (${(boss.dur || 0).toFixed(2)} s)`);
   await page.waitForFunction(() => document.querySelector(".uw-video").currentTime > 3.2, null, { timeout: 10000 }).catch(() => {});
@@ -124,7 +132,7 @@ const skip = (page) => page.click('.uw-story [data-uw="skip"]');
   await page.click('[data-uw-go="exit"]');
   check((await state(page)).hidden, "Return to the slots closes the story");
   const seen = await page.$$eval(".ng-story-strip .ng-chapter", (els) => els.map((e) => `${e.dataset.scene}:${e.dataset.seen || 0}`));
-  check(seen.join(",") === "boss:1,club:1,vault:1,getaway:1", `chapter strip marks chapters seen (${seen.join(",")})`);
+  check(seen.join(",") === "trailer:1,boss:1,club:1,vault:1,getaway:1", `chapter strip marks chapters seen (${seen.join(",")})`);
   // Escape closes and returns focus to the chapter that opened it.
   await page.focus('.ng-chapter[data-scene="getaway"]');
   await page.keyboard.press("Enter");
@@ -143,8 +151,8 @@ const skip = (page) => page.click('.uw-story [data-uw="skip"]');
 // added to its result only (presentation test); the balance shown must still equal the server's balance.
 {
   const { ctx, page, errors } = await setup();
-  await page.addInitScript(() => localStorage.setItem("uw-story-seen", JSON.stringify(["boss"])));
-  await page.evaluate(() => localStorage.setItem("uw-story-seen", JSON.stringify(["boss"])));
+  await page.addInitScript(() => localStorage.setItem("uw-story-seen", JSON.stringify(["trailer", "boss"])));
+  await page.evaluate(() => localStorage.setItem("uw-story-seen", JSON.stringify(["trailer", "boss"])));
   const VAULT = { mult: 15, table: [4, 8, 15, 40, 80] };
   let served = null;
   await page.route("**/api/side/underworld", async (route) => {
@@ -158,7 +166,7 @@ const skip = (page) => page.click('.uw-story [data-uw="skip"]');
   await page.evaluate(() => { location.hash = "#/underworld"; });
   await page.waitForSelector('#ng-stage[data-game="underworld"][data-design="ready"]', { timeout: 8000 });
   await page.waitForTimeout(1800);
-  check((await state(page)).hidden, "no introduction once the Boss scene was seen");
+  check((await state(page)).hidden, "no introduction once the trailer was seen");
   await page.click("#ng-stage .ng-spin");
   check(await waitState(page, "playing", 20000) && (await state(page)).clip === "vault", "vault bonus opens with the vault clip");
   await clipPlays(page, "vault");
@@ -215,6 +223,12 @@ for (const vp of [{ name: "compact", viewport: { width: 360, height: 740 } }, { 
   const { ctx, page } = await setup({ viewport: vp.viewport });
   await page.evaluate(() => { location.hash = "#/underworld"; });
   await waitState(page, "playing");
+  await skip(page); // trailer -> Boss
+  await page.waitForFunction(() => { const e = document.querySelector(".uw-story"), v = document.querySelector(".uw-video"); return e.dataset.scene === "boss" && e.dataset.state === "playing" && e.dataset.clip === "boss" && v.currentTime > 0.3; }, null, { timeout: 10000 }).catch(() => {});
+  // During playback the header carries Mute, Replay, Skip and Close: all of them must stay on screen.
+  const bar = await page.$$eval(".uw-bar button:not([hidden])", (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { ok: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.height >= 44, t: e.textContent.trim() }; }));
+  check(bar.length === 4 && bar.every((b) => b.ok), `${vp.name}: playback controls fit (${bar.filter((b) => !b.ok).map((b) => b.t).join(", ") || "all"})`);
+  await page.screenshot({ path: `${out}/layout-${vp.name}-playing.png` });
   await skip(page); await waitState(page, "choices");
   const fit = await page.$$eval(".uw-story button:not([hidden])", (els) => els.filter((e) => e.offsetParent).map((e) => { const r = e.getBoundingClientRect(); return { ok: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 && r.height >= 44, t: e.textContent.trim() }; }));
   check(fit.length >= 7 && fit.every((f) => f.ok), `${vp.name}: every story control is on screen and at least 44 px tall (${fit.filter((f) => !f.ok).map((f) => f.t).join(", ") || "all"})`);

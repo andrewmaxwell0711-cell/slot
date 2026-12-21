@@ -42,8 +42,9 @@ test("asset budgets: no shipped file over 1 MB, all assets under 24 MB", () => {
 });
 
 // V71: the owner's story clips (Underworld Empire). Explicit, separate budget so they cannot grow unnoticed:
-// H.264 MP4 only (plays in every Android WebView), at most 8 MB per clip and 22 MB in all.
-test("media budget: story clips are MP4, each under 8 MB, all under 22 MB", () => {
+// H.264 MP4 only (plays in every Android WebView), at most 8 MB per clip and 26 MB in all.
+// (22 -> 26 MB for the 60 s in-app trailer, 4.8 MB at 540x960; the full-quality trailer masters are not shipped.)
+test("media budget: story clips are MP4, each under 8 MB, all under 26 MB", () => {
   const dir = path.join(ROOT, "assets", "media");
   if (!fs.existsSync(dir)) return;
   const files = walk(dir);
@@ -52,7 +53,7 @@ test("media budget: story clips are MP4, each under 8 MB, all under 22 MB", () =
   const over = videos.filter((f) => fs.statSync(f).size > 8 * 1024 * 1024).map((f) => path.relative(ROOT, f));
   assert.deepEqual(over, []);
   const total = files.reduce((n, f) => n + fs.statSync(f).size, 0);
-  assert.ok(total < 22 * 1024 * 1024, `media total ${(total / 1048576).toFixed(1)} MB`);
+  assert.ok(total < 26 * 1024 * 1024, `media total ${(total / 1048576).toFixed(1)} MB`);
 });
 
 test("images ship as compressed formats", () => {

@@ -22,6 +22,13 @@ export const CLIPS = {
       [5.3, 9.4, "The Boss", "There are secrets buried in these streets, and everyone has a price."],
       [9.8, 11.9, "The Boss", "Tonight, you've got three choices."], [11.95, 16.1, "The Boss", "The club, the vault, or the streets."],
       [16.3, 18.1, "The Boss", "Make your move."]] },
+  // The 60 s trailer (tools/underworld_trailer.py): subtitles are burned into the picture, so the cues only feed
+  // the screen-reader live region and the reduced-motion transcript.
+  trailer: { video: "trailer.mp4", poster: "trailer-poster.webp", burned: true,
+    label: "Underworld Empire trailer: the city, the Boss, the club singer, real reel spins, the vault and the getaway",
+    cues: [[5.3, 6.75, "The Boss", "Welcome to my city."], [6.9, 9.05, "The Boss", "Tonight, you've got three choices."],
+      [9.05, 12.35, "The Boss", "The club, the vault, or the streets."], [13.35, 14.75, "The Boss", "Make your move."],
+      [20.4, 24.7, "The singer", "Perhaps we can help each other."], [55.5, 60, "Title", "Underworld Empire. Every choice tells a story. Crystal Casino."]] },
   stage: { video: "stage.mp4", poster: "stage-poster.webp", label: "The singer performs on the club stage", cues: [] },
   club: { video: "club.mp4", poster: "club-poster.webp", label: "The singer leans in at the bar",
     cues: [[4.5, 10.5, "The singer", "Perhaps we can help each other."]] },
@@ -31,6 +38,8 @@ export const CLIPS = {
 
 const EXIT = { to: "exit", label: "Return to the slots" };
 export const SCENES = {
+  // First visit: the trailer, then straight into the Boss's introduction (Skip jumps to the Boss).
+  trailer: { title: "Underworld Empire", clips: ["trailer"], next: "boss" },
   boss: { title: "The Boss's Office", clips: ["boss"], prompt: "The Boss waits for your answer.",
     choices: [{ to: "club", label: "Visit the Underground Club" }, { to: "vault", label: "Explore the Vault" }, { to: "getaway", label: "Take a drive through the city" }, EXIT] },
   club: { title: "The Underground Club", clips: ["stage", "club"], prompt: "She steps down from the stage and finds your table.",
@@ -51,7 +60,7 @@ export const SCENES = {
   getaway: { title: "The Getaway", clips: ["getaway"], prompt: "The city falls away in the mirror.",
     choices: [{ to: "boss", label: "Return to the Boss" }, { to: "club", label: "Visit the Underground Club" }, EXIT] },
 };
-export const CHAPTERS = [["boss", "The Boss"], ["club", "The Club"], ["vault", "The Vault"], ["getaway", "The Getaway"]];
+export const CHAPTERS = [["trailer", "Trailer"], ["boss", "The Boss"], ["club", "The Club"], ["vault", "The Vault"], ["getaway", "The Getaway"]];
 
 // Deposit boxes, cut from the owner's vault artwork: percent of the 720x900 backdrop, lid hinge as percent of the box.
 const BOXES = [
@@ -171,6 +180,7 @@ export function createStory(opts = {}) {
     if (!cue) { cap.hidden = true; cap.dataset.cue = ""; return; }
     if (cap.dataset.cue === cue[3]) return;
     cap.dataset.cue = cue[3];
+    if (c.burned) { cap.hidden = true; sr.textContent = `${cue[2]}: ${cue[3]}`; return; }
     cap.querySelector("b").textContent = cue[2];
     cap.querySelector("span").textContent = `“${cue[3]}”`;
     cap.hidden = false;
@@ -291,6 +301,7 @@ export function createStory(opts = {}) {
       await showLines(sc, my);
       if (my !== run) return;
     }
+    if (sc.next) { play(sc.next); return; }
     if (sc.sealed) vaultStage({ sealed: true });
     showChoices(sc);
   }
