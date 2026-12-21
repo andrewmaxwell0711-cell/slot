@@ -126,8 +126,19 @@ class TableReplay(unittest.TestCase):
         redeal = self.client.post("/api/side/blackjack", json={"action": "deal", "bet": 1000, "play_id": "bj-deal"}).get_json()
         self.assertTrue(redeal["result"].get("replayed"))
         self.assertEqual(self.coins(), mid)
-        self.assertLessEqual(mid, before)
-        if not deal["result"].get("done"):
+        # Exact: the stake is taken once, plus whatever the deal settled (a natural blackjack pays at once).
+        self.assertEqual(mid, before - 1000 + (deal["result"].get("payout") or 0))
+        state = deal["result"]
+        if not state.get("done") and "no_insurance" in state.get("can", []):
+            # Dealer shows an Ace: the insurance decision comes first, and it replays like any other action.
+            ins = self.client.post("/api/side/blackjack", json={"action": "no_insurance", "play_id": "bj-ins"}).get_json()
+            after_ins = self.coins()
+            reins = self.client.post("/api/side/blackjack", json={"action": "no_insurance", "play_id": "bj-ins"}).get_json()
+            self.assertTrue(reins["result"].get("replayed"))
+            self.assertEqual(self.coins(), after_ins)
+            state = ins["result"]
+        if not state.get("done"):
+            self.assertIn("stand", state.get("can", []))
             stand = self.client.post("/api/side/blackjack", json={"action": "stand", "play_id": "bj-stand"}).get_json()
             end = self.coins()
             restand = self.client.post("/api/side/blackjack", json={"action": "stand", "play_id": "bj-stand"}).get_json()
