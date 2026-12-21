@@ -47,7 +47,7 @@ html.view-clubs #clubs-page {
 .club-emblem { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,.4)); }
 .club-identity h3 { margin: 0; font-size: 1.25rem; }
 .club-meta { margin: .15rem 0 0; color: #d7c8ef; font-size: .85rem; }
-.club-legal, .clubs-page .hint { color: #c9b8e0; font-size: .82rem; line-height: 1.45; }
+.club-legal, .clubs-page .hint { color: #c9b8e0; font-size: .82rem; line-height: 1.45; overflow-wrap: anywhere; word-wrap: break-word; }
 .club-progress { margin: .4rem 0 .8rem; }
 .club-progress-track {
   position: relative;
@@ -123,6 +123,13 @@ html.view-clubs #clubs-page {
 }
 .club-open-list img, .club-members img, .club-board img { width: 36px; height: 36px; object-fit: contain; }
 .club-open-list button { justify-self: end; }
+.club-open-list li > div:only-child,
+.club-members li > div:only-child,
+.club-board li > div:only-child {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .invite-code {
   font-family: ui-monospace, monospace;
   letter-spacing: .14em;
@@ -163,6 +170,15 @@ html.reduce-effects .club-tier.is-reached {
 }
 @media (prefers-reduced-motion: reduce) {
   .club-progress-fill, .club-tier.is-reached { transition: none !important; box-shadow: none !important; }
+}
+@media (max-width: 800px) {
+  .clubs-page,
+  #clubs-page,
+  body.view-clubs #clubs-page,
+  html.view-clubs #clubs-page { padding-bottom: calc(var(--nav-h, 64px) + 2.4rem); }
+  .clubs-page .btn,
+  #btn-club-create,
+  .clubs-actions { scroll-margin-bottom: calc(var(--nav-h, 64px) + 12px); }
 }
 @media (max-width: 390px) {
   .clubs-page { padding: 0 .7rem calc(var(--nav-h, 64px) + 1.2rem); }

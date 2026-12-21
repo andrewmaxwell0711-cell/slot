@@ -2095,8 +2095,7 @@ img, svg, video { max-width: 100%; }
   .hero h3 { font-size: 1.45rem; }
 }
 @media (max-width: 380px) {
-  .hud-shop-btn { font-size: 0; padding: .42rem .6rem; }
-  .hud-shop-btn::after { content: "Shop"; font-size: .75rem; }
+  .hud-shop-btn { font-size: .64rem; padding: .38rem .46rem; white-space: nowrap; }
 }
 
 /* Recover vertical space on game screens so the console sits above the nav */

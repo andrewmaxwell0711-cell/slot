@@ -1,0 +1,424 @@
+/* Crystal Casino V26 visual polish.
+   Presentation only: no RNG, balances, or outcomes. Loads after Crystal Customs skins so
+   equipped cabinet / felt colours still win. Chrome 83 WebView: no :has(), no inset
+   shorthand, no color-mix required. Motion is transform/opacity; reduced-motion and Low
+   graphics disable sweeps, particles, and looping sheen. */
+
+/* ----- HUD: glass / metallic framing, sharper badge contrast ----- */
+.top-bar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 42%),
+    linear-gradient(180deg, rgba(28, 24, 18, .96), rgba(8, 9, 11, .94));
+  border-bottom: 1px solid rgba(232, 201, 122, .55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 184, .18),
+    0 10px 28px rgba(0, 0, 0, .42);
+}
+.hud-coins, .hdr-chip.hud-coins {
+  background:
+    linear-gradient(180deg, rgba(255, 240, 184, .12), transparent 46%),
+    linear-gradient(180deg, rgba(42, 34, 18, .95), rgba(12, 10, 8, .96));
+  border-color: rgba(232, 201, 122, .55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 4px 12px rgba(0, 0, 0, .4);
+}
+.hud-shop-btn {
+  white-space: nowrap;
+  overflow: visible;
+  max-width: none;
+  letter-spacing: .01em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .45),
+    inset 0 -2px 0 rgba(90, 50, 0, .35),
+    0 4px 0 rgba(90, 50, 0, .45),
+    0 8px 16px rgba(0, 0, 0, .35);
+}
+.demo-badge {
+  color: #fff4c8;
+  border-color: rgba(255, 220, 140, .7);
+  background: rgba(0, 0, 0, .28);
+}
+.bottom-nav {
+  background:
+    linear-gradient(180deg, rgba(255, 240, 184, .05), transparent 40%),
+    linear-gradient(180deg, rgba(22, 20, 16, .97), rgba(8, 9, 11, .99));
+  border-top-color: rgba(232, 201, 122, .5);
+  box-shadow: 0 -10px 24px rgba(0, 0, 0, .45);
+}
+
+/* Keep translated shop labels readable on narrow phones (never swap in English "Shop"). */
+@media (max-width: 420px) {
+  .hud-shop-btn,
+  .top-bar .hud-shop-btn {
+    font-size: .64rem !important;
+    padding: .38rem .48rem;
+    max-width: none;
+    min-width: 0;
+  }
+  .hud-shop-btn::after,
+  .top-bar .hud-shop-btn::after { content: none !important; }
+}
+@media (max-width: 360px) {
+  .hud-shop-btn,
+  .top-bar .hud-shop-btn { font-size: .6rem !important; padding: .36rem .4rem; }
+  .hud-shop-btn::after,
+  .top-bar .hud-shop-btn::after { content: none !important; }
+}
+
+/* Wide desktop: keep the header row optically centred with the floor. */
+@media (min-width: 1280px) {
+  .top-bar {
+    padding-left: 1.6rem;
+    padding-right: 1.6rem;
+    align-items: center;
+  }
+  .header-actions { align-items: center; margin-left: auto; }
+  .brand { align-items: center; }
+}
+
+/* ----- Lobby: metallic tile frames, sharper titles, atmospheric depth ----- */
+.lobby-head h2,
+.home-title {
+  letter-spacing: .08em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .55), 0 0 18px rgba(243, 196, 65, .18);
+}
+.lobby-tile, .feature-tile, .lobby-card.lobby-tile {
+  border: 2px solid rgba(243, 196, 65, .78);
+  background:
+    linear-gradient(180deg, rgba(255, 240, 184, .12), transparent 32%),
+    linear-gradient(180deg, rgba(42, 32, 16, .97), rgba(10, 9, 8, .98));
+  box-shadow:
+    0 16px 34px rgba(0, 0, 0, .52),
+    0 0 0 1px rgba(255, 220, 140, .28),
+    inset 0 1px 0 rgba(255, 255, 255, .16),
+    inset 0 0 0 1px rgba(90, 60, 10, .35);
+}
+@media (max-width: 800px) {
+  .lobby-head { align-items: flex-start; }
+  .lobby-head h2 { font-size: 1.28rem; line-height: 1.15; }
+}
+.lobby-tile:hover, .feature-tile:hover {
+  box-shadow:
+    0 18px 36px rgba(0, 0, 0, .52),
+    0 0 22px rgba(243, 196, 65, .28),
+    0 0 0 1px #f3c441,
+    inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+.tile-copy h3 {
+  color: #fff6d2;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .65);
+}
+.tile-copy p { color: #e4d3a4; }
+.ribbon {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.crystal-lobby-v15,
+.crystal-lobby-v9 {
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, .45),
+    inset 0 0 0 1px rgba(255, 230, 160, .18);
+}
+
+/* Lobby <-> game transitions: short fade, skipped when motion is reduced. */
+@media (prefers-reduced-motion: no-preference) {
+  body.fx-view-in .lobby,
+  body.fx-view-in .home,
+  body.fx-view-in .game-stage,
+  body.fx-view-in .cabinet-wrap {
+    animation-duration: .38s;
+    animation-timing-function: cubic-bezier(.2, .8, .2, 1);
+  }
+}
+
+/* ----- Crystal Slots: glass reel window, bezel depth, gem specular (no idle filters) ----- */
+.reels-frame, .mw-frame {
+  position: relative;
+  box-shadow:
+    0 0 0 3px #21170e,
+    0 0 0 5px #c9a15c,
+    0 14px 32px rgba(0, 0, 0, .55),
+    inset 0 1px 0 rgba(255, 255, 255, .35),
+    inset 0 -10px 18px rgba(0, 0, 0, .35);
+}
+.reels-frame::before, .mw-frame::before {
+  content: "";
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  pointer-events: none;
+  z-index: 3;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 18%),
+    linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, .12) 50%, transparent 64%);
+  mix-blend-mode: screen;
+  opacity: .7;
+}
+.reels-frame .reel, .mw-frame .mw-reel, .mw-frame .mw-topslot {
+  box-shadow:
+    inset 0 0 0 1px rgba(201, 161, 92, .45),
+    inset 0 10px 18px rgba(0, 0, 0, .55),
+    inset 0 -10px 16px rgba(0, 0, 0, .45);
+}
+/* Specular pip on high symbols — overlay only, so ruby/jade/sapphire hue-rotate skins stay intact. */
+.symbol.hi::after {
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, .8));
+}
+.symbol.win::before, .mw-cell.win::before {
+  border-width: 3px;
+  box-shadow:
+    0 0 18px var(--lc, #ffe07a),
+    0 0 32px rgba(255, 230, 150, .45),
+    inset 0 0 16px var(--lc, #ffe07a);
+}
+.line-badge.win {
+  box-shadow: 0 0 12px currentColor, 0 0 0 1px #fff, 0 0 18px rgba(255, 230, 150, .7);
+}
+.reel.anticipate, .mw-reel.anticipate {
+  box-shadow:
+    inset 0 0 0 3px #fff36b,
+    0 0 28px #fff36b,
+    0 0 48px rgba(255, 180, 80, .55);
+}
+.reel-strip.land, .mw-strip.land {
+  animation-timing-function: cubic-bezier(.18, 1.15, .32, 1);
+}
+.win-strip {
+  background:
+    linear-gradient(180deg, rgba(255, 240, 184, .08), transparent),
+    rgba(0, 0, 0, .5);
+  border-color: rgba(255, 220, 140, .5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+
+/* Classic cabinet extra rim. Equipped Customs skins keep their own colours. */
+html:not([data-cabinet-skin]) .cabinet,
+html[data-cabinet-skin="classic"] .cabinet {
+  box-shadow:
+    0 0 0 2px #5a3a00,
+    0 0 0 4px rgba(243, 196, 65, .35),
+    0 0 42px rgba(255, 190, 70, .5),
+    0 0 110px rgba(170, 80, 255, .4),
+    0 28px 70px rgba(0, 0, 0, .58);
+}
+
+/* Win light-sweep + spark host (class added by polish.js only after a paying win). */
+.v26-win-host { position: relative; }
+.v26-win-sweep {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  pointer-events: none;
+  z-index: 6;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.v26-win-sweep::before {
+  content: "";
+  position: absolute;
+  top: -20%; bottom: -20%;
+  left: -40%;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(255, 248, 210, .55), transparent);
+  transform: skewX(-18deg);
+  animation: v26-sweep .9s cubic-bezier(.2, .7, .2, 1) both;
+}
+@keyframes v26-sweep {
+  from { transform: skewX(-18deg) translateX(0); opacity: 0; }
+  18% { opacity: 1; }
+  to { transform: skewX(-18deg) translateX(340%); opacity: 0; }
+}
+.v26-spark {
+  position: absolute;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #fff 0 30%, #ffe08a 55%, transparent 72%);
+  animation: v26-spark .85s ease-out both;
+}
+@keyframes v26-spark {
+  from { transform: translate3d(0, 0, 0) scale(.4); opacity: 1; }
+  to { transform: translate3d(var(--dx, 0), var(--dy, -28px), 0) scale(1.1); opacity: 0; }
+}
+
+/* ----- Tables: felt weave, vignette, chip / card / tile depth ----- */
+html:not([data-table-felt]) .game-stage .felt-table:not(.rl-v6),
+html[data-table-felt="felt_classic"] .game-stage .felt-table:not(.rl-v6),
+html:not([data-table-felt]) .bj-table,
+html[data-table-felt="felt_classic"] .bj-table,
+html:not([data-table-felt]) .bac-table,
+html[data-table-felt="felt_classic"] .bac-table,
+html:not([data-table-felt]) .vp-table,
+html[data-table-felt="felt_classic"] .vp-table,
+html:not([data-table-felt]) .tcp-table,
+html[data-table-felt="felt_classic"] .tcp-table,
+html:not([data-table-felt]) .war-table,
+html[data-table-felt="felt_classic"] .war-table {
+  background-color: #07261c;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .018) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .1) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at 50% 0%, rgba(120, 210, 140, .2), transparent 52%),
+    radial-gradient(ellipse at 50% 120%, rgba(0, 0, 0, .45), transparent 55%),
+    linear-gradient(180deg, #0f4632 0%, #0a2e22 42%, #061810 100%);
+  box-shadow:
+    inset 0 0 0 7px #0a2a1c,
+    inset 0 0 0 8px rgba(212, 175, 55, .35),
+    inset 0 30px 50px rgba(255, 255, 255, .04),
+    inset 0 -40px 70px rgba(0, 0, 0, .38),
+    0 22px 50px rgba(0, 0, 0, .5);
+}
+.rl-table.rl-v6 {
+  box-shadow:
+    inset 0 0 0 4px #0a0908,
+    inset 0 0 0 5px #806137,
+    inset 0 40px 70px rgba(255, 220, 140, .06),
+    inset 0 -50px 80px rgba(0, 0, 0, .4),
+    0 25px 70px rgba(0, 0, 0, .55);
+}
+.chip {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .45),
+    inset 0 -3px 0 rgba(0, 0, 0, .28),
+    0 3px 0 rgba(0, 0, 0, .35),
+    0 8px 14px rgba(0, 0, 0, .4);
+}
+.chip:hover { transform: translateY(-3px) scale(1.06); }
+.chip:active { transform: translateY(1px) scale(.98); }
+.chip.on {
+  box-shadow:
+    0 0 0 3px #f3c441,
+    0 0 16px rgba(243, 196, 65, .45),
+    inset 0 2px 0 rgba(255, 255, 255, .45),
+    0 8px 14px rgba(0, 0, 0, .4);
+}
+.pcard:not(.back) {
+  box-shadow:
+    0 1px 0 #fff,
+    0 3px 0 #d9d0c0,
+    0 10px 16px rgba(0, 0, 0, .4);
+}
+.bet-circle {
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, .35), 0 0 0 1px rgba(243, 196, 65, .2);
+}
+.game-stage .actions-row .btn,
+.game-stage .btn-gold {
+  transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
+}
+.game-stage .actions-row .btn:hover,
+.game-stage .btn-gold:hover { filter: brightness(1.08); }
+.game-stage .actions-row .btn:active,
+.game-stage .btn-gold:active { transform: translateY(1px); }
+
+/* Mines: crystal covers on unrevealed tiles. Safe / bomb states keep their result art. */
+.game-stage .mines-grid button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .12),
+    inset 0 -8px 14px rgba(0, 0, 0, .4),
+    0 6px 12px rgba(0, 0, 0, .35);
+  transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+.game-stage .mines-grid button:not(:disabled):hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+.game-stage .mines-grid button:not(:disabled):active { transform: scale(.96); }
+.game-stage .mines-grid button:not(.safe):not(.bomb)::before {
+  content: "";
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 46%; height: 52%;
+  margin: -26% 0 0 -23%;
+  -webkit-clip-path: polygon(50% 0, 100% 32%, 78% 100%, 22% 100%, 0 32%);
+  clip-path: polygon(50% 0, 100% 32%, 78% 100%, 22% 100%, 0 32%);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .9), transparent 38%),
+    linear-gradient(180deg, #e8fbff, #4aa7e0 46%, #163a66);
+  box-shadow: 0 0 10px rgba(99, 200, 255, .35);
+  pointer-events: none;
+}
+.game-stage .mines-grid button:not(.safe):not(.bomb)::after {
+  content: "";
+  position: absolute;
+  top: 18%; left: 22%;
+  width: 22%; height: 10%;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .55);
+  transform: rotate(-28deg);
+  pointer-events: none;
+}
+.game-stage .mines-grid button.safe,
+.game-stage .mines-grid button.bomb {
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, .35), 0 0 12px rgba(212, 175, 55, .2);
+}
+
+/* Result toast polish */
+.table-win-toast {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .45), 0 0 18px rgba(243, 196, 65, .25);
+}
+
+/* ----- Customs labels: let translated buy copy wrap instead of clipping ----- */
+.cc-btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.25;
+  padding: 8px 8px;
+}
+.cc-name, .cc-how { overflow-wrap: anywhere; }
+.cc-customs-head h2 { overflow-wrap: anywhere; }
+
+/* ----- Clubs: wrapping + room above the mobile nav ----- */
+.club-legal, .clubs-page .hint, .clubs-page .lobby-head .hint, .clubs-card p, .club-meta {
+  overflow-wrap: anywhere;
+  word-wrap: break-word;
+}
+.club-open-list li > div:only-child,
+.club-members li > div:only-child,
+.club-board li > div:only-child {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.clubs-page .lobby-head h2,
+.clubs-card h3 { overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  .clubs-page,
+  #clubs-page,
+  body.view-clubs #clubs-page,
+  html.view-clubs #clubs-page {
+    padding-bottom: calc(var(--nav-h, 64px) + 1.6rem);
+  }
+}
+
+/* ----- Low graphics: keep the new shapes, drop glows / blend / animation ----- */
+html[data-crystal-quality="low"] .reels-frame::before,
+html[data-crystal-quality="low"] .mw-frame::before,
+html[data-graphics="low"] .reels-frame::before,
+html[data-graphics="low"] .mw-frame::before { display: none; }
+html[data-crystal-quality="low"] .v26-win-sweep,
+html[data-crystal-quality="low"] .v26-spark,
+html[data-graphics="low"] .v26-win-sweep,
+html[data-graphics="low"] .v26-spark { display: none !important; }
+html[data-crystal-quality="low"] .lobby-tile,
+html[data-crystal-quality="low"] .chip,
+html[data-crystal-quality="low"] .game-stage .mines-grid button {
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v26-win-sweep, .v26-spark { display: none !important; }
+  .chip, .game-stage .mines-grid button, .lobby-tile, .feature-tile,
+  .game-stage .actions-row .btn, .game-stage .btn-gold { transition: none !important; }
+  .reel-strip.land, .mw-strip.land { animation: none !important; }
+}
+html.reduce-motion .v26-win-sweep,
+html.reduce-motion .v26-spark,
+html.reduce-effects .v26-win-sweep,
+html.reduce-effects .v26-spark { display: none !important; }
+
+@media (max-width: 600px) {
+  .reels-frame, .mw-frame {
+    box-shadow: 0 0 0 1px #a17b40, 0 8px 16px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .25);
+  }
+  .reels-frame::before, .mw-frame::before { opacity: .45; }
+}

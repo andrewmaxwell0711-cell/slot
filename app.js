@@ -572,7 +572,7 @@
       scatters += colScat;
       void strip.offsetHeight;
       reel.classList.add("spinning");
-      const ease = reel.classList.contains("anticipate") && !REDUCE ? "cubic-bezier(0.05, 0.82, 0.12, 1.05)" : "cubic-bezier(0.22, 0.9, 0.3, 1.08)";
+      const ease = reel.classList.contains("anticipate") && !REDUCE ? "cubic-bezier(0.08, 0.78, 0.16, 1.02)" : "cubic-bezier(0.16, 0.84, 0.28, 1.04)";
       strip.style.transition = `transform ${dur}ms ${ease}`;
       strip.style.transform = "translateY(0)";
       if (reel.classList.contains("anticipate")) setTimeout(() => sfx.tease(), Math.max(0, dur - 800));
@@ -731,7 +731,7 @@
       const dur = base + c * gap + extra;
       void strip.offsetHeight;
       reel.classList.add("spinning");
-      const ease = reel.classList.contains("anticipate") && !REDUCE ? "cubic-bezier(0.05, 0.82, 0.12, 1.05)" : "cubic-bezier(0.22, 0.9, 0.3, 1.06)";
+      const ease = reel.classList.contains("anticipate") && !REDUCE ? "cubic-bezier(0.08, 0.78, 0.16, 1.02)" : "cubic-bezier(0.16, 0.84, 0.28, 1.03)";
       strip.style.transition = `transform ${dur}ms ${ease}`;
       strip.style.transform = "translateY(0)";
       return sleep(dur + 20).then(() => {

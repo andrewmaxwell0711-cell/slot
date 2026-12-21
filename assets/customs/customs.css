@@ -25,7 +25,7 @@
 .cc-body{display:flex;flex-direction:column;gap:6px;padding:8px 8px 10px;flex:1}
 .cc-name{font-weight:700;font-size:.9rem;line-height:1.2}
 .cc-how{font-size:.7rem;line-height:1.35;color:#bfb4a2;flex:1}
-.cc-btn{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#2a2140;color:#fff;font-weight:700;font-size:.8rem;padding:6px 8px}
+.cc-btn{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#2a2140;color:#fff;font-weight:700;font-size:.8rem;padding:6px 8px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .cc-btn.primary{background:linear-gradient(180deg,#f1d48a,#c69a3d);color:#1b1206;border-color:#f6dea0}
 .cc-btn[disabled]{opacity:.55}
 .cc-confirm{position:fixed;top:0;right:0;bottom:0;left:0;z-index:10020;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:16px}

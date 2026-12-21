@@ -1777,8 +1777,7 @@ img, svg, video { max-width: 100%; }
 
 
 @media (max-width: 380px) {
-.hud-shop-btn { font-size: 0; padding: .42rem .6rem; }
-.hud-shop-btn::after { content: "Shop"; font-size: .75rem; }
+.hud-shop-btn { font-size: .64rem; padding: .38rem .46rem; white-space: nowrap; }
 }
 
 
@@ -2282,8 +2281,7 @@ body.view-table .site-notice { display: none; }
 }
 
 @media (max-width: 360px) {
-  .hud-shop-btn { font-size: 0; padding: .4rem .55rem; }
-  .hud-shop-btn::after { content: "Buy"; font-size: .75rem; font-weight: 800; color: #3a2200; }
+  .hud-shop-btn { font-size: .6rem; padding: .36rem .4rem; white-space: nowrap; }
 }
 
 .lobby-head-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: flex-end; }
