@@ -21,6 +21,11 @@ let failed = 0;
 const check = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) failed++; };
 
 const r = await page.evaluate(async () => {
+  // Both audio modules fill a shared 1 s noise buffer from Math.random() the first time any sound needs it,
+  // so an unseeded first render made every later "seeded" render use different noise (CI: closest identity
+  // pair 0.20-0.28 run to run). Seed Math.random before anything renders: the whole test is then repeatable.
+  let seedState = 12345;
+  Math.random = () => ((seedState = (Math.imul(seedState, 1664525) + 1013904223) >>> 0) / 4294967296);
   const P = await import("/assets/audio/physical.mjs");
   const SR = 22050;
   const stats = (buf, from = 0, to = buf.length / SR) => {
@@ -82,9 +87,14 @@ const r = await page.evaluate(async () => {
   async function identity(game) {
     const ctx = new OfflineAudioContext(1, Math.ceil(2.2 * SR), SR);
     window.CrystalCasino = { audioHost: { ensure() {}, context: () => ctx, sfxBus: () => ctx.destination, musicBus: () => ctx.destination, silent: () => false } };
+    // The game resumes a "suspended" context on every sound (right for live playback). Here that would restart
+    // the offline render while the reel stop is still being scheduled, so the stop landed a variable number of
+    // render blocks late. Only the test resumes, after the stop is scheduled.
+    const realResume = ctx.resume.bind(ctx);
+    ctx.resume = () => Promise.resolve();
     const g = A.createGameAudio(game);
     g.spinStart(5);
-    [0.7, 0.85, 1.0, 1.15, 1.3].forEach((t, r) => ctx.suspend(t).then(() => { g.reelStop(r); ctx.resume(); }));
+    [0.7, 0.85, 1.0, 1.15, 1.3].forEach((t, r) => ctx.suspend(t).then(() => { g.reelStop(r); realResume(); }));
     const b = await ctx.startRendering();
     g.dispose();
     return bands(b.getChannelData(0));
@@ -146,6 +156,8 @@ check(r.muted === 0, "muted host renders nothing");
 check(r.loss === 0, "net loss: silence (no consolation sound)");
 check(r.partial > 0 && r.partial < r.win * 0.5, `partial return: only a quiet neutral tick (${r.partial.toFixed(3)} vs win ${r.win.toFixed(3)})`);
 check(r.win > 0.02, `net win: win cue plays (peak ${r.win.toFixed(3)})`);
+console.log("   identity distances: " + r.identity.pairs.map((p) => `${p.a}/${p.b} ${p.d.toFixed(2)}`).join(", "));
+console.log("   spectral centroid (band 0-11): " + Object.entries(r.identity.centroidBand).map(([g, c]) => `${g} ${c.toFixed(2)}`).join(", "));
 const minPair = r.identity.pairs.reduce((m, p) => (p.d < m.d ? p : m));
 check(minPair.d >= 0.2, `five slot sound identities are spectrally distinct (closest pair ${minPair.a}/${minPair.b}: ${minPair.d.toFixed(2)} of 1)`);
 

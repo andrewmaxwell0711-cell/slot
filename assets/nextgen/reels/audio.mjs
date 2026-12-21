@@ -113,8 +113,10 @@ const IDENTITIES = {
   },
   reactorx: {
     motor: "turbine",
-    spin(v) { v.tone(220, { type: "sawtooth", d: 0.7, gain: 0.04, to: 660 }); },
-    stop(v) { v.tone(140, { type: "square", d: 0.08, gain: 0.12, to: 70 }); v.hiss({ d: 0.05, gain: 0.08, freq: 400 }); },
+    // Electric, not mechanical: a buzzing square-wave charge on spin and a falling electrical zap on each stop,
+    // pitched in the 0.6-2 kHz range that the other four games leave open (Lucky 777 is clicks and a mechanical brake).
+    spin(v) { v.tone(440, { type: "square", d: 0.7, gain: 0.03, to: 1320 }); },
+    stop(v) { v.tone(1500, { type: "sawtooth", d: 0.09, gain: 0.07, to: 380 }); v.hiss({ d: 0.05, gain: 0.07, freq: 1100, q: 3 }); },
     win(v, tier) { v.tone(220, { type: "sawtooth", d: 0.5 + tier * 0.3, gain: 0.08, to: 880 * (1 + tier) }); for (let i = 0; i < 3 + tier * 3; i++) v.tone(midi(72 + i * 2), { type: "square", t: 0.2 + i * 0.06, d: 0.1, gain: 0.05 }); },
     ambience: { drone: [31, 43], hum: true },
   },
