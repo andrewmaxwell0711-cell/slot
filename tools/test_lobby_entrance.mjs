@@ -63,7 +63,16 @@ async function session(name, opts = {}) {
   const s = await session("first");
   const a = await s.enter();
   check(a.running && a.doors === 1 && a.indexed > 4, `first visit plays doors and cascade (${JSON.stringify(a)})`);
-  await s.page.waitForTimeout(3200);
+  // Wait for the entrance to say it has finished (its own timer, ~2.6 s), not a fixed sleep: a starved CI runner
+  // once fired that timer more than 5 s late. The cleanup checks below are unchanged. Long main-thread tasks are
+  // logged so a slow run shows whether the page or the machine was busy.
+  const t0 = Date.now();
+  await s.page.evaluate(() => { window.__lt = []; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__lt.push(Math.round(e.duration)))).observe({ type: "longtask", buffered: true }); } catch (e) { /* unsupported */ } });
+  const done = await s.page.waitForFunction(() => !window.CrystalLobbyEntrance.state().running, null, { timeout: 10000 }).then(() => true, () => false);
+  const lt = await s.page.evaluate(() => window.__lt || []);
+  console.log(`   entrance finished after ${Date.now() - t0} ms of waiting; long tasks: ${lt.length ? lt.join(", ") + " ms" : "none"}`);
+  check(done, "entrance finishes on its own");
+  await s.page.waitForTimeout(200);
   const b = await s.settled();
   check(!b.running && b.doors === 0 && b.indexed === 0, `entrance cleans up (${JSON.stringify(b)})`);
   check(b.hidden === 0, "every card fully visible afterwards");
