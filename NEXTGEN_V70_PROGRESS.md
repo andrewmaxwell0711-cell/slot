@@ -123,3 +123,7 @@ Next (Claude): trailer (task in progress), Boss captions once the words are conf
 - Local: node 28/28, underworld story ok, next-gen e2e ok.
 - CI 5e7af00 (50811444047): story and trailer tests passed; the lobby entrance test failed "entrance cleans up" (still running after its fixed 3.2 s wait). The CI log shows the check ran 5 s of wall time after the entrance began without its ~2.6 s timer firing (runner starved; not reproducible locally even at 6x CPU throttle). The fixed sleep is replaced by waiting for the entrance's own "finished" state (10 s limit) followed by the same cleanup checks; elapsed time and long main-thread tasks are now logged.
 - CI 358834d green (APK 50813648605, emulator 50813648755). The new log line shows why: on the CI runner the lobby entrance took 4.1 s with long main-thread tasks of 293, 50, 869, 547 and 1092 ms (software GL, no GPU). Follow-up (open): measure lobby long tasks on a real phone; if they appear there, defer the lobby scene's first paint until the entrance ends.
+
+2026-12-22 (Claude) Release 70.1.0 (owner approved): versionName 70.1.0 / versionCode 72, release notes in
+docs/v70/RELEASE_NOTES.md (story slot, trailer, design cabinets, Reactor X voice, fixes). Published via a
+push of release/v70 after both verification workflows pass on the bump commit; trailer masters attached.

@@ -7,6 +7,31 @@ This is a **debug-signed release** from `nextgen/v61-v70`, built by CI only afte
 workflow and the Android emulator smoke test passed for the same commit. The stable store build is still
 V50 on `release/android-v28`, which is unchanged. The V60 releases (v60.0.0, v60.1.0) are also unchanged.
 
+## New in 70.1.0
+
+**Underworld Empire becomes an interactive story slot**
+- It now has its own lobby category, **Story Slots**.
+- A first visit plays the 60-second trailer, then the Boss's scene. Skip, Mute, Replay and Close are always on
+  screen; with reduced motion on, nothing plays by itself (still frame, transcript and a Play button).
+- Branching scenes built from the owner's cinematic clips: the Boss (with subtitles), the Underground Club and
+  the singer's stage performance, the vault and the getaway. Chapter buttons under the reels reopen any scene.
+- Story choices make no server calls and change nothing about any result.
+- **Vault bonus:** when the server awards it, the vault clip plays and you pick one of three deposit boxes.
+  Only your box opens and shows the server's prize; the screen says every box held the same prize, and the
+  other boxes stay closed (no "you could have won" reveal). The balance always equals the server's.
+- The full-quality trailer files (portrait and landscape, MP4 and WebM) are attached to this release.
+
+**Slots**
+- The five next-gen slots have rebuilt cabinets based on the owner's reference designs.
+- Reactor X has its own electric sound (charging buzz while spinning, a zap on each reel stop), so no two
+  slots sound alike in the measured audio check.
+
+**Fixes and tests**
+- The story header wraps on 360 px phones so Close never leaves the screen during playback.
+- The blackjack replay test handles the insurance offer and natural blackjacks exactly (the server was right).
+- The audio identity check is now fully repeatable; the lobby entrance test waits for the entrance to finish.
+- Version 70.1.0 (code 72); installs over 70.0.x. The APK is about 5 MB larger because of the in-app videos.
+
 ## New in 70.0.1
 - **Fixed: the bet + button was half hidden on phones.** On Crystal Slots, Dragon's Gold, Pharaoh's Sun and
   Neon, four or five meters shared one row, so the bet buttons spilled out of the BET box and the + sat under
@@ -77,14 +102,14 @@ Headless Chromium at phone size, 4× CPU slowdown (`tools/bench_graphics.mjs`, f
 None of this was measured on a physical phone.
 
 ## Install
-- **Android:** download `crystal-casino-v70.0.*-debug.apk`, allow installs from your browser or file
-  manager, and open it. Package `com.crystalcasino.app`, version 70.0.1 (code 71). It installs over earlier
+- **Android:** download `crystal-casino-v70.*-debug.apk`, allow installs from your browser or file
+  manager, and open it. Package `com.crystalcasino.app`, version 70.1.0 (code 72). It installs over earlier
   debug builds. Android refuses it over a Play Store install (different signing key): uninstall that first.
   Coins of a signed-in account are kept on the server; a guest session stored only in the app is lost on
   uninstall, so sign in first.
-- **App Bundle:** `crystal-casino-v70.0.*-debug.aab` is a debug-signed bundle for testing with bundletool.
+- **App Bundle:** `crystal-casino-v70.*-debug.aab` is a debug-signed bundle for testing with bundletool.
   It can't be uploaded to Google Play.
-- **Browser:** unzip `crystal-casino-v70.0.*-web.zip` and serve it from the Flask server (`server/app.py`),
+- **Browser:** unzip `crystal-casino-v70.*-web.zip` and serve it from the Flask server (`server/app.py`),
   or use the hosted site.
 - Check downloads against `SHA256SUMS.txt`.
 
