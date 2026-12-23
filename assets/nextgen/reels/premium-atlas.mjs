@@ -4,7 +4,6 @@ export const ATLAS_SYMBOLS = Object.freeze(Object.fromEntries(Object.entries({
   lucky777: ["seven", "bar3", "bar2", "bar1", "bell", "plum", "cherry", "orange", "lemon"],
   pharaohfortune: ["mask", "falcon", "cat", "ankh", "scarab", "lotus", "papyrus", "wild", "scatter"],
   crystalcrown: ["crown", "diamond", "ruby", "emerald", "sapphire", "amethyst", "topaz", "wild"],
-  underworld: ["boss", "detective", "singer", "car", "diamondring", "dice", "chips", "wild", "scatter"],
   reactorx: ["omega", "plasma", "isotope", "fusion", "coil", "bolt", "gear", "wild"],
 }).map(([game, ids]) => [game, Object.freeze(ids)])));
 
@@ -47,7 +46,7 @@ export function drawPremium(ctx, game, id, size) {
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(atlas, cell.x, cell.y, cell.width, cell.height, 0, 0, size, size);
   // Keep special symbols distinguishable even at small variable-reel sizes.
-  const label = id === "wild" ? "WILD" : id === "scatter" ? (game === "underworld" ? "VAULT" : "BONUS") : null;
+  const label = id === "wild" ? "WILD" : id === "scatter" ? "BONUS" : null;
   if (label) {
     const font = Math.max(7, Math.round(size * 0.17));
     ctx.font = "900 " + font + "px system-ui, sans-serif";

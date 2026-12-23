@@ -18,8 +18,6 @@ export const DESIGNS = {
     symbols: ["mask", "falcon", "cat", "ankh", "scarab", "lotus", "papyrus", "wild", "scatter"], bed: ["#0d1f17", "#163226"], seam: "rgba(200,150,60,.35)" },
   crystalcrown: { size: [941, 990], win: [40, 285, 905, 935], tile: [256, 320], gap: 0.006,
     symbols: ["crown", "diamond", "ruby", "emerald", "sapphire", "amethyst", "topaz", "wild"], bed: ["#0b1436", "#16234f"], seam: "rgba(200,215,240,.3)" },
-  underworld: { size: [941, 1065], win: [38, 328, 903, 1050], tile: [256, 360], gap: 0.01,
-    symbols: ["boss", "detective", "singer", "car", "diamondring", "dice", "chips", "wild", "scatter"], bed: ["#140a08", "#261510"], seam: "rgba(200,150,70,.35)" },
   reactorx: { size: [992, 1290], win: [36, 368, 958, 1150], tile: [256, 240], gap: 0.012,
     symbols: ["omega", "plasma", "isotope", "fusion", "coil", "bolt", "gear", "wild"], bed: ["#0b1015", "#18222b"], seam: "rgba(255,210,31,.25)" },
 };
@@ -95,22 +93,6 @@ const EFFECTS = {
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
     ctx.restore();
-  },
-  underworld(ctx, t) {
-    // rain down the club's city window, and the brass lamp's slight flicker
-    ctx.save();
-    ctx.beginPath(); ctx.rect(330, 0, 611, 110); ctx.clip();
-    const rnd = seeded(3);
-    ctx.strokeStyle = "rgba(190,210,255,.28)"; ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    for (let i = 0; i < 70; i++) {
-      const x = 330 + rnd() * 611, sp = 0.35 + rnd() * 0.3, y = (rnd() * 140 + t * sp) % 140 - 20;
-      ctx.moveTo(x, y); ctx.lineTo(x - 2, y + 14);
-    }
-    ctx.stroke(); ctx.restore();
-    const f = 0.8 + 0.12 * Math.sin(t / 97) * Math.sin(t / 233) + 0.08 * Math.sin(t / 1300);
-    ctx.fillStyle = rad(ctx, 90, -20, 0, 220, [[0, `rgba(255,190,110,${0.3 * f})`], [1, "rgba(255,170,90,0)"]]);
-    ctx.fillRect(-130, -240, 440, 440);
   },
   reactorx(ctx, t) {
     // the core pulses, steam vents breathe, and the hazard beacons rotate

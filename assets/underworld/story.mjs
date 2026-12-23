@@ -1,16 +1,16 @@
-// V71 Underworld Empire story mode (I-slot): the owner's cinematic clips, branching scenes and the
+// Underworld Empire story mode (I-slot): the owner's cinematic clips, branching scenes and the
 // vault bonus presentation.
 //
 // Honesty rules this module keeps:
 // * Story choices never call the server, never touch coins and never change a prize. They only pick the
 //   next scene.
-// * The vault bonus prize arrives inside the settled spin result (the server fixes it when three Vault
-//   symbols land). The deposit boxes only choose which lid opens, and the screen says so; unpicked boxes
+// * The vault bonus prize arrives inside the settled spin result (the server fixes it when
+//   Empire Tokens land on reels 1, 3 and 5). The deposit boxes only choose which lid opens, and the screen says so; unpicked boxes
 //   stay closed, so there is no "you could have won" reveal.
 // * Clips can always be skipped, muted and replayed. With reduced motion nothing autoplays: the poster,
 //   the spoken lines as text and a Play button are shown instead.
 
-const BASE = new URL("../../media/underworld/", import.meta.url).href;
+const BASE = new URL("../media/underworld/", import.meta.url).href;
 const SEEN_KEY = "uw-story-seen";
 const MUTE_KEY = "uw-story-muted";
 
@@ -55,7 +55,7 @@ export const SCENES = {
       ["The singer", "Drive carefully. The rain turns the whole city into a mirror."]],
     choices: [{ to: "getaway", label: "Take the car" }, { to: "club", label: "Stay for one more song" }, EXIT] },
   vault: { title: "The Vault", clips: ["vault"], sealed: true,
-    prompt: "Three deposit boxes sit on the marble. They open only in the vault bonus: land 3 or more Vault symbols on the reels.",
+    prompt: "Three deposit boxes sit on the marble. They open only in the vault bonus: land Empire Tokens on reels 1, 3 and 5 in one spin.",
     choices: [{ to: "getaway", label: "Take a drive through the city" }, { to: "boss", label: "Return to the Boss" }, EXIT] },
   getaway: { title: "The Getaway", clips: ["getaway"], prompt: "The city falls away in the mirror.",
     choices: [{ to: "boss", label: "Return to the Boss" }, { to: "club", label: "Visit the Underground Club" }, EXIT] },
@@ -339,13 +339,17 @@ export function createStory(opts = {}) {
     await wait(reduced() ? 0 : 1500);
     if (my !== run) return;
     el.dataset.state = "prize";
-    panel.innerHTML = `<h3 class="uw-prize-h">Vault prize: ${esc(v.mult)}× stake</h3>
+    const TIER = { mini: "Mini", major: "Major", grand: "Grand" };
+    const title = v.jackpot ? `${TIER[v.jackpot] || v.jackpot} Empire Jackpot` : `Vault prize: ${esc(v.mult)}× stake`;
+    const table = (v.table || []).map((t) => (t.jackpot ? `${TIER[t.jackpot] || t.jackpot} jackpot` : `${t.mult}×`)
+      + ` (${(t.chance * 100).toFixed(t.chance < 0.05 ? 1 : 0)}%)`).join(" · ");
+    panel.innerHTML = `<h3 class="uw-prize-h">${title}</h3>
       <p class="uw-prize" data-uw-prize>${fmt(v.coins)} coins</p>
-      <p class="uw-note">The server fixed this prize when three Vault symbols landed. Every box held the same prize; your pick only chose which lid opens.
-      Possible prizes: ${(v.table || []).map((m) => `${esc(m)}×`).join(" · ")} of your stake.</p>
+      <p class="uw-note">The server fixed this prize when Empire Tokens landed on reels 1, 3 and 5. Every box held the same prize; your pick only chose which lid opens.
+      ${v.jackpot ? "A jackpot pays your stake's share of its pool (a full share at the maximum stake). " : ""}Possible prizes: ${esc(table)}.</p>
       <div class="uw-choices"><button type="button" class="uw-btn uw-choice" data-uw-go="getaway">Continue: the getaway</button>
       <button type="button" class="uw-btn uw-choice" data-uw-go="exit">Return to the slots</button></div>`;
-    sr.textContent = `Vault prize: ${v.mult} times your stake, ${fmt(v.coins)} coins.`;
+    sr.textContent = `${v.jackpot ? title : `Vault prize: ${v.mult} times your stake`}, ${fmt(v.coins)} coins.`;
     panel.querySelector(".uw-choice").focus();
     // The caller settles the spin as soon as the prize is on screen; the choice only picks the next scene.
   }

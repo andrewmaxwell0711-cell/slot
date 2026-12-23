@@ -54,14 +54,10 @@ html.reduce-motion .ng-intro .ng-cabinet,html.reduce-motion .ng-intro .ng-title{
 .ng-pharaohfortune .ng-title{font-family:Georgia,serif;color:#ffe08a;letter-spacing:.12em}
 .ng-crystalcrown{--ng-bg:linear-gradient(180deg,#0b1240,#05030f);--ng-panel:rgba(120,160,255,.14);--ng-ink:#eef6ff;--ng-accent:#bff0ff;--ng-edge:#8fb4ff}
 .ng-crystalcrown .ng-spin{background:radial-gradient(circle at 40% 30%,#ffffff,#8fd7ff 45%,#3c4fd8);color:#0a1240}
-.ng-underworld{--ng-bg:linear-gradient(180deg,#0b0c16,#030306);--ng-panel:#11131d;--ng-ink:#e9e5da;--ng-accent:#ff2ed1;--ng-edge:#2fb3ff}
-.ng-underworld .ng-title{font-family:Georgia,serif;font-style:italic;color:#ffe3fb;text-shadow:0 0 12px #ff2ed1}
-.ng-underworld .ng-spin{background:#0a0410;color:#ffe3fb;border-color:#ff2ed1;box-shadow:0 0 18px #ff2ed1aa,0 6px 0 #000}
 .ng-reactorx{--ng-bg:linear-gradient(180deg,#0a1018,#06090f);--ng-panel:#121c28;--ng-ink:#dff9ff;--ng-accent:#8ff5ff;--ng-edge:#ffd21f}
 .ng-reactorx .ng-spin{border-radius:18px;background:repeating-linear-gradient(135deg,#ffd21f 0 10px,#111 10px 20px);color:#fff;text-shadow:0 1px 3px #000}
 .ng-reactorx .ng-title{font-family:system-ui,sans-serif;letter-spacing:.3em;color:#8ff5ff}
 html[data-crystal-quality=low] .ng-shell{box-shadow:none}
-html[data-crystal-quality=low] .ng-underworld .ng-spin,html[data-crystal-quality=low] .ng-underworld .ng-title{box-shadow:none;text-shadow:none}
 
 @media (max-width:600px){
   #ng-stage{padding:6px 4px 96px}
@@ -92,7 +88,6 @@ html[data-crystal-quality=low] .ng-cabinet{box-shadow:none}
 .ng-lucky777 .ng-cabinet{border:4px double #e1d8c6;border-radius:24px 24px 12px 12px}
 .ng-pharaohfortune .ng-cabinet{border:4px ridge #c8962f;border-radius:8px 8px 20px 20px}
 .ng-crystalcrown .ng-cabinet{border:3px solid #8fb4ff;border-radius:28px 8px 28px 8px}
-.ng-underworld .ng-cabinet{border:3px solid #2fb3ff;border-bottom-color:#ff2ed1;border-radius:8px}
 .ng-reactorx .ng-cabinet{border:4px dashed #ffd21f;border-radius:4px}
 .ng-controls > *{min-width:0}
 .ng-balance strong{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -110,7 +105,6 @@ html[data-crystal-quality=low] .ng-cabinet{box-shadow:none}
 .ng-lucky777 .ng-head{background-image:repeating-linear-gradient(90deg,transparent 0 18px,rgba(255,224,138,.12) 18px 20px)}
 .ng-pharaohfortune .ng-head{background-image:repeating-linear-gradient(135deg,transparent 0 16px,rgba(200,150,47,.16) 16px 19px),repeating-linear-gradient(45deg,transparent 0 16px,rgba(79,240,228,.08) 16px 19px)}
 .ng-crystalcrown .ng-head{background-image:linear-gradient(120deg,rgba(143,180,255,.22),transparent 35%,rgba(191,240,255,.12) 50%,transparent 65%,rgba(143,180,255,.22))}
-.ng-underworld .ng-head{background-image:linear-gradient(90deg,rgba(47,179,255,.18),transparent 35%,transparent 65%,rgba(255,46,209,.18))}
 .ng-reactorx .ng-head{background-image:repeating-linear-gradient(0deg,transparent 0 8px,rgba(143,245,255,.10) 8px 9px),repeating-linear-gradient(90deg,transparent 0 24px,rgba(255,210,31,.10) 24px 25px)}
 html[data-crystal-quality=low] .ng-shell .ng-head{background-image:none}
 @media(max-width:380px){.ng-shell .ng-head{padding:4px}}
@@ -166,13 +160,6 @@ html[data-crystal-quality=low] .ng-shell .ng-head{background-image:none}
 .ng-crystalcrown.ng-design .ng-spin{background-image:url(design/crystalcrown-spin.webp)}
 
 /* Underworld Empire: oxblood leather, art-deco brass, gold winged spin bar */
-.ng-design.ng-underworld{background:linear-gradient(180deg,#2a0c0e,#0c0405);border-color:#b8873a}
-.ng-underworld.ng-design .ng-controls{flex-wrap:wrap;background:linear-gradient(180deg,#3a1114,#1a0708);border:2px solid #b8873a;box-shadow:inset 0 0 0 3px #1a0708,inset 0 0 0 4px #7a5420}
-.ng-underworld.ng-design .ng-meter{border:2px solid #a77a34;background:linear-gradient(180deg,#1e1210,#0a0605);clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px)}
-.ng-underworld.ng-design .ng-meter > span{color:#e8c278}
-.ng-underworld.ng-design .ng-meter strong,.ng-underworld.ng-design .ng-stake output{background:#0b0605;color:#f6e3bd;border:1px solid #5a4020}
-.ng-underworld.ng-design .ng-step{background:linear-gradient(180deg,#2c2018,#0e0806);color:#e8c278;border:1.5px solid #a77a34}
-.ng-underworld.ng-design .ng-spin{flex:1 1 100%;width:auto;height:72px;max-width:340px;margin:2px auto 0;border-radius:36px;background-image:url(design/underworld-spin.webp)}
 
 /* Reactor X: riveted steel, hazard yellow, cyan readouts, hex spin button */
 .ng-design.ng-reactorx{background:linear-gradient(180deg,#1a1f24,#0a0d10);border-color:#e0b21a}
@@ -204,8 +191,6 @@ html[data-crystal-quality=low] .ng-shell .ng-head{background-image:none}
   .ng-pharaohfortune.ng-design .ng-spin{width:104px;height:66px}
   .ng-reactorx.ng-design .ng-spin{width:100px;height:68px}
   .ng-design .ng-meter + .ng-meter{border-left:0}
-  .ng-underworld.ng-design .ng-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"bet bet" "coins ret" "spin spin"}
-  .ng-underworld.ng-design .ng-spin{width:100%;max-width:300px;height:58px;justify-self:center}
 }
 html[data-crystal-quality=low] .ng-design .ng-cabinet{box-shadow:none}
 .ng-design .ng-meter strong{white-space:nowrap;overflow-wrap:normal;text-overflow:ellipsis;overflow:hidden}

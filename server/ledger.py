@@ -932,6 +932,63 @@ def crown_pool() -> dict:
         return {k: int(row[k]) for k in ("amount", "contributed", "seeded", "awarded")}
 
 
+# ---------------------------------------------------------------------------
+# Underworld Empire jackpots (server/underworld.py): three pools of their own, never shared
+# ---------------------------------------------------------------------------
+
+def _uw_pool_row(conn: Any, tier: str) -> Any:
+    import underworld as _uw
+    pool_id, seed, _ = _uw.JACKPOTS[tier]
+    sql = "SELECT amount, contributed, seeded, awarded FROM progressive_pools WHERE id = ? FOR UPDATE"
+    row = conn.execute(sql, (pool_id,)).fetchone()
+    if not row:
+        conn.execute(
+            "INSERT INTO progressive_pools (id, amount, contributed, seeded, awarded, updated_at) VALUES (?, ?, 0, ?, 0, ?)",
+            (pool_id, seed, seed, _utc_now()),
+        )
+        row = conn.execute(sql, (pool_id,)).fetchone()
+    return row
+
+
+def _uw_pools_add(conn: Any, stake: int) -> dict[str, int]:
+    """Add one paid stake's contributions to all three pools (caller's transaction); return the pools."""
+    import underworld as _uw
+    out = {}
+    for tier, coins in _uw.contributions(stake).items():
+        _uw_pool_row(conn, tier)
+        conn.execute(
+            "UPDATE progressive_pools SET amount = amount + ?, contributed = contributed + ?, updated_at = ? WHERE id = ?",
+            (int(coins), int(coins), _utc_now(), _uw.JACKPOTS[tier][0]),
+        )
+        out[tier] = int(_uw_pool_row(conn, tier)["amount"])
+    return out
+
+
+def _uw_pool_award(conn: Any, tier: str, award: int) -> int:
+    """Pay `award` from one pool, top it back up to its seed, return the new amount."""
+    import underworld as _uw
+    pool_id, seed, _ = _uw.JACKPOTS[tier]
+    row = _uw_pool_row(conn, tier)
+    award = int(award)
+    if award <= 0 or award > int(row["amount"]):
+        raise ValueError("Jackpot award exceeds the pool")
+    remaining = int(row["amount"]) - award
+    top_up = max(0, seed - remaining)
+    conn.execute(
+        "UPDATE progressive_pools SET amount = ?, awarded = awarded + ?, seeded = seeded + ?, updated_at = ? WHERE id = ?",
+        (remaining + top_up, award, top_up, _utc_now(), pool_id),
+    )
+    return remaining + top_up
+
+
+def underworld_pools() -> dict[str, dict[str, int]]:
+    """Public state of the three Underworld Empire jackpots."""
+    import underworld as _uw
+    with transaction() as conn:
+        return {tier: {k: int(_uw_pool_row(conn, tier)[k]) for k in ("amount", "contributed", "seeded", "awarded")}
+                for tier in _uw.JACKPOTS}
+
+
 def check_play_id(play_id) -> str | None:
     """A client play reference: up to 64 letters, digits, - and _. Empty means none."""
     pid = str(play_id or "").strip()[:64] or None
@@ -1222,6 +1279,22 @@ def play_side(player_id: str, game: str, payload: dict | None = None) -> dict:
                 _take_coins(conn, player_id, result["bet"], "side_bet", f"keno {result['bet']} coins")
                 _save(None)
                 return _finish(result, result["bet"], result["payout"])
+
+            if game == "underworld":
+                # Underworld Empire's own engine (server/underworld.py); not part of reelgames.
+                if existing:
+                    raise ValueError("Finish your current game first")
+                import underworld as _uw
+                n_lines, line_bet, stake = _uw.valid_bet(payload.get("lines"), payload.get("line_bet"))
+                _take_coins(conn, player_id, stake, "side_bet", f"underworld {n_lines} lines x {line_bet} = {stake} coins")
+                pools = _uw_pools_add(conn, stake)
+                result = _uw.spin(n_lines, line_bet, pools)
+                if result.get("jackpot"):
+                    tier = result["jackpot"]["tier"]
+                    pools[tier] = _uw_pool_award(conn, tier, int(result["jackpot"]["award"]))
+                result["pools"] = pools
+                _save(None)
+                return _finish(result, stake, result["payout"])
 
             if game in _reel.GAMES:
                 if existing:

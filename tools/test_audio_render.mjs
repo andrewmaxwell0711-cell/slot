@@ -116,7 +116,7 @@ const r = await page.evaluate(async () => {
     const sum = acc.reduce((a, v) => a + v, 0) || 1;
     return Array.from(acc, (v) => v / sum);
   }
-  const games = ["lucky777", "pharaohfortune", "crystalcrown", "underworld", "reactorx"];
+  const games = ["lucky777", "pharaohfortune", "crystalcrown", "reactorx"]; // Underworld has its own sound module
   const spec = {};
   // The sounds use random noise and pitch jitter, so one render is a noisy sample of a game's identity
   // (CI saw the closest pair move between 0.16 and 0.30 run to run). Average four renders per game, each

@@ -261,87 +261,6 @@ function prism(ctx, s) {
   ctx.fillStyle = "#14204a"; ctx.font = `900 ${Math.round(s * 0.14)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.fillText("WILD", s * 0.48, s * 0.72);
 }
 
-// ---------------------------------------------------------------- V56 Underworld Empire (rain-soaked noir, neon)
-function noirTile(ctx, s, accent) {
-  rr(ctx, s * 0.06, s * 0.06, s * 0.88, s * 0.88, s * 0.1);
-  ctx.fillStyle = lin(ctx, 0, 0, 0, s, [[0, "#1b1d29"], [1, "#07080c"]]); ctx.fill(); stroke(ctx, accent, s * 0.02);
-}
-function figure(ctx, s, hat, coat, accent) {
-  noirTile(ctx, s, accent);
-  ctx.fillStyle = coat;
-  ctx.beginPath(); ctx.moveTo(s * 0.18, s * 0.92); ctx.quadraticCurveTo(s * 0.22, s * 0.6, s * 0.5, s * 0.58); ctx.quadraticCurveTo(s * 0.78, s * 0.6, s * 0.82, s * 0.92); ctx.closePath(); ctx.fill();
-  poly(ctx, [[s * 0.44, s * 0.6], [s * 0.5, s * 0.8], [s * 0.56, s * 0.6]]); ctx.fillStyle = "#e9e5da"; ctx.fill(); // shirt
-  poly(ctx, [[s * 0.48, s * 0.62], [s * 0.5, s * 0.76], [s * 0.52, s * 0.62]]); ctx.fillStyle = accent; ctx.fill(); // tie
-  ctx.beginPath(); ctx.ellipse(s * 0.5, s * 0.44, s * 0.11, s * 0.13, 0, 0, TAU); ctx.fillStyle = lin(ctx, 0, s * 0.3, 0, s * 0.6, [[0, "#cfa98a"], [1, "#6b4a35"]]); ctx.fill();
-  ctx.fillStyle = "#0c0c10"; // hat
-  if (hat === "fedora") { ctx.beginPath(); ctx.ellipse(s * 0.5, s * 0.34, s * 0.22, s * 0.05, 0, 0, TAU); ctx.fill(); rr(ctx, s * 0.37, s * 0.18, s * 0.26, s * 0.16, s * 0.05); ctx.fill(); ctx.fillStyle = accent; ctx.fillRect(s * 0.37, s * 0.28, s * 0.26, s * 0.03); }
-  else { ctx.beginPath(); ctx.ellipse(s * 0.5, s * 0.33, s * 0.18, s * 0.06, 0.12, 0, TAU); ctx.fill(); rr(ctx, s * 0.39, s * 0.2, s * 0.22, s * 0.13, s * 0.06); ctx.fill(); }
-  ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(s * 0.39, s * 0.38, s * 0.22, s * 0.04); // hat shadow over eyes
-}
-function boss(ctx, s) { figure(ctx, s, "fedora", lin(ctx, 0, s * 0.6, 0, s, [[0, "#3b2d4f"], [1, "#120c1d"]]), "#c51d4a"); ctx.beginPath(); ctx.moveTo(s * 0.6, s * 0.52); ctx.lineTo(s * 0.72, s * 0.5); stroke(ctx, "#a8834f", s * 0.02); ctx.beginPath(); ctx.arc(s * 0.73, s * 0.5, s * 0.012, 0, TAU); ctx.fillStyle = "#ff7a2e"; ctx.fill(); }
-function detective(ctx, s) {
-  figure(ctx, s, "trilby", lin(ctx, 0, s * 0.6, 0, s, [[0, "#6b5a3a"], [1, "#2a2216"]]), "#2fb3ff");
-  ctx.beginPath(); ctx.arc(s * 0.72, s * 0.7, s * 0.09, 0, TAU); ctx.fillStyle = "rgba(140,210,255,.35)"; ctx.fill(); stroke(ctx, "#c7ccd6", s * 0.025);
-  ctx.beginPath(); ctx.moveTo(s * 0.66, s * 0.77); ctx.lineTo(s * 0.58, s * 0.88); stroke(ctx, "#4a3a22", s * 0.035);
-}
-function singer(ctx, s) {
-  noirTile(ctx, s, "#ff4fd8");
-  ctx.beginPath(); ctx.arc(s * 0.5, s * 0.3, s * 0.12, 0, TAU); ctx.fillStyle = "#1a0c14"; ctx.fill(); // hair
-  ctx.beginPath(); ctx.ellipse(s * 0.5, s * 0.36, s * 0.08, s * 0.1, 0, 0, TAU); ctx.fillStyle = "#e0b69a"; ctx.fill();
-  ctx.beginPath(); ctx.arc(s * 0.46, s * 0.42, s * 0.012, 0, TAU); ctx.arc(s * 0.54, s * 0.42, s * 0.012, 0, TAU); ctx.fillStyle = "#b0123a"; ctx.fill();
-  ctx.beginPath(); ctx.moveTo(s * 0.3, s * 0.92); ctx.quadraticCurveTo(s * 0.36, s * 0.52, s * 0.5, s * 0.5); ctx.quadraticCurveTo(s * 0.64, s * 0.52, s * 0.7, s * 0.92); ctx.closePath();
-  ctx.fillStyle = lin(ctx, 0, s * 0.5, 0, s, [[0, "#ff4fd8"], [1, "#4a0a3e"]]); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(s * 0.72, s * 0.92); ctx.lineTo(s * 0.72, s * 0.5); stroke(ctx, "#9aa0aa", s * 0.018); // mic stand
-  rr(ctx, s * 0.69, s * 0.42, s * 0.06, s * 0.1, s * 0.03); ctx.fillStyle = CHROME(ctx, s); ctx.fill();
-}
-function coupe(ctx, s) {
-  noirTile(ctx, s, "#ffb02e");
-  ctx.beginPath(); ctx.moveTo(s * 0.1, s * 0.66); ctx.quadraticCurveTo(s * 0.12, s * 0.5, s * 0.3, s * 0.5); ctx.quadraticCurveTo(s * 0.38, s * 0.34, s * 0.56, s * 0.36);
-  ctx.quadraticCurveTo(s * 0.7, s * 0.4, s * 0.76, s * 0.5); ctx.quadraticCurveTo(s * 0.92, s * 0.52, s * 0.9, s * 0.66); ctx.closePath();
-  ctx.fillStyle = lin(ctx, 0, s * 0.34, 0, s * 0.7, [[0, "#a9192f"], [1, "#3b0610"]]); ctx.fill(); stroke(ctx, "#ffccd5", s * 0.012);
-  poly(ctx, [[s * 0.38, s * 0.48], [s * 0.45, s * 0.4], [s * 0.6, s * 0.4], [s * 0.68, s * 0.48]]); ctx.fillStyle = "#4bd1ff"; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
-  for (const x of [0.28, 0.74]) { ctx.beginPath(); ctx.arc(s * x, s * 0.67, s * 0.075, 0, TAU); ctx.fillStyle = "#0b0b0f"; ctx.fill(); ctx.beginPath(); ctx.arc(s * x, s * 0.67, s * 0.035, 0, TAU); ctx.fillStyle = CHROME(ctx, s); ctx.fill(); }
-  ctx.beginPath(); ctx.ellipse(s * 0.88, s * 0.58, s * 0.03, s * 0.015, 0, 0, TAU); ctx.fillStyle = "#fff5c0"; ctx.fill();
-  ctx.fillStyle = "rgba(255,176,46,.18)"; ctx.fillRect(s * 0.1, s * 0.76, s * 0.8, s * 0.04); // wet-road reflection
-}
-function ring(ctx, s) {
-  noirTile(ctx, s, "#8fe3ff");
-  ctx.beginPath(); ctx.ellipse(s * 0.5, s * 0.62, s * 0.22, s * 0.2, 0, 0, TAU); stroke(ctx, GOLD(ctx, s), s * 0.06);
-  facetGem(ctx, s, [[0.5, 0.5], [0.36, 0.34], [0.42, 0.22], [0.58, 0.22], [0.64, 0.34]], "#d9f6ff", "#ffffff", "#6db8d8");
-}
-function dice(ctx, s) {
-  noirTile(ctx, s, "#ff2e4f");
-  const die = (x, y, rot, pips) => {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-    rr(ctx, -s * 0.16, -s * 0.16, s * 0.32, s * 0.32, s * 0.06); ctx.fillStyle = lin(ctx, -s * 0.16, -s * 0.16, s * 0.16, s * 0.16, [[0, "#ffffff"], [1, "#cfd3dc"]]); ctx.fill(); stroke(ctx, "#8a8f99", s * 0.01);
-    ctx.fillStyle = "#c5122f"; pips.forEach(([a, b]) => { ctx.beginPath(); ctx.arc(a * s, b * s, s * 0.028, 0, TAU); ctx.fill(); });
-    ctx.restore();
-  };
-  die(s * 0.38, s * 0.42, -0.25, [[-0.08, -0.08], [0, 0], [0.08, 0.08]]);
-  die(s * 0.64, s * 0.64, 0.3, [[-0.08, -0.08], [0.08, -0.08], [-0.08, 0.08], [0.08, 0.08]]);
-}
-function chips(ctx, s) {
-  noirTile(ctx, s, "#7affc9");
-  const chip = (x, y, c) => {
-    ctx.beginPath(); ctx.ellipse(x, y, s * 0.22, s * 0.08, 0, 0, TAU); ctx.fillStyle = c; ctx.fill(); stroke(ctx, "#fff", s * 0.012);
-    for (let i = 0; i < 6; i++) { const a = i * TAU / 6; ctx.fillStyle = "#fff"; ctx.fillRect(x + Math.cos(a) * s * 0.18 - s * 0.015, y + Math.sin(a) * s * 0.065 - s * 0.01, s * 0.03, s * 0.02); }
-  };
-  [[0.78, "#1d6f42"], [0.66, "#a9192f"], [0.54, "#1d3f8f"], [0.42, "#0d0d10"]].forEach(([y, c]) => chip(s * 0.5, s * y, c));
-}
-function neonWild(ctx, s) {
-  rr(ctx, s * 0.08, s * 0.2, s * 0.84, s * 0.6, s * 0.1); ctx.fillStyle = "#0a0410"; ctx.fill();
-  ctx.save(); ctx.shadowColor = "#ff2ed1"; ctx.shadowBlur = s * 0.12; stroke(ctx, "#ff2ed1", s * 0.03);
-  ctx.font = `italic 900 ${Math.round(s * 0.26)}px 'Brush Script MT', 'Segoe Script', cursive`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillStyle = "#ffe3fb"; ctx.shadowColor = "#ff2ed1"; ctx.fillText("Wild", s / 2, s * 0.52); ctx.restore();
-}
-function safehouse(ctx, s) {
-  ctx.beginPath(); ctx.arc(s / 2, s / 2, s * 0.4, 0, TAU); ctx.fillStyle = CHROME(ctx, s); ctx.fill(); stroke(ctx, "#333", s * 0.02);
-  ctx.beginPath(); ctx.arc(s / 2, s / 2, s * 0.3, 0, TAU); ctx.fillStyle = lin(ctx, 0, 0, s, s, [[0, "#5b6170"], [1, "#22252d"]]); ctx.fill();
-  for (let i = 0; i < 3; i++) { ctx.save(); ctx.translate(s / 2, s / 2); ctx.rotate(i * TAU / 3 + 0.3); ctx.fillStyle = "#cfd6e0"; rr(ctx, -s * 0.02, -s * 0.26, s * 0.04, s * 0.2, s * 0.02); ctx.fill(); ctx.restore(); }
-  ctx.beginPath(); ctx.arc(s / 2, s / 2, s * 0.07, 0, TAU); ctx.fillStyle = "#ffb02e"; ctx.fill();
-  ctx.fillStyle = "#ffb02e"; ctx.font = `800 ${Math.round(s * 0.09)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.fillText("VAULT", s / 2, s * 0.94);
-}
-
 // ---------------------------------------------------------------- V57 Reactor X (industrial sci-fi, energy)
 function hexTile(ctx, s, glow) {
   poly(ctx, Array.from({ length: 6 }, (_, i) => [s / 2 + Math.cos(i * TAU / 6) * s * 0.46, s / 2 + Math.sin(i * TAU / 6) * s * 0.46]));
@@ -406,7 +325,6 @@ const PAINTERS = {
   pharaohfortune: { mask, falcon, cat, ankh, scarab, lotus, papyrus, wild: sunDisc, scatter: templeGate },
   crystalcrown: { crown, diamond: (c, s) => gem(c, s, "diamond"), ruby: (c, s) => gem(c, s, "ruby"), emerald: (c, s) => gem(c, s, "emerald"),
     sapphire: (c, s) => gem(c, s, "sapphire"), amethyst: (c, s) => gem(c, s, "amethyst"), topaz: (c, s) => gem(c, s, "topaz"), wild: prism },
-  underworld: { boss, detective, singer, car: coupe, diamondring: ring, dice, chips, wild: neonWild, scatter: safehouse },
   reactorx: { omega, plasma, isotope, fusion, coil, bolt: boltSym, gear, wild: coreWild },
 };
 

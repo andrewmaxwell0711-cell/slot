@@ -127,3 +127,23 @@ Next (Claude): trailer (task in progress), Boss captions once the words are conf
 2026-12-22 (Claude) Release 70.1.0 (owner approved): versionName 70.1.0 / versionCode 72, release notes in
 docs/v70/RELEASE_NOTES.md (story slot, trailer, design cabinets, Reactor X voice, fixes). Published via a
 push of release/v70 after both verification workflows pass on the bump commit; trailer masters attached.
+
+2026-12-23 (Claude) Merge main + Underworld Empire rebuilt as its own video slot
+- Cause of "Unknown game" in the released APK: the live server is deployed from `main`, which had no
+  next-gen reel engine. Merged `origin/main` into this branch (6fbeee1; CI APK 51347617328 and emulator
+  51347617344 both passed) so one server can run every game. Deploying it to `main` (the live site) is
+  waiting for the owner's go-ahead.
+- Underworld Empire now has its own code, separate from the shared next-gen engine and not used by any
+  other game:
+  - server/underworld.py: 5x4 reels, 10/25/50 lines, Neon Wild, Safehouse free spins (x2, retriggers, cap
+    100), Empire Token vault bonus, Mini/Major/Grand Empire Jackpots (own pools in progressive_pools,
+    2% of every stake, award = pool share by stake, reseeded). Exact RTP 95.09% (93.09% fixed prizes +
+    2% jackpots); 400k-spin simulation 93.30% +/- 0.53% of the fixed part. Free spins ~1 in 80, vault ~1 in 168.
+  - ledger.play_side branch + /api/progressive/underworld; replay-safe through play_id like every side game.
+  - assets/underworld/: game.mjs (screen, flow), reels.mjs (own 5x4 canvas renderer), sound.mjs (own
+    synthesised noir sound; silent on a net loss), game.css, story.mjs/story.css (moved here), art/.
+  - Removed Underworld from assets/nextgen/reels (app, art, scenes, design, audio, atlas, CSS) and its
+    old art files.
+- Tests: tests/test_underworld_unit.py (21), tools/test_underworld_game.mjs (new, in CI),
+  tools/test_underworld_story.mjs (updated); server 577 passed; Node 28/28; ng e2e, a11y, audio, story ok.
+- Next: owner decision on deploying to main; Midnight Salvage (3x3) and Midnight Salvage: Core Overload (6x5 cascades).

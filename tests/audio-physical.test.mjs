@@ -34,7 +34,8 @@ test("roulette sound timeline matches the wheel animation in casino.js", () => {
 test("every next-gen reel game has a motor identity", () => {
   const src = fs.readFileSync(new URL("../assets/nextgen/reels/audio.mjs", import.meta.url), "utf8");
   const kinds = [...src.matchAll(/motor: "(\w+)"/g)].map((m) => m[1]);
-  assert.equal(kinds.length, 5);
-  assert.equal(new Set(kinds).size, 5, "each game sounds different");
+  // Four shared-engine games; Underworld Empire has its own sound module (assets/underworld/sound.mjs).
+  assert.equal(kinds.length, 4);
+  assert.equal(new Set(kinds).size, 4, "each game sounds different");
   for (const k of kinds) assert.ok(MOTORS[k], k);
 });

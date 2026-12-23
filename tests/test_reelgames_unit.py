@@ -47,7 +47,7 @@ class ExactMaths(unittest.TestCase):
         self.assertEqual(acc, rg.exact_rtp("lucky777")["lines"])
 
     def test_scatter_distribution_sums_to_one(self):
-        for gid in ("pharaohfortune", "underworld"):
+        for gid in ("pharaohfortune",):
             self.assertEqual(sum(rg._scatter_distribution(rg.GAMES[gid])), 1)
 
     def test_ways_formula_matches_full_enumeration_on_reduced_reactor(self):

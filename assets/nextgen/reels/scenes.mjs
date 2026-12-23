@@ -365,119 +365,6 @@ const crystalcrown = {
   },
 };
 
-// ------------------------------------------------------------------ Underworld Empire: rain-soaked neon city
-// V70 rebuild: a 1930s city street at night. Stepped art-deco towers with lit window grids and searchlights;
-// a tube-neon sign (soft bloom + bright core) on a bolted board; below the reels a wet street with an
-// original vintage sedan, a street lamp and their reflections. Rain and neon flicker run only on budgets
-// with ambient motion.
-function neonText(ctx, text, x, y, size, color, on = 1) {
-  ctx.font = `italic 900 ${size}px Georgia, 'Times New Roman', serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.lineJoin = "round";
-  ctx.save(); ctx.globalCompositeOperation = "lighter";
-  for (const [w, a] of [[size * 0.5, 0.06], [size * 0.25, 0.12], [size * 0.12, 0.3]]) { ctx.lineWidth = w; ctx.strokeStyle = color; ctx.globalAlpha = a * on; ctx.strokeText(text, x, y); }
-  ctx.restore();
-  ctx.lineWidth = Math.max(1.5, size * 0.06); ctx.strokeStyle = on > 0.5 ? "#ffe6fb" : "#5a2350"; ctx.strokeText(text, x, y); // the glass tube's hot core
-}
-function sedan(c, x, y, w) {
-  // original 1930s-style sedan in side view: long hood, flowing fenders, running board, whitewall tyres
-  const h = w * 0.34;
-  c.save(); c.translate(x, y);
-  c.fillStyle = "#07080d";
-  c.beginPath();
-  c.moveTo(0, -h * 0.25); c.quadraticCurveTo(w * 0.02, -h * 0.55, w * 0.16, -h * 0.58); // grille & front fender
-  c.lineTo(w * 0.44, -h * 0.6); c.quadraticCurveTo(w * 0.5, -h * 1.05, w * 0.62, -h * 1.02); // hood to windscreen
-  c.lineTo(w * 0.8, -h * 1.0); c.quadraticCurveTo(w * 0.96, -h * 0.95, w, -h * 0.45); // roof to trunk
-  c.lineTo(w, -h * 0.2); c.lineTo(0, -h * 0.2); c.closePath(); c.fill();
-  c.fillStyle = "rgba(160,190,255,.22)"; c.beginPath(); c.moveTo(w * 0.55, -h * 0.62); c.quadraticCurveTo(w * 0.6, -h * 0.92, w * 0.66, -h * 0.93); c.lineTo(w * 0.79, -h * 0.92); c.lineTo(w * 0.83, -h * 0.62); c.closePath(); c.fill(); // side windows
-  c.strokeStyle = "rgba(220,230,255,.5)"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(w * 0.03, -h * 0.42); c.quadraticCurveTo(w * 0.4, -h * 0.5, w * 0.98, -h * 0.4); c.stroke(); // chrome trim
-  for (const wx of [w * 0.2, w * 0.8]) {
-    c.beginPath(); c.arc(wx, -h * 0.18, h * 0.24, 0, TAU); c.fillStyle = "#020204"; c.fill();
-    c.beginPath(); c.arc(wx, -h * 0.18, h * 0.16, 0, TAU); c.fillStyle = "#d9dde6"; c.fill(); // whitewall
-    c.beginPath(); c.arc(wx, -h * 0.18, h * 0.1, 0, TAU); c.fillStyle = "#3a3f4a"; c.fill();
-  }
-  c.restore();
-}
-const underworld = {
-  windowTop: 0.19, windowBottom: 0.2, windowSide: 0.06, spinMs: 850, stopCadenceMs: 150,
-  winColor: "#ff2ed1", particle: ["#ff2ed1", "#2fb3ff", "#ffb02e"],
-  drumShade: "2,2,8", drumLight: "255,140,230",
-  paintScene(ctx, W, H, t, budget) {
-    ctx.drawImage(cached("underworld70", W, H, (c) => {
-      c.fillStyle = lin(c, 0, 0, 0, H, [[0, "#04050c"], [0.5, "#121730"], [0.86, "#0a0c18"], [1, "#05060b"]]); c.fillRect(0, 0, W, H);
-      // searchlight beams in the haze
-      c.save(); c.globalCompositeOperation = "lighter";
-      for (const [x, a] of [[W * 0.2, -0.35], [W * 0.82, 0.3]]) {
-        c.save(); c.translate(x, H * 0.97); c.rotate(a);
-        c.fillStyle = lin(c, 0, 0, 0, -H, [[0, "rgba(170,190,255,.14)"], [1, "rgba(170,190,255,0)"]]);
-        c.beginPath(); c.moveTo(-W * 0.02, 0); c.lineTo(-W * 0.1, -H); c.lineTo(W * 0.1, -H); c.lineTo(W * 0.02, 0); c.closePath(); c.fill(); c.restore();
-      }
-      c.restore();
-      // art-deco skyline: stepped crowns, lit window grids
-      const rnd = seeded(31);
-      let x = -W * 0.02;
-      while (x < W) {
-        const bw = W * (0.09 + rnd() * 0.08), bh = H * (0.42 + rnd() * 0.4), top = H * 0.975 - bh;
-        c.fillStyle = `rgb(${10 + rnd() * 8},${12 + rnd() * 8},${24 + rnd() * 12})`;
-        c.fillRect(x, top, bw, bh);
-        for (let k = 1; k <= 3; k++) c.fillRect(x + bw * k * 0.12, top - k * H * 0.018, bw * (1 - k * 0.24), H * 0.02); // stepped crown
-        c.fillRect(x + bw * 0.47, top - H * 0.09, bw * 0.06, H * 0.04); // spire
-        for (let wy = top + 6; wy < H * 0.975 - 4; wy += 7) for (let wx = x + 3; wx < x + bw - 4; wx += 6) if (rnd() < 0.28) {
-          c.fillStyle = rnd() < 0.75 ? `rgba(255,${190 + rnd() * 40},110,${0.35 + rnd() * 0.4})` : "rgba(120,200,255,.45)"; c.fillRect(wx, wy, 2.5, 3.5);
-        }
-        x += bw + W * 0.01;
-      }
-      // street: wet asphalt with a kerb line
-      const sy = H * 0.975;
-      c.fillStyle = lin(c, 0, sy, 0, H, [[0, "#0c0e18"], [1, "#05060a"]]); c.fillRect(0, sy, W, H - sy);
-      c.fillStyle = "rgba(200,210,240,.2)"; c.fillRect(0, sy, W, 1.5);
-      // street lamp and sedan, with mirrored reflections in the wet street
-      const lampX = W * 0.86;
-      c.fillStyle = "#05060a"; c.fillRect(lampX - 2, sy - H * 0.17, 4, H * 0.17); c.fillRect(lampX - 10, sy - H * 0.175, 20, 4);
-      c.save(); c.globalCompositeOperation = "lighter";
-      c.fillStyle = rad(c, lampX, sy - H * 0.165, 0, W * 0.16, [[0, "rgba(255,214,140,.55)"], [1, "rgba(255,180,90,0)"]]); c.fillRect(lampX - W * 0.2, sy - H * 0.4, W * 0.4, H * 0.4);
-      c.restore();
-      sedan(c, W * 0.1, sy, W * 0.3);
-      c.save(); c.globalCompositeOperation = "lighter";
-      c.fillStyle = rad(c, W * 0.105, sy - W * 0.3 * 0.34 * 0.38, 0, W * 0.06, [[0, "rgba(255,240,190,.9)"], [1, "rgba(255,220,150,0)"]]); c.fillRect(W * 0.02, sy - W * 0.12, W * 0.18, W * 0.12); // headlamp
-      c.restore();
-      c.save(); c.translate(0, sy * 2); c.scale(1, -1); c.globalAlpha = 0.25; // reflections
-      sedan(c, W * 0.1, sy, W * 0.3);
-      c.fillStyle = rad(c, lampX, sy - H * 0.165, 0, W * 0.12, [[0, "rgba(255,214,140,.6)"], [1, "rgba(255,180,90,0)"]]); c.fillRect(lampX - W * 0.15, sy - H * 0.35, W * 0.3, H * 0.35);
-      c.restore();
-      // sign board for the neon (bolted steel)
-      rr(c, W * 0.12, H * 0.02, W * 0.76, H * 0.13, 6); c.fillStyle = lin(c, 0, H * 0.02, 0, H * 0.15, [[0, "#1b1d26"], [1, "#0b0c12"]]); c.fill();
-      c.strokeStyle = "rgba(160,170,190,.35)"; c.lineWidth = 1; c.stroke();
-      for (const bx of [W * 0.14, W * 0.86]) for (const byy of [H * 0.04, H * 0.13]) { c.beginPath(); c.arc(bx, byy, 2, 0, TAU); c.fillStyle = "#8a93a3"; c.fill(); }
-    }), 0, 0);
-    // neon sign: flickers briefly now and then on ambient budgets; steady otherwise
-    const on = t && budget.parallax ? (Math.sin(t / 61) > -0.93 ? 1 : 0.2) : 1;
-    neonText(ctx, "Underworld Empire", W / 2, H * 0.085, Math.round(H * 0.058), "#ff2ed1", on);
-    if (!t || !budget.parallax) return;
-    ctx.strokeStyle = "rgba(170,190,255,.2)"; ctx.lineWidth = 1; ctx.beginPath();
-    const drops = budget.particles > 60 ? 80 : 40;
-    for (let i = 0; i < drops; i++) {
-      const x = (i * 97.13 + t * 0.05 * (1 + (i % 3))) % W, y = (i * 53.7 + t * 0.6 * (1 + (i % 4) * 0.3)) % H;
-      ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 14);
-    }
-    ctx.stroke();
-  },
-  paintWindow(ctx, L) {
-    // art-deco frame: black lacquer, chrome stepped corners, neon tube inset
-    const p = Math.max(8, L.x0 * 0.75);
-    rr(ctx, L.x0 - p, L.y0 - p, L.w + p * 2, L.h + p * 2, 3); ctx.fillStyle = lin(ctx, 0, L.y0 - p, 0, L.y0 + L.h + p, [[0, "#1a1b22"], [0.5, "#07080c"], [1, "#16171e"]]); ctx.fill();
-    ctx.fillStyle = platinum(ctx, L.y0 - p, L.y0 + L.h + p);
-    for (const [cx, cy, sx, sy] of [[L.x0 - p, L.y0 - p, 1, 1], [L.x0 + L.w + p, L.y0 - p, -1, 1], [L.x0 - p, L.y0 + L.h + p, 1, -1], [L.x0 + L.w + p, L.y0 + L.h + p, -1, -1]]) {
-      for (let k = 0; k < 3; k++) ctx.fillRect(cx + (sx < 0 ? -(p * (1.6 - k * 0.4)) : 0), cy + (sy < 0 ? -(p * 0.18) : 0) + sy * k * p * 0.28, p * (1.6 - k * 0.4), p * 0.18);
-    }
-    ctx.save(); ctx.globalCompositeOperation = "lighter";
-    rr(ctx, L.x0 - p * 0.35, L.y0 - p * 0.35, L.w + p * 0.7, L.h + p * 0.7, 4);
-    ctx.strokeStyle = "rgba(255,46,209,.35)"; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = "#ffc4f2"; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.restore();
-  },
-  paintReelBed(ctx, col) { ctx.fillStyle = lin(ctx, 0, col.y, 0, col.y + col.h, [[0, "#0d0f17"], [0.5, "#181b29"], [1, "#0d0f17"]]); ctx.fillRect(col.x, col.y, col.w, col.h); },
-  paintReelFrame(ctx, col) { ctx.fillStyle = "rgba(47,179,255,.3)"; ctx.fillRect(col.x - 1, col.y, 1, col.h); ctx.fillRect(col.x + col.w, col.y, 1, col.h); },
-};
-
 // ------------------------------------------------------------------ Reactor X: industrial reactor hall
 // V70 rebuild: riveted steel bulkheads, a glass containment vessel with a plasma core above the reels,
 // coolant pipes with bolted flanges, tesla terminals, and a chamfered steel window frame with bolt heads
@@ -584,5 +471,5 @@ const reactorx = {
   },
 };
 
-export const SCENES = { lucky777, pharaohfortune, crystalcrown, underworld, reactorx };
+export const SCENES = { lucky777, pharaohfortune, crystalcrown, reactorx };
 export function clearScenes() { layers.clear(); }

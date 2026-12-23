@@ -111,6 +111,7 @@ def catalogue() -> dict[str, Any]:
         "baccarat": __import__("baccarat").catalogue_block(),
         "keno": __import__("keno").catalogue_block(),
         **{gid: __import__("reelgames").catalogue_block(gid) for gid in __import__("reelgames").GAME_IDS},
+        "underworld": __import__("underworld").rules(),
     }
 
 

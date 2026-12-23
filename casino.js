@@ -25,7 +25,7 @@
     { id: "lucky777", name: "Lucky 777 Classic", cat: "Next-Gen Slots", tag: "3 mechanical reels · 5 lines · 94.5% RTP", glyph: "7", art: "/assets/tiles/lucky777.webp", artSm: "/assets/tiles/lucky777-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
     { id: "pharaohfortune", name: "Pharaoh's Fortune", cat: "Next-Gen Slots", tag: "5 reels · 10 lines · free spins ×3 · 95.0% RTP", glyph: "☥", art: "/assets/tiles/pharaohfortune.webp", artSm: "/assets/tiles/pharaohfortune-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
     { id: "crystalcrown", name: "Crown Jewels", cat: "Next-Gen Slots", tag: "Progressive · 20 lines · 95.0% RTP", glyph: "♛", art: "/assets/tiles/crystalcrown.webp", artSm: "/assets/tiles/crystalcrown-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
-    { id: "underworld", name: "Underworld Empire", cat: "Story Slots", tag: "Interactive story · cinematic vault bonus · 95.0% RTP", glyph: "♠", art: "/assets/tiles/underworld.webp", artSm: "/assets/tiles/underworld-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
+    { id: "underworld", name: "Underworld Empire", cat: "Story Slots", tag: "Interactive story · 50 lines · free spins · Empire Jackpots · 95.1% RTP", glyph: "♠", art: "/assets/tiles/underworld.webp", artSm: "/assets/tiles/underworld-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
     { id: "reactorx", name: "Reactor X", cat: "Next-Gen Slots", tag: "6 reels · 2–7 rows · up to 117,649 ways · 94.9% RTP", glyph: "Ω", art: "/assets/tiles/reactorx.webp", artSm: "/assets/tiles/reactorx-sm.webp", ribbon: "new", ribbonLabel: "NEW" },
     { id: "slots", name: t("ui.crystal_slots"), cat: t("casino.slots"), tag: t("casino.megaways_25_line_classic_95_rtp"), glyph: "💎", art: "/assets/tiles/slots.webp", artSm: "/assets/tiles/slots-sm.webp", ribbon: "hot", ribbonLabel: t("ui.hot") },
     { id: "dragon", name: t("ui.dragon_s_gold"), cat: t("casino.slots"), tag: t("casino.imperial_dragons_same_95_slot_engine"), glyph: "🐉", art: "/assets/tiles/dragon.webp", artSm: "/assets/tiles/dragon-sm.webp", ribbon: "new", ribbonLabel: t("ui.new") },
@@ -126,7 +126,9 @@
     const SLOT_PATHS = { "/slots": "crystal", "/dragon": "dragon", "/pharaoh": "pharaoh", "/neon": "neon" };
     let view = "home";
     const NG = window.CrystalNextGen;
-    if (NG && NG.handles(path)) view = "ng";
+    const UW = window.CrystalUnderworld; // Underworld Empire has its own screen and engine
+    if (path === "/underworld") view = "uw";
+    else if (NG && NG.handles(path)) view = "ng";
     else if (SLOT_PATHS[path]) view = "slots";
     else if (path === "/lobby" || path === "/games") view = "lobby";
     else if (path === "/profile") view = "profile";
@@ -146,6 +148,7 @@
     document.body.classList.toggle("view-season", view === "season");
     document.body.classList.toggle("view-events", view === "events");
     document.body.classList.toggle("view-ng", view === "ng");
+    document.body.classList.toggle("view-uw", view === "uw");
     document.body.classList.toggle("view-albums", view === "albums");
     const html = document.documentElement;
     html.classList.toggle("view-home", view === "home");
@@ -157,11 +160,12 @@
     html.classList.toggle("view-season", view === "season");
     html.classList.toggle("view-events", view === "events");
     html.classList.toggle("view-ng", view === "ng");
+    html.classList.toggle("view-uw", view === "uw");
     html.classList.toggle("view-albums", view === "albums");
-    if (window.loadViewCss && view !== "ng") window.loadViewCss(view);
+    if (window.loadViewCss && view !== "ng" && view !== "uw") window.loadViewCss(view);
     const gameId = (SLOT_PATHS[path] || (path || "").replace(/^\//, "")).replace(/[^a-z0-9-]/g, "");
     if (view === "slots") noteRecent({ "/slots": "slots", "/dragon": "dragon", "/pharaoh": "pharaoh", "/neon": "neon" }[path] || "slots");
-    else if ((view === "table" || view === "ng") && gameId && gameId !== "home") noteRecent(gameId);
+    else if ((view === "table" || view === "ng" || view === "uw") && gameId && gameId !== "home") noteRecent(gameId);
 
     const home = $("#home"), lobby = $("#lobby"), stage = $("#game-stage"), profile = $("#profile-page"), clubsPage = $("#clubs-page"), seasonPage = $("#season-page"), eventsPage = $("#events-page"), albumsPage = $("#albums-page");
     if (home) home.hidden = view !== "home";
@@ -173,16 +177,18 @@
     if (eventsPage) eventsPage.hidden = view !== "events";
     if (view === "ng") NG.open(path.replace(/^\//, ""));
     else if (NG) NG.close();
+    if (view === "uw") { if (UW) UW.open(); }
+    else if (UW) UW.close();
     if (window.CrystalTables) { if (view === "table") window.CrystalTables.open(path); else window.CrystalTables.close(); }
     if (albumsPage) albumsPage.hidden = view !== "albums";
 
     $$(".view-nav button").forEach((b) => {
       const r = b.dataset.route || b.dataset.view;
-      b.classList.toggle("active", (r === "home" && view === "home") || (r === "lobby" && (view === "lobby" || view === "table" || view === "slots" || view === "ng")));
+      b.classList.toggle("active", (r === "home" && view === "home") || (r === "lobby" && (view === "lobby" || view === "table" || view === "slots" || view === "ng" || view === "uw")));
     });
     $$(".bottom-nav [data-nav]").forEach((b) => {
       const r = b.dataset.nav;
-      b.classList.toggle("active", (r === "home" && view === "home") || (r === "lobby" && (view === "lobby" || view === "table" || view === "slots" || view === "ng")));
+      b.classList.toggle("active", (r === "home" && view === "home") || (r === "lobby" && (view === "lobby" || view === "table" || view === "slots" || view === "ng" || view === "uw")));
     });
 
     if (view === "clubs" && window.CrystalClubs && window.CrystalClubs.load) {

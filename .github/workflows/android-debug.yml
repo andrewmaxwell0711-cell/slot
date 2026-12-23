@@ -50,6 +50,7 @@ jobs:
           BASE=http://127.0.0.1:8799 CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_a11y.mjs ng-screens/a11y.json
           BASE=http://127.0.0.1:8799 CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_slot_console.mjs
           BASE=http://127.0.0.1:8799 CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_underworld_story.mjs story-screens
+          BASE=http://127.0.0.1:8799 CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/test_underworld_game.mjs story-screens/game
           BASE=http://127.0.0.1:8799 CHROME_PATH="$(command -v google-chrome || command -v chromium)" node tools/bench_graphics.mjs ng-screens/bench-graphics.json
       - uses: actions/upload-artifact@v4
         if: always()
@@ -61,6 +62,7 @@ jobs:
           if-no-files-found: ignore
       - run: python3 -m unittest discover -s server -p test_customs.py -v
       - run: python3 -m unittest discover -s tests -p test_reelgames_unit.py -v
+      - run: python3 -m unittest discover -s tests -p test_underworld_unit.py -v
       - run: python3 -m unittest discover -s tests -p test_replay_v66.py -v
       - run: npx cap sync android
       - run: bash gradlew assembleDebug

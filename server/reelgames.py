@@ -115,33 +115,6 @@ GAMES: dict[str, dict[str, Any]] = {
         # five natural crowns (no wild) on an active line award the progressive instead of a fixed pay
         "jackpot_symbol": "crown",
     },
-    # V56 — dark metropolitan slot: neon wild, safehouse scatter starts a vault pick bonus.
-    "underworld": {
-        "name": "Underworld Empire",
-        "kind": "lines",
-        "reels": 5,
-        "rows": 3,
-        "lines": LINES_5,
-        "symbols": ["boss", "detective", "singer", "car", "diamondring", "dice", "chips", "wild", "scatter"],
-        "names": {"boss": "The Boss", "detective": "The Detective", "singer": "Club Singer", "car": "Night Coupe",
-                  "diamondring": "Ring", "dice": "Dice", "chips": "Chips", "wild": "Neon Wild", "scatter": "Safehouse"},
-        "weights": [
-            [3, 4, 5, 6, 8, 10, 12, 0, 3],
-            [3, 4, 5, 6, 8, 10, 12, 2, 3],
-            [3, 4, 5, 6, 8, 10, 12, 2, 3],
-            [3, 4, 5, 6, 8, 10, 12, 2, 3],
-            [3, 4, 5, 6, 8, 10, 12, 0, 3],
-        ],
-        "pays": {"boss": {3: 15, 4: 60, 5: 300}, "detective": {3: 12, 4: 40, 5: 150}, "singer": {3: 8, 4: 25, 5: 100},
-                 "car": {3: 6, 4: 15, 5: 60}, "diamondring": {3: 4, 4: 10, 5: 40}, "dice": {3: 3, 4: 6, 5: 25},
-                 "chips": {3: 2, 4: 4, 5: 15}},
-        "wild": "wild",
-        "scatter": "scatter",
-        "scatter_pays": {3: 1, 4: 4, 5: 20},
-        # vault pick: total-bet multiple and its weight (published)
-        "vault": [(4, 40), (8, 30), (15, 18), (40, 9), (80, 3)],
-    },
-    # V57 — six-reel variable-height ways slot. Reel heights 2-7 each spin; core wild on reels 2-5.
     "reactorx": {
         "name": "Reactor X",
         "kind": "ways",

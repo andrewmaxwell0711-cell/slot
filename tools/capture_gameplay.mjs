@@ -18,7 +18,7 @@ const page = await ctx.newPage();
 await page.goto((process.env.BASE || "http://127.0.0.1:8799") + "/#/lobby", { waitUntil: "load" });
 await page.waitForTimeout(1500);
 await page.evaluate(() => { location.hash = "#/underworld"; });
-await page.waitForSelector('#ng-stage[data-game="underworld"][data-design="ready"]', { timeout: 15000 });
+await page.waitForSelector('#uw-stage .uw-game[data-artwork="ready"]', { timeout: 15000 });
 await page.waitForTimeout(2500);
 for (let i = 0; i < 3; i++) { const b = await page.$("#tutorial:not([hidden]) #tut-skip"); if (b && await b.isVisible()) await b.click(); await page.waitForTimeout(400); }
 await page.evaluate(() => { const n = document.querySelector(".site-notice-copy"); const box = n && n.parentElement; const b = box && box.querySelector("button"); if (b) b.click(); window.scrollTo(0, 0); });
@@ -30,8 +30,8 @@ await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: 
 const log = [];
 const t0 = Date.now();
 while (Date.now() - t0 < 15000) {
-  await page.evaluate(() => { window.scrollTo(0, 0); document.querySelector("#ng-stage .ng-spin").click(); });
-  await page.waitForFunction(() => { const s = document.querySelector(".uw-story:not([hidden]) [data-uw='close']"); if (s) s.click(); const b = document.querySelector("#ng-stage .ng-spin"); return b && !b.disabled; }, null, { timeout: 30000 });
+  await page.evaluate(() => { window.scrollTo(0, 0); document.querySelector("#uw-stage .uw-spin").click(); });
+  await page.waitForFunction(() => { const s = document.querySelector(".uw-story:not([hidden]) [data-uw='close']"); if (s) s.click(); const k = document.querySelector('#uw-stage [data-act="skip-free"]'); if (k && k.offsetParent) k.click(); const b = document.querySelector("#uw-stage .uw-spin"); return b && !b.disabled; }, null, { timeout: 30000 });
   log.push(await page.$eval('[data-bind="result"]', (e) => `${e.dataset.outcome}: ${e.textContent}`));
   await page.waitForTimeout(700);
 }

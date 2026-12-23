@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 let pw;
 try { pw = require("playwright"); } catch { pw = require("playwright-core"); }
 const BASE = process.env.BASE || "http://127.0.0.1:8799";
-const SLOTS = ["lucky777", "pharaohfortune", "crystalcrown", "underworld", "reactorx"];
+const SLOTS = ["lucky777", "pharaohfortune", "crystalcrown", "reactorx"];
 const TABLES = ["blackjack", "baccarat", "war", "highcard", "threecard", "videopoker", "dice", "mines", "scratch", "keno", "roulette"];
 const launch = {};
 if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;

@@ -1,4 +1,4 @@
-// V53-V57 next-generation reel games: screen, controls, features and server integration.
+// V53-V57 next-generation reel games (Underworld Empire has its own module in assets/underworld/): screen, controls, features and server integration.
 // The server decides everything (POST /api/side/<game>); this module only presents the returned result.
 
 import { ReelStage } from "./engine.mjs";
@@ -6,13 +6,11 @@ import { SCENES, clearScenes } from "./scenes.mjs";
 import { SYMBOL_IDS, preloadPremiumArt } from "./art.mjs";
 import { createGameAudio } from "./audio.mjs";
 import { DESIGNS, designAspect, designTheme, loadDesign } from "./design.mjs";
-import { createStory, CHAPTERS, seenChapters } from "./story.mjs";
 
 export const GAMES = {
   lucky777: { title: "Lucky 777 Classic", short: "Lucky 777", reels: 3, rows: 3, aspect: "4 / 4.2", tagline: "Three mechanical reels · 5 lines · cherries pay from the left" },
   pharaohfortune: { title: "Pharaoh's Fortune", short: "Pharaoh's Fortune", reels: 5, rows: 3, aspect: "16 / 11", tagline: "Five reels · 10 lines · Temple Gate free spins ×3" },
   crystalcrown: { title: "Crown Jewels Progressive", short: "Crown Jewels", reels: 5, rows: 3, aspect: "16 / 11.5", tagline: "Five reels · 20 lines · shared progressive" },
-  underworld: { title: "Underworld Empire", short: "Underworld Empire", reels: 5, rows: 3, aspect: "16 / 11", tagline: "Five reels · 20 lines · Safehouse vault bonus" },
   reactorx: { title: "Reactor X", short: "Reactor X", reels: 6, rows: 7, aspect: "16 / 12", variable: true, tagline: "Six reels · 2–7 rows each · up to 117,649 ways" },
 };
 
@@ -83,7 +81,6 @@ function paytableHtml(gid) {
   if (r.unit) extra.push(`Ways pays are per way, ${r.unit}. Each reel shows 2–7 symbols; ways = symbols per reel multiplied left to right.`);
   if (r.wild) extra.push(`${name[r.wild]} substitutes for every paying symbol${r.scatter ? ` except ${name[r.scatter]}` : ""}.`);
   if (r.free_spins) extra.push(`3/4/5+ ${name[r.scatter]} award ${Object.values(r.free_spins).join("/")} free spins with every win ×${r.free_mult}. Chance per spin: ${(r.p_free_spins * 100).toFixed(2)}%.`);
-  if (r.vault) extra.push(`3+ ${name[r.scatter]} open the vault: one prize of ${r.vault.map((v) => `${v.mult}× (${v.chance_percent}%)`).join(", ")} of your stake. The prize is fixed by the server when the bonus triggers.`);
   if (r.jackpot_rules) { const j = r.jackpot_rules; extra.push(`Progressive: ${j.contribution_percent}% of every stake is added. ${j.trigger} ${j.award} ${j.after_award} Seed ${fmt(j.seed)} coins.`); }
   return `<table class="ng-pay"><tbody>${rows.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join("")}</tbody></table>
     <ul class="ng-rules">${extra.map((e) => `<li>${e}</li>`).join("")}
@@ -123,19 +120,11 @@ function render(gid) {
         <div class="ng-meter ng-return"><span>Return</span><strong data-bind="return">0</strong></div>
         <button type="button" class="ng-spin" data-act="spin" aria-keyshortcuts="Space">SPIN</button>
       </div>
-      ${gid === "underworld" ? storyStrip() : ""}
       <details class="ng-result-details"><summary>Last settled spin details</summary><div data-bind="details">No settled spin yet.</div></details>
       <p class="ng-note">Virtual coins only · no cash value · 18+ · results decided by the server</p>
       <dialog class="ng-dialog" aria-label="${g.title} paytable"><div class="ng-dialog-body"></div><form method="dialog"><button class="ng-btn">Close</button></form></dialog>
     </div>`;
   return stage;
-}
-
-// V71 Underworld story chapters: each opens a cinematic scene; none of them touches coins or prizes.
-function storyStrip() {
-  const seen = seenChapters();
-  return `<nav class="ng-story-strip" aria-label="Story chapters">${CHAPTERS.map(([id, label]) =>
-    `<button type="button" class="ng-chapter" data-act="chapter" data-scene="${id}"${seen.has(id) ? ' data-seen="1"' : ""}>${label}</button>`).join("")}</nav>`;
 }
 
 function setText(root, key, value) { const el = root.querySelector(`[data-bind="${key}"]`); if (el) el.textContent = value; }
@@ -165,25 +154,6 @@ async function playFeature(ctx, result) {
       setText(root, "result", `Free spin ${i + 1} of ${fs.spins.length} · bonus total ${fmt(total)} coins`);
       await wait(reducedMotion() ? 150 : s.win ? 900 : 350);
     }
-  }
-  if (result.vault && ctx.story) {
-    // V71: the owner's vault clip, then three deposit boxes; the prize shown is the server's result.vault.
-    audio.feature();
-    await ctx.story.vaultBonus(result.vault);
-  } else if (result.vault) {
-    audio.feature();
-    const v = result.vault;
-    await new Promise((resolve) => {
-      const html = `<h3>The Vault</h3><p>Pick a safe. Your prize was fixed when the bonus triggered.</p>
-        <div class="ng-safes">${[0, 1, 2].map((i) => `<button type="button" class="ng-safe" data-i="${i}" aria-label="Safe ${i + 1}">${i + 1}</button>`).join("")}</div>`;
-      const ov = root.querySelector(".ng-overlay");
-      ov.innerHTML = html; ov.hidden = false;
-      ov.querySelectorAll(".ng-safe").forEach((b) => b.addEventListener("click", () => {
-        ov.innerHTML = `<h3>${v.mult}× stake</h3><p>${fmt(v.coins)} coins</p><p class="ng-small">Possible prizes: ${v.table.map((m) => `${m}×`).join(" · ")}</p>`;
-        setTimeout(() => { ov.hidden = true; resolve(); }, reducedMotion() ? 600 : 1800);
-      }, { once: true }));
-      ov.querySelector(".ng-safe").focus();
-    });
   }
   if (result.jackpot_award) {
     await overlay(root, `<h3>Crown Jewels Progressive</h3><p>${fmt(result.jackpot_award)} coins</p>`, reducedMotion() ? 800 : 2600);
@@ -265,7 +235,6 @@ async function spin(ctx) {
     if (Array.isArray(reel)) add(`Reel ${i + 1}: ${reel.map(id => names[id] || String(id)).join(", ")}`);
   });
   if (result.free_spins) add(`Includes ${result.free_spins.count} free spins.`);
-  if (result.vault) add(`Vault return: ${fmt(result.vault.coins)} coins.`);
   if (result.jackpot_award) add(`Progressive return: ${fmt(result.jackpot_award)} coins.`);
   ctx.busy = false; btn.disabled = false; root.classList.remove("is-spinning");
 }
@@ -321,7 +290,6 @@ export function open(gid) {
     const act = e.target.closest("[data-act]") && e.target.closest("[data-act]").dataset.act;
     if (!act) return;
     if (act === "spin") spin(ctx);
-    else if (act === "chapter" && ctx.story) ctx.story.play(e.target.closest("[data-scene]").dataset.scene);
     else if (act === "back") { if (window.CrystalShell) window.CrystalShell.go("/lobby"); else location.hash = "#/lobby"; }
     else if (act === "info") { const dlg = root.querySelector(".ng-dialog"); dlg.querySelector(".ng-dialog-body").innerHTML = paytableHtml(gid); dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", ""); }
     else if (act === "less" || act === "more") {
@@ -333,7 +301,6 @@ export function open(gid) {
   });
   ctx.onKey = (e) => {
     if (e.target && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
-    if (ctx.story && ctx.story.isOpen()) return;
     if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); spin(ctx); }
   };
   document.addEventListener("keydown", ctx.onKey);
@@ -353,22 +320,7 @@ export function open(gid) {
   }
   intro(root, gid);
   // Ambience starts on the first user gesture (autoplay policy), not on page load.
-  root.addEventListener("pointerdown", () => { ctx.ambience = true; if (!(ctx.story && ctx.story.isOpen())) audio.startAmbience(); }, { once: true });
-  if (gid === "underworld") {
-    ctx.story = createStory({
-      reduced: reducedMotion,
-      onOpen: () => audio.stopAmbience(),
-      onClose: () => {
-        if (current !== ctx) return;
-        // Mark chapters seen in place, so the button that opened the story keeps focus.
-        const seen = seenChapters();
-        root.querySelectorAll(".ng-story-strip .ng-chapter").forEach((b) => { if (seen.has(b.dataset.scene)) b.dataset.seen = "1"; });
-        if (ctx.ambience) audio.startAmbience();
-      },
-    });
-    // First visit: the trailer, then the Boss's introduction (both skippable; with reduced motion nothing autoplays).
-    if (!seenChapters().has("trailer")) ctx.timers.push(setTimeout(() => { if (current === ctx && !ctx.busy) ctx.story.play("trailer"); }, 600));
-  }
+  root.addEventListener("pointerdown", () => { ctx.ambience = true; audio.startAmbience(); }, { once: true });
   return true;
 }
 
@@ -380,7 +332,6 @@ export function close() {
   ctx.audio.dispose();
   ctx.timers.forEach(clearInterval);
   ctx.timers.forEach(clearTimeout);
-  if (ctx.story) ctx.story.dispose();
   document.removeEventListener("keydown", ctx.onKey);
   window.removeEventListener("crystal:graphics", ctx.onGraphics);
   clearScenes();

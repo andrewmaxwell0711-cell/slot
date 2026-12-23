@@ -1,4 +1,4 @@
-// V71 Underworld Empire story mode: end-to-end browser test against a running Crystal Casino server.
+// Underworld Empire story mode (assets/underworld/story.mjs): end-to-end browser test against a running Crystal Casino server.
 // Usage: BASE=http://127.0.0.1:8799 node tools/test_underworld_story.mjs [outDir]
 // Checks: the owner's clips really play (time advances, audio track present), skip / mute / replay work,
 // every branch of the story graph reaches its scene, story choices make no server calls, sealed boxes stay
@@ -46,7 +46,7 @@ const skip = (page) => page.click('.uw-story [data-uw="skip"]');
 {
   const { ctx, page, errors, api } = await setup();
   await page.evaluate(() => { location.hash = "#/underworld"; });
-  await page.waitForSelector('#ng-stage[data-game="underworld"] .ng-canvas', { timeout: 8000 });
+  await page.waitForSelector('#uw-stage .uw-canvas', { timeout: 8000 });
   check(await waitState(page, "playing"), "first visit opens the story");
   check((await state(page)).scene === "trailer", "the introduction starts with the trailer");
   api.length = 0; // from here on, nothing the story does may reach the server
@@ -124,17 +124,17 @@ const skip = (page) => page.click('.uw-story [data-uw="skip"]');
   await skip(page); await waitState(page, "choices");
   const sealed = await page.$$eval(".uw-story .uw-box", (els) => els.map((e) => e.disabled));
   check(sealed.length === 3 && sealed.every(Boolean), "story Vault: three deposit boxes, all sealed");
-  check(/land 3 or more Vault symbols/.test(await page.$eval(".uw-prompt", (e) => e.textContent)), "story Vault says how the boxes really open");
+  check(/Empire Tokens on reels 1, 3 and 5/.test(await page.$eval(".uw-prompt", (e) => e.textContent)), "story Vault says how the boxes really open");
   await page.screenshot({ path: `${out}/vault-sealed.png` });
 
   check(api.length === 0, `story choices made no server calls (${api.join(", ") || "none"})`);
   // Return to the slots, and the chapter strip remembers what was seen.
   await page.click('[data-uw-go="exit"]');
   check((await state(page)).hidden, "Return to the slots closes the story");
-  const seen = await page.$$eval(".ng-story-strip .ng-chapter", (els) => els.map((e) => `${e.dataset.scene}:${e.dataset.seen || 0}`));
+  const seen = await page.$$eval(".uw-chapters .uw-chapter", (els) => els.map((e) => `${e.dataset.scene}:${e.dataset.seen || 0}`));
   check(seen.join(",") === "trailer:1,boss:1,club:1,vault:1,getaway:1", `chapter strip marks chapters seen (${seen.join(",")})`);
   // Escape closes and returns focus to the chapter that opened it.
-  await page.focus('.ng-chapter[data-scene="getaway"]');
+  await page.focus('.uw-chapter[data-scene="getaway"]');
   await page.keyboard.press("Enter");
   await waitState(page, "playing");
   await page.keyboard.press("Escape");
@@ -153,21 +153,23 @@ const skip = (page) => page.click('.uw-story [data-uw="skip"]');
   const { ctx, page, errors } = await setup();
   await page.addInitScript(() => localStorage.setItem("uw-story-seen", JSON.stringify(["trailer", "boss"])));
   await page.evaluate(() => localStorage.setItem("uw-story-seen", JSON.stringify(["trailer", "boss"])));
-  const VAULT = { mult: 15, table: [4, 8, 15, 40, 80] };
+  // The server's own vault table (rules) so the screen lists the real prizes.
+  const RULES = await page.evaluate(async () => (await (await fetch("/api/progressive/underworld")).json()).rules);
+  const VAULT = { prize: "20x", mult: 20, table: RULES.vault };
   let served = null;
   await page.route("**/api/side/underworld", async (route) => {
     const res = await route.fetch();
     const body = await res.json();
     const r = body.result || body;
-    r.vault = { mult: VAULT.mult, coins: r.bet * VAULT.mult, table: VAULT.table };
+    r.vault = { prize: VAULT.prize, mult: VAULT.mult, coins: r.bet * VAULT.mult, table: VAULT.table };
     served = r.vault;
     await route.fulfill({ response: res, json: body });
   });
   await page.evaluate(() => { location.hash = "#/underworld"; });
-  await page.waitForSelector('#ng-stage[data-game="underworld"][data-design="ready"]', { timeout: 8000 });
+  await page.waitForSelector('#uw-stage .uw-game[data-artwork="ready"]', { timeout: 8000 });
   await page.waitForTimeout(1800);
   check((await state(page)).hidden, "no introduction once the trailer was seen");
-  await page.click("#ng-stage .ng-spin");
+  await page.click("#uw-stage .uw-spin");
   check(await waitState(page, "playing", 20000) && (await state(page)).clip === "vault", "vault bonus opens with the vault clip");
   await clipPlays(page, "vault");
   await page.screenshot({ path: `${out}/bonus-vault-clip.png` });
@@ -184,9 +186,9 @@ const skip = (page) => page.click('.uw-story [data-uw="skip"]');
   const others = await page.$$eval(".uw-story .uw-box", (els) => els.map((e) => e.classList.contains("is-open")));
   check(JSON.stringify(others) === "[false,true,false]", "only the picked box opens; the others are not revealed");
   await page.screenshot({ path: `${out}/bonus-prize.png` });
-  await page.waitForFunction(() => { const b = document.querySelector("#ng-stage .ng-spin"); return b && !b.disabled; }, null, { timeout: 8000 });
-  const detail = await page.$eval('[data-bind="details"]', (e) => e.textContent);
-  check(detail.includes(`Vault return: ${served.coins.toLocaleString("en-US")} coins`), "spin details record the same vault return");
+  await page.waitForFunction(() => { const b = document.querySelector("#uw-stage .uw-spin"); return b && !b.disabled; }, null, { timeout: 8000 });
+  const detail = await page.$eval('#uw-stage [data-bind="result"]', (e) => e.textContent);
+  check(detail.includes(`vault prize ${served.coins.toLocaleString("en-US")}`), `the spin result records the same vault prize (${detail})`);
   const coins = await page.$eval('[data-bind="coins"]', (e) => Number(e.textContent.replace(/[^0-9]/g, "")));
   const server = await page.evaluate(async () => (await (await fetch("/api/balance", { credentials: "same-origin" })).json()).coins);
   check(coins === Math.round(server), `balance shown ${coins} equals the server's ${server}`);
@@ -204,9 +206,9 @@ const skip = (page) => page.click('.uw-story [data-uw="skip"]');
 {
   const { ctx, page, errors } = await setup({ reducedMotion: "reduce" });
   await page.evaluate(() => { location.hash = "#/underworld"; });
-  await page.waitForSelector('#ng-stage[data-game="underworld"] .ng-canvas', { timeout: 8000 });
+  await page.waitForSelector('#uw-stage .uw-canvas', { timeout: 8000 });
   await page.waitForTimeout(1500);
-  await page.click('.ng-chapter[data-scene="club"]').catch(async () => { await page.click('.uw-story [data-uw="close"]'); await page.click('.ng-chapter[data-scene="club"]'); });
+  await page.click('.uw-chapter[data-scene="club"]').catch(async () => { await page.click('.uw-story [data-uw="close"]'); await page.click('.uw-chapter[data-scene="club"]'); });
   await page.waitForTimeout(1200);
   const v = await page.$eval(".uw-video", (v) => ({ paused: v.paused, t: v.currentTime }));
   check(v.paused && v.t === 0, "reduced motion: the clip does not autoplay");

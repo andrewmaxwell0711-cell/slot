@@ -10,7 +10,7 @@ try { pw = require("playwright"); } catch { pw = require("playwright-core"); }
 const BASE = process.env.BASE || "http://127.0.0.1:8799";
 const out = process.argv[2] || "ng-screens";
 fs.mkdirSync(out, { recursive: true });
-const GAMES = ["lucky777", "pharaohfortune", "crystalcrown", "underworld", "reactorx"];
+const GAMES = ["lucky777", "pharaohfortune", "crystalcrown", "reactorx"]; // Underworld Empire: tools/test_underworld_game.mjs
 const VIEWPORTS = [
   { name: "phone", viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   { name: "compact", viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
@@ -63,12 +63,6 @@ for (const vp of VIEWPORTS) {
     check(artReady, `${vp.name} ${gid}: rendered artwork atlas loaded`);
     await page.waitForTimeout(1900); // intro
     await skipTutorial();
-    // V71: Underworld opens its story on the first visit; close it the way a player would.
-    if (gid === "underworld") {
-      const opened = await page.waitForSelector(".uw-story:not([hidden])", { timeout: 4000 }).then(() => true, () => false);
-      check(opened, `${vp.name}/underworld: story introduction opens on first visit`);
-      if (opened) { await page.click('.uw-story [data-uw="close"]'); check(await page.$eval(".uw-story", (e) => e.hidden), `${vp.name}/underworld: story closes back to the reels`); }
-    }
     // V63: verify compact HUD geometry and distinct cabinet trim before playing.
     const layout = await page.$eval("#ng-stage", stage => {
       const controls = stage.querySelector(".ng-controls");
@@ -92,15 +86,7 @@ for (const vp of VIEWPORTS) {
     const outcomes = [];
     for (let i = 0; i < 4; i++) {
       await page.click(`#ng-stage .ng-spin`);
-      // vault bonus needs a pick
       const done = await page.waitForFunction(() => {
-        const safe = document.querySelector(".ng-overlay:not([hidden]) .ng-safe, .uw-story:not([hidden]) .uw-box:not([disabled])");
-        if (safe) safe.click();
-        // V71 Underworld vault: skip the clip, pick a box (above), then return to the slots.
-        const skip = document.querySelector('.uw-story:not([hidden])[data-state="playing"] [data-uw="skip"]');
-        if (skip) skip.click();
-        const back = document.querySelector('.uw-story:not([hidden])[data-state="prize"] [data-uw-go="exit"]');
-        if (back) back.click();
         const b = document.querySelector("#ng-stage .ng-spin");
         return b && !b.disabled && document.querySelector('[data-bind="result"]').dataset.outcome;
       }, null, { timeout: 60000 }).then(() => true).catch(() => false);

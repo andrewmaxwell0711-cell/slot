@@ -1,4 +1,4 @@
-/* V71 Underworld Empire story mode (assets/nextgen/reels/story.mjs). */
+/* Underworld Empire story mode (assets/underworld/story.mjs). */
 html.uw-story-open, html.uw-story-open body { overflow: hidden; }
 .uw-story {
   position: fixed; top:0;right:0;bottom:0;left:0; z-index: 9000; background: #07040a; color: #f3e6cf;

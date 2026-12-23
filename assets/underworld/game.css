@@ -1,0 +1,104 @@
+/* Underworld Empire: its own screen (assets/underworld/game.mjs). Nothing here styles any other game. */
+#uw-stage{max-width:980px;margin:0 auto;padding:8px 8px 96px}
+#uw-stage[hidden]{display:none}
+html.view-uw .layout,body.view-uw .layout{display:none!important}
+
+.uw-game{position:relative;isolation:isolate;color:#f3e6c8;font-family:Georgia,"Times New Roman",serif;border-radius:18px;padding:12px 12px 14px;
+  background:radial-gradient(120% 80% at 50% 0,#3a1213 0,#14070a 55%,#070304 100%);
+  border:2px solid #8a6326;box-shadow:inset 0 0 0 1px #2b1508,inset 0 0 60px rgba(0,0,0,.75),0 18px 40px rgba(0,0,0,.55);overflow:hidden}
+.uw-backdrop{position:absolute;z-index:-1;top:0;right:0;bottom:0;left:0;background-size:cover;background-position:50% 30%;opacity:.28;filter:saturate(.9) contrast(1.05)}
+.uw-backdrop::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(10,4,5,.35),rgba(10,4,5,.85) 60%,#0a0405)}
+
+.uw-top{display:flex;align-items:center;gap:10px}
+.uw-title{flex:1;margin:0;text-align:center;font-weight:400;letter-spacing:.06em;line-height:1;text-transform:uppercase;font-size:clamp(20px,5.4vw,36px)}
+.uw-title span{font-style:italic;text-transform:none;color:#e9d3a3;letter-spacing:.02em}
+.uw-title b{display:inline-block;font-weight:700;color:#f6d27a;text-shadow:0 1px 0 #6e4512,0 0 14px rgba(246,210,122,.45);
+  background:linear-gradient(180deg,#fff2c4,#e4b450 48%,#a46d1f 52%,#f3cf72);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.uw-round{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:2px solid #b8873a;background:radial-gradient(circle at 35% 30%,#4a2617,#170a07);
+  color:#f6d27a;font:700 20px Georgia,serif;cursor:pointer}
+.uw-round:focus-visible,.uw-game button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+
+.uw-jackpots{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px;margin:10px 0}
+.uw-jp{text-align:center;padding:6px 6px 7px;border-radius:10px;border:1.5px solid #a77a34;
+  background:linear-gradient(180deg,#24100b,#0b0505);box-shadow:inset 0 1px 0 rgba(255,220,150,.18)}
+.uw-jp span{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#d9b673}
+.uw-jp strong{display:block;font:700 clamp(15px,4vw,22px) Georgia,serif;color:#fff1c8;font-variant-numeric:tabular-nums}
+.uw-jp-grand{border-color:#f0c25a;background:linear-gradient(180deg,#3d1a0c,#120705)}
+.uw-jp-grand strong{color:#ffd36b;text-shadow:0 0 10px rgba(255,190,80,.45)}
+
+.uw-cabinet{position:relative;padding:10px;border-radius:14px;
+  background:linear-gradient(180deg,#5a3a18,#2a170a 12%,#1a0d07 88%,#5a3a18);
+  box-shadow:inset 0 0 0 2px #c99a46,inset 0 0 0 5px #2b1508,inset 0 0 0 7px #8a6326,0 10px 24px rgba(0,0,0,.6)}
+.uw-reels{position:relative;aspect-ratio:5 / 4.1;border-radius:8px;overflow:hidden;background:#0b0505;box-shadow:inset 0 0 22px #000}
+.uw-canvas{display:block;width:100%;height:100%}
+.uw-banner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);min-width:60%;padding:14px 18px;text-align:center;border-radius:12px;
+  background:rgba(14,6,5,.92);border:2px solid #f0c25a;box-shadow:0 0 30px rgba(240,194,90,.35)}
+.uw-banner b{display:block;font-size:clamp(20px,6vw,34px);color:#ffd36b;text-transform:uppercase;letter-spacing:.08em}
+.uw-banner span{display:block;margin-top:4px;color:#f3e6c8}
+.uw-feature{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:6px 10px;border-radius:8px;
+  background:#120706;border:1px solid #7a5524;font-variant-numeric:tabular-nums}
+.uw-feature[hidden]{display:none}
+.uw-link{background:none;border:0;color:#ffd36b;text-decoration:underline;font:inherit;cursor:pointer;min-height:44px;padding:0 6px}
+
+.uw-result{min-height:2.7em;margin:6px 4px;text-align:center;font-size:15px;line-height:1.35}
+.uw-result[data-outcome="win"]{color:#ffd36b}
+.uw-result[data-outcome="loss"],.uw-result[data-outcome="partial"]{color:#d8ccb4}
+.uw-result[data-outcome="error"]{color:#ffb0a0}
+
+.uw-controls{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"coins ret" "lines bet" "spin spin";gap:8px;padding:10px;border-radius:14px;
+  background:linear-gradient(180deg,#3a1114,#1a0708);border:2px solid #8a6326}
+.uw-meter{grid-area:coins;padding:6px 8px;border-radius:8px;background:#0b0605;border:1.5px solid #a77a34;text-align:center}
+.uw-meter + .uw-meter{grid-area:ret}
+.uw-meter span,.uw-bet > span,.uw-lines legend{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#d9b673}
+.uw-meter strong{font:700 18px Georgia,serif;color:#fff1c8;font-variant-numeric:tabular-nums}
+.uw-lines{grid-area:lines;margin:0;padding:6px 8px;border-radius:8px;border:1.5px solid #a77a34;background:#0b0605;min-width:0}
+.uw-lines legend{padding:0 4px}
+.uw-seg{display:flex;gap:4px}
+.uw-seg button{flex:1;min-height:44px;border-radius:7px;border:1.5px solid #7a5524;background:#1e100b;color:#e8c278;font:700 16px Georgia,serif;cursor:pointer}
+.uw-seg button[aria-checked="true"]{background:linear-gradient(180deg,#f3cf72,#a46d1f);color:#2a1406;border-color:#ffe3a0}
+.uw-bet{grid-area:bet;padding:6px 8px;border-radius:8px;border:1.5px solid #a77a34;background:#0b0605;text-align:center;min-width:0}
+.uw-step{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.uw-step button{width:44px;height:44px;flex:0 0 44px;border-radius:50%;border:1.5px solid #b8873a;background:linear-gradient(180deg,#2c2018,#0e0806);color:#f6d27a;font:700 22px Georgia,serif;cursor:pointer}
+.uw-step button:disabled{opacity:.4;cursor:default}
+.uw-step output{font:700 20px Georgia,serif;color:#fff1c8;font-variant-numeric:tabular-nums}
+.uw-bet small{display:block;color:#d8ccb4;font-size:12px}
+.uw-bet small b{color:#fff1c8}
+.uw-spin{grid-area:spin;justify-self:center;width:100%;max-width:340px;height:64px;border-radius:32px;cursor:pointer;
+  border:2px solid #ffe3a0;background:radial-gradient(120% 140% at 50% 0,#ffe08a,#d8962c 55%,#7a4310);color:#2a1406;
+  font:700 26px Georgia,serif;letter-spacing:.2em;text-transform:uppercase;box-shadow:0 0 18px rgba(240,180,70,.45),0 5px 0 #4a280a}
+.uw-spin:active{transform:translateY(2px);box-shadow:0 0 12px rgba(240,180,70,.35),0 3px 0 #4a280a}
+.uw-spin:disabled{filter:grayscale(.5) brightness(.75);cursor:default}
+
+.uw-chapters{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.uw-chapter{min-height:44px;padding:0 12px;border-radius:22px;border:1.5px solid #7a5524;background:#170a07;color:#e8c278;font:15px Georgia,serif;cursor:pointer}
+.uw-chapter[data-seen="1"]::after{content:" ✓";color:#9fd38a}
+.uw-small{margin:10px 0 0;text-align:center;font-size:12px;color:#bfae8e}
+
+.uw-dialog{max-width:min(680px,94vw);max-height:88vh;padding:0;border:2px solid #b8873a;border-radius:14px;background:#140807;color:#f3e6c8}
+.uw-dialog::backdrop{background:rgba(0,0,0,.7)}
+.uw-dialog-card header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#1e0d0a;border-bottom:1px solid #7a5524}
+.uw-dialog-card h2{margin:0;font-size:20px;color:#f6d27a}
+.uw-dialog-body{padding:4px 16px 18px;font-size:15px;line-height:1.45}
+.uw-dialog-body h3{margin:16px 0 4px;color:#f6d27a}
+.uw-pays{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+.uw-pays th,.uw-pays td{padding:4px 6px;border-bottom:1px solid #3a2314;text-align:right}
+.uw-pays th[scope="row"],.uw-pays thead th:first-child{text-align:left}
+.uw-sym{display:inline-block;width:30px;height:42px;margin-right:8px;vertical-align:middle;border-radius:4px;background-size:300% 300%}
+.uw-paylines{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;padding:0;list-style:none}
+.uw-paylines li{display:flex;flex-direction:column;align-items:center;font-size:12px;color:#d9b673}
+.uw-paylines svg{width:56px;height:45px;background:#0b0505;border:1px solid #5a3a18;border-radius:4px}
+.uw-paylines polyline{fill:none;stroke:#ffd36b;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+
+@media (max-width:399px){
+  .uw-controls{grid-template-areas:"coins ret" "lines lines" "bet spin";align-items:stretch}
+  .uw-spin{height:auto;min-height:64px;font-size:22px;letter-spacing:.12em}
+  .uw-jackpots{margin:8px 0}
+  .uw-game{padding:10px 8px 12px}
+}
+@media (min-width:760px){
+  .uw-controls{grid-template-columns:1fr 1fr 1.4fr 1.4fr 1.6fr;grid-template-areas:"coins ret lines bet spin";align-items:center}
+  .uw-spin{height:72px}
+}
+html[data-crystal-quality=low] .uw-backdrop{display:none}
+html[data-crystal-quality=low] .uw-title b,html[data-crystal-quality=low] .uw-jp-grand strong{text-shadow:none}
+html.reduce-motion .uw-spin:active{transform:none}

@@ -102,15 +102,6 @@ const IDENTITIES = {
     feature(v) { for (let i = 0; i < 24; i++) v.tone(midi(84 + (i % 8) * 2), { t: i * 0.06, d: 1.2, gain: 0.05 }); },
     ambience: { drone: [60, 67, 71], pad: true },
   },
-  underworld: {
-    motor: "projector",
-    spin(v) { v.hiss({ d: 0.3, gain: 0.04, freq: 3000, q: 0.5 }); },
-    // upright-bass pluck (A minor, an octave above the old drone notes) with a brushed-snare swish
-    stop(v, r) { v.tone(midi([45, 48, 50, 52, 55][r % 5]), { type: "triangle", d: 0.22, gain: 0.16 }); v.hiss({ d: 0.12, gain: 0.07, freq: 3200, q: 0.8 }); },
-    win(v, tier) { const stab = [57, 60, 64, 67, 71]; const reps = 1 + tier; for (let k = 0; k < reps; k++) stab.forEach((n) => v.tone(midi(n), { type: "sawtooth", t: k * 0.32, d: 0.22, gain: 0.04 })); },
-    feature(v) { [45, 48, 52, 55, 58].forEach((n, i) => v.tone(midi(n), { type: "square", t: i * 0.18, d: 0.5, gain: 0.04 })); },
-    ambience: { rain: true, drone: [33] },
-  },
   reactorx: {
     motor: "turbine",
     // Electric, not mechanical: a buzzing square-wave charge on spin and a falling electrical zap on each stop,

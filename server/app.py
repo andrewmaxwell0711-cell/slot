@@ -1883,6 +1883,15 @@ def api_crown_progressive():
     return jsonify({"amount": state["amount"], "rules": reelgames.catalogue_block("crystalcrown")["jackpot_rules"]})
 
 
+@app.get("/api/progressive/underworld")
+def api_underworld_progressive():
+    """Current Underworld Empire jackpots (virtual coins) and their published rules."""
+    import underworld
+
+    pools = ledger.underworld_pools()
+    return jsonify({"pools": {tier: p["amount"] for tier, p in pools.items()}, "rules": underworld.rules()})
+
+
 @app.post("/api/side/<game>")
 def api_side(game: str):
     data = request.get_json(silent=True) or {}

@@ -21,7 +21,7 @@ await page.goto(`http://127.0.0.1:${server.address().port}/blank`);
 const out = await page.evaluate(async () => {
   const { SCENES } = await import("/assets/nextgen/reels/scenes.mjs");
   const { draw, SYMBOL_IDS } = await import("/assets/nextgen/reels/art.mjs");
-  const hero = { lucky777: ["seven", "bar3", "cherry"], pharaohfortune: ["mask", "wild", "scarab"], crystalcrown: ["crown", "diamond", "wild"], underworld: ["boss", "car", "wild"], reactorx: ["omega", "wild", "plasma"] };
+  const hero = { lucky777: ["seven", "bar3", "cherry"], pharaohfortune: ["mask", "wild", "scarab"], crystalcrown: ["crown", "diamond", "wild"], reactorx: ["omega", "wild", "plasma"] };
   const res = {};
   for (const [gid, syms] of Object.entries(hero)) {
     for (const [W, H, suffix] of [[800, 500, ""], [400, 250, "-sm"]]) {
