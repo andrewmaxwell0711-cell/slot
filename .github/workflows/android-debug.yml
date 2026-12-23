@@ -59,7 +59,7 @@ jobs:
             ng-screens
             ng-server.log
           if-no-files-found: ignore
-      - run: python3 -m unittest discover -s tests -p test_customs_unit.py -v
+      - run: python3 -m unittest discover -s server -p test_customs.py -v
       - run: python3 -m unittest discover -s tests -p test_reelgames_unit.py -v
       - run: python3 -m unittest discover -s tests -p test_replay_v66.py -v
       - run: npx cap sync android

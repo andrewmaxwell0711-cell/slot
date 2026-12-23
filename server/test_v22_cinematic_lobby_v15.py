@@ -37,10 +37,10 @@ class CinematicLobbyTests(unittest.TestCase):
         self.assertIn("lobby3DSkipReason()", CODE)
         self.assertRegex(CODE, r"if \(skip\) return \{ skipped: skip")
 
-    def test_rooms_cover_the_14_games_and_routes_are_real(self):
+    def test_rooms_cover_the_19_games_and_routes_are_real(self):
         casino = (ROOT / "casino.js").read_text()
-        tiles = re.findall(r'\{ id: "(\w+)", name: "[^"]+", cat:', casino)
-        self.assertEqual(len(set(tiles)), 14)
+        tiles = re.findall(r'\{ id: "(\w+)", name: (?:"[^"]+"|t\("[^"]+"\)), cat:', casino)
+        self.assertEqual(len(set(tiles)), 19)
         block = SRC[SRC.index("const ROOMS"):SRC.index("const DEFAULT_ROOM")]
         ids = set(re.findall(r"(\w+): \{ kind:", block))
         self.assertEqual(ids, set(tiles))

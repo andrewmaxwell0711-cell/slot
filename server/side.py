@@ -68,7 +68,7 @@ def catalogue() -> dict[str, Any]:
             {"id": "threecard", "name": "Three Card Poker", "tag": "Ante/Play + Pair Plus · dealer Q-high", "category": "Card Games"},
             {"id": "war", "name": "Casino War", "tag": "Higher card wins · war on a tie · 6-deck", "category": "Card Games"},
             {"id": "highcard", "name": "High Card", "tag": "Higher card wins 1:1 · tie push or war", "category": "Card Games"},
-            {"id": "mines", "name": "Crystal Mines", "tag": "Cash out anytime · ~4% house edge", "category": "Instant/Mini"},
+            {"id": "mines", "name": "Crystal Mines", "tag": "Collect anytime · ~4% house edge", "category": "Instant/Mini"},
             {"id": "scratch", "name": "Dragon Scratch", "tag": "Scratch card · ~95% RTP", "category": "Instant/Mini"},
             {"id": "dice", "name": "Lucky Dice", "tag": "2d6 duel · tie is a push", "category": "Instant/Mini"},
         ],
@@ -725,7 +725,7 @@ def mines_cashout(state: dict[str, Any]) -> dict[str, Any]:
     if state.get("done"):
         raise SideError("Round is already finished")
     if not state.get("picks"):
-        raise SideError("Pick at least one safe tile before cashing out")
+        raise SideError("Pick at least one safe tile before collecting")
     state["payout"] = int(round(state["bet"] * float(state["multiplier"])))
     state["done"] = True
     return state

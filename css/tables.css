@@ -305,7 +305,7 @@ body.view-slots #game-stage { display: none !important; }
 
 .bowl-3d, .rl-turret, .wheel-face, .rl-pointer, .wheel-light {
   position: absolute;
-  inset: 0;
+  top:0;right:0;bottom:0;left:0;
   transform-style: preserve-3d;
   pointer-events: none;
 }
@@ -437,7 +437,7 @@ body.view-slots #game-stage { display: none !important; }
   .stage-head { margin: .4rem 0 .5rem; }
   .stage-head h2 { font-size: 1.1rem; }
   .chip { width: 50px; height: 50px; }
-  .chip-inlay { inset: 9px; font-size: .7rem; }
+  .chip-inlay { top:9px;right:9px;bottom:9px;left:9px; font-size: .7rem; }
   .chip-rack { max-width: calc(4 * 50px + 3 * 8px); gap: 8px; }
   .rl-history { margin-bottom: .4rem; }
   .table-msg { font-size: .78rem; }
@@ -497,12 +497,12 @@ body.view-table .felt-eu { grid-auto-rows: minmax(22px, auto); }
 .pcard .corner.br { top: auto; left: auto; right: 5px; bottom: 4px; transform: rotate(180deg); }
 
 .pcard .pip {
-  position: absolute; inset: 0; display: grid; place-items: center;
+  position: absolute; top:0;right:0;bottom:0;left:0; display: grid; place-items: center;
   font-size: 2rem; line-height: 1;
 }
 
 .pcard .court-art {
-  position: absolute; inset: 14px 8px 14px; width: auto; height: auto; max-width: none;
+  position: absolute; top:14px;right:8px;bottom:14px;left:8px; width: auto; height: auto; max-width: none;
   object-fit: contain; pointer-events: none;
 }
 
@@ -1574,7 +1574,7 @@ html.reduce-motion .rl-table .wheel-stage.settled {
 .premium-wheel-host::after {
     content: "";
     position: absolute;
-    inset: 0;
+    top:0;right:0;bottom:0;left:0;
     border-radius: inherit;
     pointer-events: none;
 
@@ -1706,7 +1706,7 @@ html.reduce-motion .rl-table .wheel-stage.settled {
 .premium-wheel-host::after {
     content: "";
     position: absolute;
-    inset: 0;
+    top:0;right:0;bottom:0;left:0;
 
     background: radial-gradient(
         ellipse at center,
@@ -1851,7 +1851,7 @@ html.reduce-motion .rl-table .wheel-stage.settled {
     box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.6), 0 6px 18px #000b, inset 0 0 12px #000;
 }
 
-.rl-v6 .rl-last svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rl-v6 .rl-last svg { position: absolute; top:0;right:0;bottom:0;left:0; width: 100%; height: 100%; }
 .rl-v6 .rl-last-track { fill: none; stroke: rgba(212, 175, 55, 0.22); stroke-width: 4; }
 .rl-v6 .rl-last-arc { fill: none; stroke: #d4af37; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 2px #d4af37aa); }
 .rl-v6 .rl-last.ng .rl-last-arc { stroke: #22c55e; }

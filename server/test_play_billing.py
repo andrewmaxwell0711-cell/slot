@@ -93,6 +93,10 @@ class PlayBillingTests(unittest.TestCase):
         pb.set_client(None)
 
     def verify(self, token, pid=None, product=PRODUCT, **kw):
+        # The Android client always sets appAccountToken, so real Google responses carry the player's
+        # obfuscatedExternalAccountId; purchases created without one get the verifying player's.
+        if token in self.play.purchases:
+            self.play.purchases[token].setdefault("obfuscatedExternalAccountId", pb.account_token(pid or self.pid))
         return pb.verify_and_credit(pid or self.pid, product, token, **kw)
 
     def test_happy_path_credits_once_and_acknowledges(self):
@@ -242,15 +246,16 @@ class PlayBillingTests(unittest.TestCase):
         self.assertEqual(coins(self.pid), after)
         self.assertFalse(pb.mark_consumed(str(uuid.uuid4()), "tok-consume"))  # other player cannot touch it
 
-    def test_consumed_before_verify_still_credits_once(self):
+    def test_consumed_before_verify_is_refused_without_credit(self):
+        # V28 hardening (tests/test_play_verification_unit.py): a purchase Google already reports as
+        # consumed is never credited on first verification. The app consumes only after the server
+        # confirms the credit, so this only happens for tokens the server never credited.
         self.play.add("tok-early", consumptionState=1, acknowledgementState=1)
         before = coins(self.pid)
         status, body = self.verify("tok-early")
-        self.assertEqual(status, 200)
-        self.assertTrue(body["credited_now"])
-        self.assertFalse(body["consume"])
+        self.assertEqual(status, 400)
         self.assertEqual(self.play.acks, [])
-        self.assertEqual(coins(self.pid), before + PACK["coins"])
+        self.assertEqual(coins(self.pid), before)
 
     def test_token_bound_to_first_player(self):
         self.play.add("tok-steal")
@@ -309,7 +314,7 @@ class PlayEndpointTests(unittest.TestCase):
         ids = [p["product_id"] for p in data["products"]]
         self.assertEqual(ids, ["coins_small", "coins_medium", "coins_large", "coins_xlarge"])
         bal = self.client.get("/api/balance").get_json()["coins"]
-        self.play.add("tok-http")
+        self.play.add("tok-http", obfuscatedExternalAccountId=pb.account_token(self.client.get_cookie("fr_player").value))
         body = {"productId": "coins_small", "purchaseToken": "tok-http", "orderId": "GPA.1111-2222-3333-44444",
                 "packageName": "com.crystalcasino.app"}
         r1 = self.client.post("/api/play/verify", json=body)

@@ -4,16 +4,22 @@
  */
 (() => {
   "use strict";
+
+  function resLabel(r) {
+    var k = "casino.res_" + String(r).toLowerCase();
+    return window.CCI18N && window.CCI18N.has(k) ? window.t(k) : r;
+  }
+
   const $ = (s, r = document) => r.querySelector(s);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const CC = () => window.CrystalCasino;
   const GAMES = [
-    { id: "blackjack", name: "Blackjack", glyph: "🂡", tag: "3:2 · stand soft 17 · 6-deck" },
-    { id: "roulette", name: "European Roulette", glyph: "🎡", tag: "Single zero · 2.70% house edge" },
-    { id: "highcard", name: "High Card", glyph: "🃏", tag: "Higher card wins 1:1 · tie push or war" },
-    { id: "mines", name: "Crystal Mines", glyph: "💎", tag: "Cash out anytime · ~4% house edge" },
-    { id: "scratch", name: "Dragon Scratch", glyph: "🐉", tag: "Scratch card · ~95% RTP" },
-    { id: "dice", name: "Lucky Dice", glyph: "🎲", tag: "2d6 duel · tie is a push" },
+    { id: "blackjack", name: t("casino.blackjack"), glyph: "🂡", tag: t("casino.3_2_stand_soft_17_6") },
+    { id: "roulette", name: t("ui.european_roulette"), glyph: "🎡", tag: t("casino.single_zero_2_70_house_edge") },
+    { id: "highcard", name: t("casino.high_card"), glyph: "🃏", tag: t("lobby.higher_card_wins_1_1_tie") },
+    { id: "mines", name: t("casino.crystal_mines"), glyph: "💎", tag: t("casino.cash_out_anytime_4_house_edge") },
+    { id: "scratch", name: t("casino.dragon_scratch"), glyph: "🐉", tag: t("casino.scratch_card_95_rtp") },
+    { id: "dice", name: t("casino.lucky_dice"), glyph: "🎲", tag: t("casino.2d6_duel_tie_is_a_push") },
   ];
 
   let bet = 1000;
@@ -44,7 +50,7 @@
 
   function betPicker(extra = "") {
     return `<div class="bet-row" id="side-bets">
-      <span>Bet</span>
+      <span>${t("casino.bet")}</span>
       ${betsList.map((n) => `<button type="button" data-bet="${n}" class="${n === bet ? "on" : ""}">${money(n)}</button>`).join("")}
       ${extra}
     </div>`;
@@ -94,9 +100,9 @@
   // ---- Blackjack ----
   function paintBJ(state) {
     const hands = (state.hands || []).map((h, i) => {
-      const act = state.active === i && !state.done ? " (playing)" : "";
+      const act = state.active === i && !state.done ? " (" + t("casino.bj_playing") + ")" : "";
       return `<div>
-        <small>You${act} · ${h.total || ""}${h.result ? " · " + h.result : ""} · bet ${money(h.bet)}</small>
+        <small>${t("lobby.you_bet", { act: act, p2: h.total || "", p3: h.result ? " · " + resLabel(h.result) : "", bet: money(h.bet) })}</small>
         <div class="hand">${(h.cards || []).map(cardHTML).join("")}</div>
       </div>`;
     }).join("");
@@ -106,14 +112,14 @@
       .map((a) => `<button type="button" data-act="${a}">${a.replace("_", " ")}</button>`)
       .join("");
     showTable(`
-      <div class="table-top"><h3>Blackjack</h3>${betPicker()}
-        <button type="button" class="btn btn-outline" id="side-close">Close</button></div>
-      <small>Dealer${state.dealer_total != null ? " · " + state.dealer_total : ""}</small>
+      <div class="table-top"><h3>${t("casino.blackjack")}</h3>${betPicker()}
+        <button type="button" class="btn btn-outline" id="side-close">${t("ui.close")}</button></div>
+      <small>${t("lobby.dealer", { p2: state.dealer_total != null ? " · " + state.dealer_total : "" })}</small>
       <div class="hand" id="dealer-hand">${(state.dealer || []).map(cardHTML).join("")}</div>
-      ${hands || "<div class='hand'></div>"}
-      <div class="table-msg" id="side-msg">${state.done ? "Payout " + money(state.payout || 0) : "Place a bet and deal."}</div>
+      ${hands || `<div class='hand'></div>`}
+      <div class="table-msg" id="side-msg">${state.done ? t("casino.payout") + money(state.payout || 0) : t("lobby.place_a_bet_and_deal")}</div>
       <div class="actions-row">
-        ${state.done || !state.hands ? `<button type="button" class="btn btn-gold" id="bj-deal">Deal</button>` : acts}
+        ${state.done || !state.hands ? `<button type="button" class="btn btn-gold" id="bj-deal">${t("casino.deal")}</button>` : acts}
       </div>`);
     bindBets($("#lobby-table"));
     $("#side-close").addEventListener("click", closeTable);
@@ -134,7 +140,7 @@
       sfx("card");
       paintBJ(st);
     } catch (err) {
-      CC() && CC().toast(err.message || "Failed", true);
+      CC() && CC().toast(err.message || t("casino.failed"), true);
     } finally { busy = false; }
   }
 
@@ -173,14 +179,14 @@
       ${[1,2,3].map((d) => `<button type="button" data-out="dozen:${d}">D${d}</button>`).join("")}
     </div>`;
     showTable(`
-      <div class="table-top"><h3>European Roulette</h3>${betPicker()}
-        <button type="button" class="btn btn-outline" id="side-close">Close</button></div>
+      <div class="table-top"><h3>${t("ui.european_roulette")}</h3>${betPicker()}
+        <button type="button" class="btn btn-outline" id="side-close">${t("ui.close")}</button></div>
       <div class="roulette-wrap">
         <div class="wheel-box">${wheelSVG(order)}<div class="ball-dot" id="ball-dot"></div></div>
         <div>${felt}
-          <div class="table-msg" id="side-msg">${result && result.number != null ? "Winning number " + result.number + " · payout " + money(result.payout) : "Click numbers or even-money bets, then spin."}</div>
-          <div class="actions-row"><button type="button" class="btn btn-gold" id="rl-spin">Spin</button>
-          <button type="button" class="btn btn-outline" id="rl-clear">Clear bets</button></div>
+          <div class="table-msg" id="side-msg">${result && result.number != null ? t("casino.winning_number") + result.number + " · " + t("lobby.payout_lc") + " " + money(result.payout) : t("lobby.click_numbers_or_even_money_bets")}</div>
+          <div class="actions-row"><button type="button" class="btn btn-gold" id="rl-spin">${t("casino.spin")}</button>
+          <button type="button" class="btn btn-outline" id="rl-clear">${t("casino.clear_bets")}</button></div>
         </div>
       </div>`);
     bindBets($("#lobby-table"));
@@ -190,7 +196,7 @@
       rouletteBets.push({ kind: "straight", number: n, amount: bet });
       b.classList.add("on");
       sfx("chip");
-      $("#side-msg").textContent = `${rouletteBets.length} bet${rouletteBets.length > 1 ? "s" : ""} on the table`;
+      $("#side-msg").textContent = t("app.n_bets_on_table", { count: rouletteBets.length });
     }));
     $("#lobby-table").querySelectorAll("[data-out]").forEach((b) => b.addEventListener("click", () => {
       const v = b.dataset.out;
@@ -218,7 +224,7 @@
 
   async function spinRoulette() {
     if (busy) return;
-    if (!rouletteBets.length) { CC() && CC().toast("Place a bet first", true); return; }
+    if (!rouletteBets.length) { CC() && CC().toast(t("casino.place_a_bet_first"), true); return; }
     busy = true;
     try {
       const res = await api("/api/side/roulette", { bets: rouletteBets });
@@ -227,24 +233,24 @@
       rouletteBets = [];
       paintRoulette(st);
     } catch (err) {
-      CC() && CC().toast(err.message || "Failed", true);
+      CC() && CC().toast(err.message || t("casino.failed"), true);
     } finally { busy = false; }
   }
 
   // ---- High card / dice ----
   function paintHigh(st) {
     showTable(`
-      <div class="table-top"><h3>High Card</h3>${betPicker()}
-        <button type="button" class="btn btn-outline" id="side-close">Close</button></div>
+      <div class="table-top"><h3>${t("casino.high_card")}</h3>${betPicker()}
+        <button type="button" class="btn btn-outline" id="side-close">${t("ui.close")}</button></div>
       <div class="hand" style="justify-content:center;gap:2rem">
-        <div><small>You</small>${st && st.player ? cardHTML(st.player) : ""}</div>
-        <div><small>Dealer</small>${st && st.dealer ? cardHTML(st.dealer) : ""}</div>
+        <div><small>${t("casino.you")}</small>${st && st.player ? cardHTML(st.player) : ""}</div>
+        <div><small>${t("casino.dealer")}</small>${st && st.dealer ? cardHTML(st.dealer) : ""}</div>
       </div>
-      <div class="table-msg">${st ? (st.result + " · " + money(st.payout || 0)) : "Higher card wins even money. Ties can be pushed or taken to war."}</div>
+      <div class="table-msg">${st ? (st.result + " · " + money(st.payout || 0)) : t("casino.higher_card_wins_even_money_ties")}</div>
       <div class="actions-row">
         ${st && st.awaiting_war
-          ? `<button type="button" class="btn btn-gold" id="hc-war">War</button><button type="button" class="btn btn-outline" id="hc-push">Push</button>`
-          : `<button type="button" class="btn btn-gold" id="hc-play">Play</button>`}
+          ? `<button type="button" class="btn btn-gold" id="hc-war">${t("casino.war")}</button><button type="button" class="btn btn-outline" id="hc-push">${t("casino.push")}</button>`
+          : `<button type="button" class="btn btn-gold" id="hc-play">${t("casino.play")}</button>`}
       </div>`);
     bindBets($("#lobby-table"));
     $("#side-close").addEventListener("click", closeTable);
@@ -263,19 +269,19 @@
       const res = await api("/api/side/highcard", body);
       applyCoins(res);
       paintHigh(res.result);
-    } catch (err) { CC() && CC().toast(err.message || "Failed", true); }
+    } catch (err) { CC() && CC().toast(err.message || t("casino.failed"), true); }
     finally { busy = false; }
   }
 
   function paintDice(st) {
     const die = (n) => `<div class="die">${n || "?"}</div>`;
     showTable(`
-      <div class="table-top"><h3>Lucky Dice</h3>${betPicker()}
-        <button type="button" class="btn btn-outline" id="side-close">Close</button></div>
-      <div class="dice-pair"><div>${(st && st.player ? st.player : [0,0]).map(die).join("")}<div class="hint">You ${st && st.player_total != null ? st.player_total : ""}</div></div>
-        <div>${(st && st.dealer ? st.dealer : [0,0]).map(die).join("")}<div class="hint">Dealer ${st && st.dealer_total != null ? st.dealer_total : ""}</div></div></div>
-      <div class="table-msg">${st ? st.result + " · " + money(st.payout || 0) : "Roll 2d6 against the dealer. Higher total wins even money; ties push."}</div>
-      <div class="actions-row"><button type="button" class="btn btn-gold" id="dc-play">Roll</button></div>`);
+      <div class="table-top"><h3>${t("casino.lucky_dice")}</h3>${betPicker()}
+        <button type="button" class="btn btn-outline" id="side-close">${t("ui.close")}</button></div>
+      <div class="dice-pair"><div>${(st && st.player ? st.player : [0,0]).map(die).join("")}<div class="hint">${t("lobby.you", { p3: st && st.player_total != null ? st.player_total : "" })}</div></div>
+        <div>${(st && st.dealer ? st.dealer : [0,0]).map(die).join("")}<div class="hint">${t("lobby.dealer_2", { p5: st && st.dealer_total != null ? st.dealer_total : "" })}</div></div></div>
+      <div class="table-msg">${st ? st.result + " · " + money(st.payout || 0) : t("casino.roll_2d6_against_the_dealer_higher")}</div>
+      <div class="actions-row"><button type="button" class="btn btn-gold" id="dc-play">${t("casino.roll")}</button></div>`);
     bindBets($("#lobby-table"));
     $("#side-close").addEventListener("click", closeTable);
     $("#dc-play").addEventListener("click", async () => {
@@ -285,7 +291,7 @@
         const res = await api("/api/side/dice", { bet });
         applyCoins(res);
         paintDice(res.result);
-      } catch (err) { CC() && CC().toast(err.message || "Failed", true); }
+      } catch (err) { CC() && CC().toast(err.message || t("casino.failed"), true); }
       finally { busy = false; }
     });
   }
@@ -298,14 +304,14 @@
       const label = picks.has(i) ? (cls === "bomb" ? "💥" : "✦") : "";
       return `<button type="button" class="${cls}" data-tile="${i}" ${st && !st.done ? "" : "disabled"}>${label}</button>`;
     }).join("");
-    const minePick = [1,2,3,4,5].map((n) => `<button type="button" data-mines="${n}" class="${n === minesCount ? "on" : ""}">${n} mines</button>`).join("");
+    const minePick = [1,2,3,4,5].map((n) => `<button type="button" data-mines="${n}" class="${n === minesCount ? "on" : ""}">${t("casino.mines", { n: n })}</button>`).join("");
     showTable(`
-      <div class="table-top"><h3>Crystal Mines</h3>${betPicker(minePick)}
-        <button type="button" class="btn btn-outline" id="side-close">Close</button></div>
+      <div class="table-top"><h3>${t("casino.crystal_mines")}</h3>${betPicker(minePick)}
+        <button type="button" class="btn btn-outline" id="side-close">${t("ui.close")}</button></div>
       <div class="mines-grid">${cells}</div>
-      <div class="table-msg">${st ? (st.boom ? "Mine! " : (st.done ? "Cashed out " : "Multiplier ")) + (st.done ? money(st.payout || 0) : ((st.multiplier || 1).toFixed(2) + "× · next " + ((st.next_multiplier || 0).toFixed ? st.next_multiplier.toFixed(2) : "") + "×")) : "Pick safe crystals, then cash out. Hitting a mine loses the bet."}</div>
+      <div class="table-msg">${st ? (st.boom ? t("casino.mine") : (st.done ? t("casino.cashed_out") : t("casino.multiplier"))) + (st.done ? money(st.payout || 0) : ((st.multiplier || 1).toFixed(2) + "× · " + t("lobby.next_lc") + " " + ((st.next_multiplier || 0).toFixed ? st.next_multiplier.toFixed(2) : "") + "×")) : t("casino.pick_safe_crystals_then_cash_out")}</div>
       <div class="actions-row">
-        ${!st || st.done ? `<button type="button" class="btn btn-gold" id="mn-start">Start</button>` : `<button type="button" class="btn btn-gold" id="mn-cash">Cash out</button>`}
+        ${!st || st.done ? `<button type="button" class="btn btn-gold" id="mn-start">${t("app.start")}</button>` : `<button type="button" class="btn btn-gold" id="mn-cash">${t("casino.cash_out")}</button>`}
       </div>`);
     bindBets($("#lobby-table"));
     $("#lobby-table").querySelectorAll("[data-mines]").forEach((b) => b.addEventListener("click", () => {
@@ -328,7 +334,7 @@
       const res = await api("/api/side/mines", body);
       applyCoins(res);
       paintMines(res.result);
-    } catch (err) { CC() && CC().toast(err.message || "Failed", true); }
+    } catch (err) { CC() && CC().toast(err.message || t("casino.failed"), true); }
     finally { busy = false; }
   }
 
@@ -339,11 +345,11 @@
       return `<button type="button" data-i="${i}" class="${st ? "revealed" : ""}">${st ? (sym || "").slice(0, 2) : "✦"}</button>`;
     }).join("");
     showTable(`
-      <div class="table-top"><h3>Dragon Scratch</h3>${betPicker()}
-        <button type="button" class="btn btn-outline" id="side-close">Close</button></div>
+      <div class="table-top"><h3>${t("casino.dragon_scratch")}</h3>${betPicker()}
+        <button type="button" class="btn btn-outline" id="side-close">${t("ui.close")}</button></div>
       <div class="scratch-grid" id="scratch-grid">${cells}</div>
-      <div class="table-msg" id="side-msg">${st ? ("Prize " + money(st.payout || 0) + (st.mult ? " · " + st.mult + "×" : "")) : "Buy a card and scratch. Three of a kind on a row pays."}</div>
-      <div class="actions-row"><button type="button" class="btn btn-gold" id="sc-play">Buy card</button></div>`);
+      <div class="table-msg" id="side-msg">${st ? (t("casino.prize") + money(st.payout || 0) + (st.mult ? " · " + st.mult + "×" : "")) : t("lobby.buy_a_card_and_scratch_three")}</div>
+      <div class="actions-row"><button type="button" class="btn btn-gold" id="sc-play">${t("casino.buy_card")}</button></div>`);
     bindBets($("#lobby-table"));
     $("#side-close").addEventListener("click", closeTable);
     $("#sc-play").addEventListener("click", async () => {
@@ -361,8 +367,8 @@
           if (b) { b.classList.add("revealed"); b.textContent = (r.grid[i] || "").slice(0, 6); }
           await sleep(160);
         }
-        $("#side-msg").textContent = "Prize " + money(r.payout || 0) + (r.mult ? " · " + r.mult + "×" : "");
-      } catch (err) { CC() && CC().toast(err.message || "Failed", true); }
+        $("#side-msg").textContent = t("casino.prize") + money(r.payout || 0) + (r.mult ? " · " + r.mult + "×" : "");
+      } catch (err) { CC() && CC().toast(err.message || t("casino.failed"), true); }
       finally { busy = false; }
     });
   }

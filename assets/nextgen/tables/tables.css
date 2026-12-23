@@ -2,7 +2,7 @@
    Static only: no animation, so an idle table draws no frames. Plain selectors (WebView 83 has no :is()). */
 
 #game-stage[data-table-ready]::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  content: ""; position: fixed; top:0;right:0;bottom:0;left:0; z-index: -1; pointer-events: none;
   background: var(--tbl-room) center top / cover no-repeat, #050505;
 }
 

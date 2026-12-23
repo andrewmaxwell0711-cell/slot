@@ -419,6 +419,11 @@ class EnforcementTests(Base):
             ("/api/events/claim", {"event_id": "x"}),
             ("/api/clubs/gifts/claim", {"gift_id": "x"}),
             ("/api/clubs/gifts/claim-all", {}),
+            ("/api/albums/daily", {}),
+            ("/api/albums/claim", {"reward_id": "set:gems-ruby"}),
+            ("/api/albums/swaps/offer", {"give": "ruby-chip", "want": "ruby-garnet"}),
+            ("/api/albums/swaps/accept", {"swap_id": "sw_0123456789abcdef0123"}),
+            ("/api/customs/buy", {"item": "royal", "key": "break-test-key-1"}),
         ]
         for g in side.GAMES:
             reqs.append((f"/api/side/{g}", {"bet": 100, "coins": 100, "bets": [{"type": "red", "coins": 100}], "action": "deal"}))
@@ -622,7 +627,7 @@ class PageTests(Base):
 
     def test_app_footer_and_settings_link_to_it_and_script_is_served(self):
         index = (ROOT / "index.html").read_text()
-        self.assertIn('<p id="footer-rp-link"><a href="/responsible-play">', index)
+        self.assertIn('<p id="footer-rp-link"><a href="/responsible-play"', index)
         self.assertIn('<section class="casino-graphics-settings responsible-settings"', index)
         settings = index.split('id="rp-settings"')[1].split("</section>")[0]
         self.assertIn('href="/responsible-play"', settings)

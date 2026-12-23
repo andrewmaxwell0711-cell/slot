@@ -1,18 +1,18 @@
 /* V71 Underworld Empire story mode (assets/nextgen/reels/story.mjs). */
 html.uw-story-open, html.uw-story-open body { overflow: hidden; }
 .uw-story {
-  position: fixed; inset: 0; z-index: 9000; background: #07040a; color: #f3e6cf;
+  position: fixed; top:0;right:0;bottom:0;left:0; z-index: 9000; background: #07040a; color: #f3e6cf;
   display: grid; grid-template-rows: auto 1fr auto; opacity: 0; transition: opacity .35s ease;
   font-family: "Cinzel", Georgia, serif;
 }
 .uw-story.is-in { opacity: 1; }
 .uw-story[hidden] { display: none; }
-.uw-frame { position: absolute; inset: 0; overflow: hidden; }
-.uw-blur { position: absolute; inset: -8%; background: center / cover no-repeat; filter: blur(28px) brightness(.45); transform: scale(1.1); }
-.uw-video, .uw-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: transparent; }
+.uw-frame { position: absolute; top:0;right:0;bottom:0;left:0; overflow: hidden; }
+.uw-blur { position: absolute; top:-8%;right:-8%;bottom:-8%;left:-8%; background: center / cover no-repeat; filter: blur(28px) brightness(.45); transform: scale(1.1); }
+.uw-video, .uw-still { position: absolute; top:0;right:0;bottom:0;left:0; width: 100%; height: 100%; object-fit: contain; background: transparent; }
 .uw-still { background: center / contain no-repeat; }
 .uw-video[hidden], .uw-still[hidden], .uw-vault[hidden], .uw-cap[hidden], .uw-tap[hidden], .uw-panel[hidden], .uw-btn[hidden] { display: none; }
-.uw-story::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s ease; z-index: 3; }
+.uw-story::after { content: ""; position: absolute; top:0;right:0;bottom:0;left:0; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s ease; z-index: 3; }
 .uw-story.is-dip::after { opacity: 1; }
 
 .uw-bar {
@@ -36,7 +36,7 @@ html.uw-story-open, html.uw-story-open body { overflow: hidden; }
   padding: 10px 14px; border-radius: 6px; background: #000b; text-align: center; font: 500 clamp(15px, 4.2vw, 20px)/1.35 Georgia, serif;
 }
 .uw-cap b { display: block; font: 600 12px/1.4 "Cinzel", Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: #e9c77b; }
-.uw-tap { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; }
+.uw-tap { position: absolute; top:0;right:0;bottom:0;left:0; z-index: 2; display: grid; place-items: center; }
 .uw-play { min-height: 56px; font-size: 18px; padding: 0 26px; }
 
 .uw-panel {
@@ -54,7 +54,7 @@ html.uw-story-open, html.uw-story-open body { overflow: hidden; }
 .uw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Deposit boxes over the owner's vault artwork */
-.uw-vault { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
+.uw-vault { position: absolute; top:0;right:0;bottom:0;left:0; display: grid; place-items: center; overflow: hidden; }
 /* Framed on the table: 1.5x about (82%, 60%) keeps all three boxes on screen (they span 29.7%-92.1%);
    the pick then pushes in on the chosen box (origin set from story.mjs). */
 .uw-vault-stage {
@@ -64,7 +64,7 @@ html.uw-story-open, html.uw-story-open body { overflow: hidden; }
 }
 .uw-vault.is-zoom .uw-vault-stage { transform: scale(2.6); }
 .uw-box { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; perspective: 500px; }
-.uw-box img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
+.uw-box img { position: absolute; top:0;right:0;bottom:0;left:0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
 .uw-box:not([disabled]):hover img, .uw-box:focus-visible img { filter: brightness(1.25) drop-shadow(0 0 6px #f0c66d); }
 .uw-box:focus-visible { outline: 2px solid #f0c66d; outline-offset: 4px; border-radius: 4px; }
 .uw-box:not([disabled]) { animation: uw-box-breathe 2.4s ease-in-out infinite; }

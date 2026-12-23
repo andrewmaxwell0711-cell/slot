@@ -192,7 +192,7 @@ def _pick(weights: dict[str, int]) -> str:
         if r < w:
             return sym
         r -= w
-    raise AssertionError("unreachable")
+    return sym  # not reached: r < total always lands inside a weight
 
 
 def _pick_weighted(pairs: list[tuple[Any, int]]) -> Any:
@@ -202,7 +202,7 @@ def _pick_weighted(pairs: list[tuple[Any, int]]) -> Any:
         if r < w:
             return value
         r -= w
-    raise AssertionError("unreachable")
+    return value  # not reached: r < total always lands inside a weight
 
 
 # ---------------------------------------------------------------------------

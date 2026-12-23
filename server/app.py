@@ -22,6 +22,7 @@ from flask import (
     Flask,
     g,
     jsonify,
+    make_response,
     render_template,
     request,
     send_from_directory,
@@ -37,23 +38,25 @@ import auth  # noqa: E402
 import db as dbmod  # noqa: E402
 import game  # noqa: E402
 import ledger  # noqa: E402
-import customs
 import prizes  # noqa: E402
 import errors  # noqa: E402
+import i18n  # noqa: E402
 import legal  # noqa: E402
 import prefs  # noqa: E402
 import clubs  # noqa: E402
 import club_gifts  # noqa: E402
 import season  # noqa: E402
 import leagues  # noqa: E402
+import albums  # noqa: E402
 import live_events  # noqa: E402
 import events  # noqa: E402
 import play_billing  # noqa: E402
 import playtime  # noqa: E402
 import play_billing  # noqa: E402
+import account_deletion  # noqa: E402
 
 PLAYER_COOKIE = "fr_player"
-ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "playtime.js", "sw.js"}
+ALLOWED_STATIC = {"index.html", "styles.css", "fx.css", "app.js", "gems.js", "lobby.js", "casino.js", "errors.js", "settings.js", "fx.js", "clubs.js", "season.js", "events.js", "playtime.js", "albums.js", "i18n.js", "i18n-en.js", "sw.js"}
 PORT = int(os.environ.get("PORT", "8765"))
 
 
@@ -105,9 +108,6 @@ app.secret_key = _load_flask_secret()
 club_gifts.set_ref_secret(app.secret_key)
 errors.init_sentry(app)
 ledger.init_db()
-if os.environ.get('ALLOW_SCHEMA_MIGRATE') == '1':
-    with ledger.transaction() as conn:
-        customs.ensure_schema(conn)
 print(f"Crystal Casino ledger: {dbmod.backend_name(ledger.DB_PATH)}", file=sys.stderr)
 
 
@@ -237,6 +237,13 @@ BREAK_BLOCKED_RULES = frozenset({
     "/api/events/claim",
     "/api/clubs/gifts/claim",
     "/api/clubs/gifts/claim-all",
+    # Card albums: the daily card drop, set/album coin rewards and swap offers/accepts pause on a break.
+    "/api/albums/daily",
+    "/api/albums/claim",
+    "/api/albums/swaps/offer",
+    "/api/albums/swaps/accept",
+    # Spending coins on a cosmetic is blocked on a break, like the coin shop.
+    "/api/customs/buy",
 })
 BREAK_ALLOWED_POST_RULES = frozenset({
     "/api/auth/google", "/api/auth/logout", "/api/auth/merge", "/api/auth/delete",
@@ -249,6 +256,10 @@ BREAK_ALLOWED_POST_RULES = frozenset({
     # refusing would keep the money and not deliver the coins. Starting a purchase is blocked
     # client-side by checking /api/playtime first (the Play sheet itself is not a server route).
     "/api/play/verify", "/api/play/consumed",
+    # Marking revealed cards as seen and withdrawing your own swap offer change no balances.
+    "/api/albums/seen", "/api/albums/swaps/cancel",
+    # Equipping an owned cosmetic spends nothing.
+    "/api/customs/equip",
 })
 # Routes that count as "playing" for session tracking.
 PLAY_RULES = frozenset({"/api/spin", "/api/gamble", "/api/side/<game>"})
@@ -485,7 +496,7 @@ def index():
 SPA_PAGES = {
     "home", "lobby", "games", "slots", "dragon", "pharaoh", "neon", "profile",
     "baccarat", "keno", "roulette", "blackjack", "poker", "war", "highcard",
-    "mines", "scratch", "dice", "videopoker", "threecard", "clubs", "season", "events",
+    "mines", "scratch", "dice", "videopoker", "threecard", "clubs", "season", "events", "albums",
     # V53-V57 next-generation reel games
     "lucky777", "pharaohfortune", "crystalcrown", "underworld", "reactorx",
 }
@@ -498,38 +509,168 @@ def spa_page(page: str):
     return send_from_directory(ROOT, "index.html")
 
 
+def _legal_page(kind: str, body_fn):
+    locale = i18n.resolve_locale(request.args, request.cookies, request.headers.get("Accept-Language"))
+    tr = lambda key, **p: i18n.t(locale, key, **p)  # noqa: E731
+    resp = make_response(render_template(
+        "legal.html",
+        locale=locale,
+        html_lang=i18n.LOCALES[locale][1],
+        locales=i18n.LOCALES,
+        tr=tr,
+        kind=kind,
+        title=tr(f"legalpage.title.{kind}"),
+        description=tr(f"legalpage.desc.{kind}"),
+        body=body_fn(locale),
+        notice=tr("legal.simulated"),
+        translated=locale != i18n.DEFAULT_LOCALE and kind in ("privacy", "terms"),
+    ))
+    resp.headers["Vary"] = "Accept-Language, Cookie"
+    return resp
+
+
 @app.get("/privacy")
 def privacy_page():
-    return render_template(
-        "legal.html",
-        title="Privacy Policy",
-        description="Crystal Casino privacy policy. Social casino, 18+, coins have no cash value.",
-        body=legal.privacy_html(),
-        notice=game.SIMULATED_GAMBLING,
-    )
+    return _legal_page("privacy", legal.privacy_html)
 
 
 @app.get("/terms")
 def terms_page():
-    return render_template(
-        "legal.html",
-        title="Terms of Use",
-        description="Crystal Casino terms of use. Social casino, 18+, coins have no cash value.",
-        body=legal.terms_html(),
-        notice=game.SIMULATED_GAMBLING,
-    )
-
+    return _legal_page("terms", legal.terms_html)
 
 
 @app.get("/responsible-play")
 def responsible_play_page():
-    return render_template(
-        "legal.html",
-        title="Responsible Play",
-        description="Crystal Casino responsible play: session reminders, taking a break and where to get help. Social casino, 18+, coins have no cash value.",
-        body=legal.responsible_play_html(),
-        notice=game.SIMULATED_GAMBLING,
+    return _legal_page("responsible", legal.responsible_play_html)
+
+
+@app.get("/i18n/<locale>.json")
+def i18n_catalog(locale: str):
+    """String catalogs for the browser (i18n.js). Public, static, cached briefly; the service
+    worker keeps a copy for offline use."""
+    if locale not in i18n.LOCALES:
+        return ("Not found", 404)
+    return send_from_directory(i18n.I18N_DIR, f"{locale}.json", max_age=300, mimetype="application/json")
+
+
+@app.get("/i18n.js")
+def i18n_js():
+    return send_from_directory(ROOT, "i18n.js")
+
+
+@app.get("/i18n-en.js")
+def i18n_en_js():
+    return send_from_directory(ROOT, "i18n-en.js")
+
+
+# ---- Public account deletion page (Google Play Data safety deletion URL) ----
+
+DEVELOPER_NAME = (os.environ.get("DEVELOPER_NAME") or "Crystal Casino").strip()
+
+
+def _render_delete_page(status: int = 200, message: str = "", ok: bool = False, message_key: str = "", message_params: dict | None = None, **form):
+    """Render /delete-account in the visitor's language (?lang=, the cc_lang cookie, then Accept-Language).
+    message_key is a catalog key (delete.msg.*); a plain message is an English server text translated by exact match."""
+    locale = i18n.resolve_locale(request.args, request.cookies, request.headers.get("Accept-Language"))
+    tr = lambda key, **p: i18n.t(locale, key, **p)  # noqa: E731
+    if message_key:
+        message = tr(message_key, **(message_params or {}))
+    elif message:
+        message = i18n.server_msg(locale, message)
+    account = getattr(g, "account", None)
+    token = request.cookies.get(account_deletion.FORM_CSRF_COOKIE) or ""
+    fresh = False
+    if not token or len(token) < 20:
+        token = account_deletion.new_form_token()
+        fresh = True
+    resp = make_response(
+        render_template(
+            "delete_account.html",
+            developer=DEVELOPER_NAME,
+            notice=tr("legal.simulated"),
+            tr=tr,
+            locale=locale,
+            html_lang=i18n.LOCALES[locale][1],
+            locales=i18n.LOCALES,
+            signed_in=bool(account),
+            display_name=(account or {}).get("display_name") or "",
+            session_csrf=getattr(g, "csrf_token", None) or "",
+            form_csrf=token,
+            requests_available=account_deletion.table_ready(ledger.get_conn()),
+            message=message,
+            message_ok=ok,
+            **form,
+        ),
+        status,
     )
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["Vary"] = "Accept-Language, Cookie"
+    if fresh:
+        kw = _cookie_kwargs(7 * 24 * 3600, True)
+        resp.set_cookie(account_deletion.FORM_CSRF_COOKIE, token, **kw)
+    return resp
+
+
+@app.get("/delete-account")
+def delete_account_page():
+    return _render_delete_page()
+
+
+@app.post("/delete-account/confirm")
+def delete_account_confirm():
+    # HTML form post: the session CSRF token arrives as a form field (JS clients send the header).
+    err = None
+    if not getattr(g, "account", None):
+        err = _json_error("Sign in required", 401)
+    elif not auth.csrf_ok(getattr(g, "csrf_token", None), request.form.get("csrf") or request.headers.get("X-CSRF-Token")):
+        err = _json_error("Invalid or missing CSRF token", 403)
+    if err:
+        if not getattr(g, "account", None):
+            return _render_delete_page(401, message_key="delete.msg.sign_in_first")
+        return _render_delete_page(403, message_key="delete.msg.session_failed")
+    ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "unknown").split(",")[0].strip()
+    if not account_deletion.allow("del:" + ip, 10, 3600):
+        return _render_delete_page(429, message_key="delete.msg.too_many_attempts")
+    if request.form.get("confirm") != "yes":
+        return _render_delete_page(400, message_key="delete.msg.tick_box")
+    account_break = playtime.break_end_for(g.player_id)
+    try:
+        auth.delete_account(g.account["id"])
+    except ValueError as exc:
+        return _render_delete_page(400, str(exc))
+    except Exception:
+        return _render_delete_page(500, message_key="delete.msg.delete_failed")
+    g.clear_session_cookie = True
+    _become_fresh_guest()
+    playtime.carry_break(g.player_id, account_break)
+    return _render_delete_page(200, ok=True, message_key="delete.msg.deleted")
+
+
+@app.post("/delete-account/request")
+def delete_account_request():
+    ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "unknown").split(",")[0].strip()
+    form = {
+        "identifier": (request.form.get("identifier") or "")[:120],
+        "contact_email": (request.form.get("contact_email") or "")[:200],
+        "note": (request.form.get("note") or "")[:500],
+    }
+    if not account_deletion.token_ok(request.cookies.get(account_deletion.FORM_CSRF_COOKIE), request.form.get("csrf")):
+        return _render_delete_page(403, message_key="delete.msg.form_expired", **form)
+    if (request.form.get("website") or "").strip():
+        # Honeypot filled by bots: pretend success, store nothing.
+        return _render_delete_page(200, ok=True, message_key="delete.msg.received")
+    if not account_deletion.allow("req:" + ip, 5, 3600):
+        return _render_delete_page(429, message_key="delete.msg.too_many_conn", **form)
+    clean, problem = account_deletion.validate_request(form["identifier"], form["contact_email"], form["note"])
+    if problem:
+        return _render_delete_page(400, problem, **form)
+    if not account_deletion.allow("reqmail:" + account_deletion.email_fingerprint(clean["email"]), 3, 86400):
+        return _render_delete_page(429, message_key="delete.msg.too_many_email", **form)
+    try:
+        ref, _created = account_deletion.create_request(clean["identifier"], clean["email"], clean["note"])
+    except Exception:
+        return _render_delete_page(503, message_key="delete.msg.unavailable")
+    return _render_delete_page(200, ok=True, message_key="delete.msg.received_ref", message_params={"ref": ref})
 
 
 @app.get("/styles.css")
@@ -585,6 +726,11 @@ def fx_js():
 @app.get("/clubs.js")
 def clubs_js():
     return send_from_directory(ROOT, "clubs.js")
+
+
+@app.get("/albums.js")
+def albums_js():
+    return send_from_directory(ROOT, "albums.js")
 
 @app.get("/season.js")
 def season_js():
@@ -647,6 +793,12 @@ def _public_snap(snap: dict, include_config: bool = False) -> dict:
             out[key] = snap[key]
     if include_config:
         out["config"] = _config_payload()
+    pid = getattr(g, "player_id", None) if request.path != "/api/stripe/webhook" else None
+    if pid:
+        try:
+            out["albums"] = albums.badge(pid)  # unseen card count + daily drop flag; never coins
+        except Exception:
+            pass
     if "awarded" in snap:
         out["awarded"] = snap["awarded"]
         out["bonus"] = snap.get("bonus")
@@ -805,28 +957,6 @@ def api_client_errors():
     errors.record_client_error(data if isinstance(data, dict) else {}, source=ip)
     return jsonify({"ok": True})
 
-
-@app.get("/api/customs")
-def customs_state():
-    return jsonify(customs.state(ledger.get_conn(), g.player_id))
-
-@app.post("/api/customs")
-def customs_change():
-    if not request.is_json:
-        return _json_error("JSON required", 415)
-    if getattr(g, "account", None):
-        failure = _require_signed_in_csrf()
-        if failure:
-            return failure
-    elif request.headers.get("Origin") not in (request.host_url.rstrip("/"), _public_base_url()) and not _native_origin():
-        return _json_error("Invalid origin", 403)
-    body = request.get_json(silent=True)
-    if not isinstance(body, dict) or not isinstance(body.get("skin"), str) or not isinstance(body.get("action"), str):
-        return _json_error("Invalid cosmetic request")
-    try:
-        return jsonify(customs.change(g.player_id, body["action"], body["skin"]))
-    except ValueError as exc:
-        return _json_error(str(exc))
 
 @app.get("/api/config")
 def api_config():
@@ -1191,6 +1321,44 @@ def api_clubs_claim():
     return jsonify(payload)
 
 
+# --- Crystal Customs: cosmetic cabinet skins / table felts (server-authoritative) ------------
+import customs  # noqa: E402
+
+
+def _customs_payload(out: dict) -> dict:
+    if out.get("snapshot"):
+        out["snapshot"] = _public_snap(out["snapshot"])
+        out["coins"] = out["snapshot"].get("coins")
+    return out
+
+
+@app.get("/api/customs")
+def api_customs_get():
+    return jsonify(customs.state(g.player_id))
+
+
+@app.post("/api/customs/buy")
+def api_customs_buy():
+    data = request.get_json(silent=True) or {}
+    # Only the item id and idempotency key are read. Any client "price" is ignored by design.
+    key = request.headers.get("Idempotency-Key") or data.get("key") or ""
+    try:
+        out = customs.buy(g.player_id, str(data.get("item") or ""), str(key))
+    except customs.CustomsError as exc:
+        return jsonify({"error": str(exc), "code": exc.code}), exc.status
+    return jsonify(_customs_payload(out))
+
+
+@app.post("/api/customs/equip")
+def api_customs_equip():
+    data = request.get_json(silent=True) or {}
+    try:
+        out = customs.equip(g.player_id, str(data.get("item") or ""))
+    except customs.CustomsError as exc:
+        return jsonify({"error": str(exc), "code": exc.code}), exc.status
+    return jsonify(out)
+
+
 @app.get("/api/clubs/league")
 def api_clubs_league_get():
     return jsonify(leagues.league_state(g.player_id))
@@ -1214,6 +1382,88 @@ def api_clubs_league_claim():
     if out.get("error"):
         payload["error"] = out["error"]
     return jsonify(payload)
+
+
+# --- Card albums (free collectibles; never sold) ----------------------------------------------
+
+def _album_error(exc: "albums.AlbumError"):
+    out = {"error": str(exc), "code": exc.code}
+    try:
+        out.update(albums.album_state(g.player_id))
+    except Exception:
+        pass
+    return jsonify(out), exc.status
+
+
+def _album_ok(res: dict):
+    snap = res.pop("snapshot", None)
+    if snap:
+        res["snapshot"] = _public_snap(snap)
+        res["coins"] = res["snapshot"].get("coins")
+    return jsonify(res)
+
+
+@app.get("/api/albums")
+def api_albums_get():
+    return jsonify(albums.album_state(g.player_id))
+
+
+@app.post("/api/albums/daily")
+def api_albums_daily():
+    try:
+        return _album_ok(albums.claim_daily(g.player_id))
+    except albums.AlbumError as exc:
+        return _album_error(exc)
+
+
+@app.post("/api/albums/claim")
+def api_albums_claim():
+    data = request.get_json(silent=True) or {}
+    try:
+        return _album_ok(albums.claim_reward(g.player_id, str(data.get("reward_id") or "")))
+    except albums.AlbumError as exc:
+        return _album_error(exc)
+
+
+@app.post("/api/albums/seen")
+def api_albums_seen():
+    data = request.get_json(silent=True) or {}
+    try:
+        upto = int(data.get("upto") or 0)
+    except (TypeError, ValueError):
+        upto = 0
+    try:
+        return jsonify(albums.mark_seen(g.player_id, upto or None))
+    except albums.AlbumError as exc:
+        return _album_error(exc)
+
+
+@app.post("/api/albums/swaps/offer")
+def api_albums_swap_offer():
+    data = request.get_json(silent=True) or {}
+    key = request.headers.get("Idempotency-Key") or data.get("key") or None
+    try:
+        return _album_ok(albums.offer_swap(g.player_id, str(data.get("give") or ""), str(data.get("want") or ""), key))
+    except albums.AlbumError as exc:
+        return _album_error(exc)
+
+
+@app.post("/api/albums/swaps/accept")
+def api_albums_swap_accept():
+    data = request.get_json(silent=True) or {}
+    try:
+        return _album_ok(albums.accept_swap(g.player_id, str(data.get("swap_id") or "")))
+    except albums.AlbumError as exc:
+        return _album_error(exc)
+
+
+@app.post("/api/albums/swaps/cancel")
+def api_albums_swap_cancel():
+    data = request.get_json(silent=True) or {}
+    try:
+        return _album_ok(albums.cancel_swap(g.player_id, str(data.get("swap_id") or "")))
+    except albums.AlbumError as exc:
+        return _album_error(exc)
 
 
 def _gift_key(data: dict) -> str | None:
