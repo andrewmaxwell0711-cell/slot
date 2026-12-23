@@ -149,3 +149,5 @@ push of release/v70 after both verification workflows pass on the bump commit; t
 - Next: owner decision on deploying to main; Midnight Salvage (3x3) and Midnight Salvage: Core Overload (6x5 cascades).
 
 2026-12-23 (Claude) V71: versionName 71.0.0 (code 73), docs/v71/RELEASE_NOTES.md, release workflow accepts v71 (built from nextgen/v61-v70, same green-CI gate). Published by pushing release/v71 to the verified commit.
+
+2026-12-23 (Claude) Owner approved deploying: main fast-forwarded 5483592 -> 0fb7e6c (V71). Checked first on a scratch Postgres 16: a DB created by the old main server upgrades on startup (play_requests, progressive_pools created), all five next-gen slots settle, replay settles once. Live Render deploy not verifiable from this session (host not in its network allowlist).
