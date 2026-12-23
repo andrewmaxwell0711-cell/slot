@@ -1,7 +1,8 @@
 name: Next-gen release
-# Publishes a next-gen release for a v60.*/v70.* tag, or for a push to release/v60 or release/v70 (version
+# Publishes a next-gen release for a v60.*/v70.*/v71.* tag, or for a push to release/v60, release/v70 or
+# release/v71 (version
 # from versionName in android/app/build.gradle). It only ever publishes a build of a commit that is on the
-# version's development branch (V60: nextgen/v51-v60, V70: nextgen/v61-v70) and for which both
+# version's development branch (V60: nextgen/v51-v60, V70 and V71: nextgen/v61-v70) and for which both
 # verification workflows (APK build + browser e2e, emulator install/launch smoke) passed.
 # If a release for the version already exists (for example created by hand in the GitHub app), it builds
 # exactly the commit that release's tag points to and attaches the files to it; it refuses if that release
@@ -9,8 +10,8 @@ name: Next-gen release
 # It never touches release/android-v28 (stable V50) or the Play signing workflow.
 on:
   push:
-    tags: ['v60.*', 'v70.*']
-    branches: ['release/v60', 'release/v70']
+    tags: ['v60.*', 'v70.*', 'v71.*']
+    branches: ['release/v60', 'release/v70', 'release/v71']
 permissions:
   contents: write
   actions: read
@@ -31,6 +32,7 @@ jobs:
           case "$v" in
             v60.*) branch=nextgen/v51-v60; notes=docs/v60/RELEASE_NOTES.md ;;
             v70.*) branch=nextgen/v61-v70; notes=docs/v70/RELEASE_NOTES.md ;;
+            v71.*) branch=nextgen/v61-v70; notes=docs/v71/RELEASE_NOTES.md ;;
             *) echo "::error::not a next-gen release version: $v"; exit 1 ;;
           esac
           echo "DEV_BRANCH=$branch" >> "$GITHUB_ENV"; echo "NOTES=$notes" >> "$GITHUB_ENV"

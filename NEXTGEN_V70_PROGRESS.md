@@ -147,3 +147,5 @@ push of release/v70 after both verification workflows pass on the bump commit; t
 - Tests: tests/test_underworld_unit.py (21), tools/test_underworld_game.mjs (new, in CI),
   tools/test_underworld_story.mjs (updated); server 577 passed; Node 28/28; ng e2e, a11y, audio, story ok.
 - Next: owner decision on deploying to main; Midnight Salvage (3x3) and Midnight Salvage: Core Overload (6x5 cascades).
+
+2026-12-23 (Claude) V71: versionName 71.0.0 (code 73), docs/v71/RELEASE_NOTES.md, release workflow accepts v71 (built from nextgen/v61-v70, same green-CI gate). Published by pushing release/v71 to the verified commit.
